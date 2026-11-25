@@ -1,6 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { UserButton } from "@clerk/nextjs";
 import { requireCurrentUser } from "@/lib/auth";
 import { ProfileForm } from "@/components/dashboard/ProfileForm";
 
@@ -45,29 +43,19 @@ function SettingsSkeleton() {
 
 export default function DashboardSettingsPage() {
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/dashboard"
-              className="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-            >
-              &larr; Dashboard
-            </Link>
-            <h1 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-              Profile Settings
-            </h1>
-          </div>
-          <UserButton />
-        </div>
-      </header>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+          Settings
+        </h1>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          Manage your public booking identity and scheduling preferences.
+        </p>
+      </div>
 
-      <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-        <Suspense fallback={<SettingsSkeleton />}>
-          <SettingsContent />
-        </Suspense>
-      </main>
+      <Suspense fallback={<SettingsSkeleton />}>
+        <SettingsContent />
+      </Suspense>
     </div>
   );
 }
