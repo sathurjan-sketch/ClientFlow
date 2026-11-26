@@ -7,7 +7,7 @@ export function Skeleton({
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-[10px] bg-surface-elevated ${className}`}
+      className={`animate-pulse rounded-[8px] bg-surface-elevated ${className}`}
       {...props}
     />
   );

@@ -12,7 +12,7 @@ const BADGE_VARIANTS: Record<BadgeVariant, string> = {
   default:
     "bg-surface-elevated text-heading ring-1 ring-inset ring-border",
   teal:
-    "bg-primary-soft text-primary ring-1 ring-inset ring-primary-border",
+    "bg-primary-soft text-primary-soft-foreground ring-1 ring-inset ring-primary-border",
   success:
     "bg-success-soft text-success ring-1 ring-inset ring-success-border",
   warning:
@@ -34,7 +34,7 @@ export function Badge({
 }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE_VARIANTS[variant]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${BADGE_VARIANTS[variant]} ${className}`}
       {...props}
     />
   );
