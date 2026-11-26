@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import {
+  useActionState,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,12 +18,15 @@ import {
   MessageCircle,
   Phone,
   Search,
+  ShieldAlert,
   StickyNote,
+  Trash2,
   UserCheck,
   Users,
   X,
 } from "lucide-react";
 import {
+  anonymizeClientRecordAction,
   type ClientNoteActionState,
   upsertClientNoteAction,
 } from "@/actions/crm";
@@ -417,6 +426,12 @@ function ClientProfileDrawer({
     upsertClientNoteAction,
     INITIAL_NOTE_STATE
   );
+  const [confirmEraseOpen, setConfirmEraseOpen] = useState(false);
+  const [eraseFeedback, setEraseFeedback] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
+  const [isErasePending, startEraseTransition] = useTransition();
 
   useEffect(() => {
     if (state.success) {
@@ -425,6 +440,26 @@ function ClientProfileDrawer({
   }, [state.success, router]);
 
   const spendLabel = formatRecordedSpendParts(client, primaryCurrency);
+  const isAlreadyAnonymized =
+    client.displayName === "Anonymized Client" &&
+    !client.phone &&
+    !client.email &&
+    !client.privateNotes;
+
+  function handleConfirmErase() {
+    setEraseFeedback(null);
+    startEraseTransition(async () => {
+      const res = await anonymizeClientRecordAction(client.contactKey);
+      if (!res.success) {
+        setEraseFeedback(res);
+        setConfirmEraseOpen(false);
+        return;
+      }
+      setConfirmEraseOpen(false);
+      router.refresh();
+      onClose();
+    });
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -655,6 +690,81 @@ function ClientProfileDrawer({
                 );
               })}
             </ul>
+          </section>
+
+          <section className="space-y-3 rounded-[12px] border border-danger-border/70 bg-danger-soft/30 p-4">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert
+                className="mt-0.5 h-4 w-4 shrink-0 text-danger"
+                aria-hidden="true"
+              />
+              <div>
+                <h3 className="text-sm font-semibold text-heading">
+                  PDPA Data Privacy &amp; Erasure
+                </h3>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                  Scrubs client name, mobile phone, email, and notes across
+                  bookings and CRM notes. Anonymous payment totals remain intact.
+                </p>
+              </div>
+            </div>
+
+            {eraseFeedback && !eraseFeedback.success ? (
+              <div
+                role="alert"
+                className="rounded-[8px] border border-danger-border bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
+              >
+                {eraseFeedback.message}
+              </div>
+            ) : null}
+
+            {confirmEraseOpen ? (
+              <div className="space-y-2.5 rounded-[10px] border border-danger-border bg-surface p-3">
+                <p className="text-xs font-medium text-danger">
+                  Permanently anonymize this client&apos;s personal details?
+                  This action cannot be undone.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    isLoading={isErasePending}
+                    onClick={handleConfirmErase}
+                    className="bg-danger text-white hover:opacity-90"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {isErasePending ? "Erasing..." : "Confirm PDPA Erasure"}
+                    </span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isErasePending}
+                    onClick={() => setConfirmEraseOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                disabled={isAlreadyAnonymized}
+                onClick={() => setConfirmEraseOpen(true)}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {isAlreadyAnonymized
+                    ? "Personal Data Already Erased"
+                    : "Erase Personal Data (PDPA)"}
+                </span>
+              </Button>
+            )}
           </section>
         </div>
       </aside>

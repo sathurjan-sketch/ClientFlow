@@ -265,3 +265,116 @@ export async function getProviderCrmClients(
       };
     });
 }
+
+export type AnonymizeClientResult = {
+  found: boolean;
+  anonymizedBookings: number;
+  deletedNotes: number;
+  bookingIds: string[];
+  manageTokens: string[];
+};
+
+/**
+ * Irreversibly scrubs client PII (name, phone, email, notes) across one provider's
+ * bookings, CRM notes, and notification logs while retaining financial/accounting integrity.
+ */
+export async function anonymizeProviderClientData(params: {
+  userId: string;
+  contactKey: string;
+}): Promise<AnonymizeClientResult> {
+  const trimmedKey = params.contactKey.trim();
+  if (!trimmedKey) {
+    return {
+      found: false,
+      anonymizedBookings: 0,
+      deletedNotes: 0,
+      bookingIds: [],
+      manageTokens: [],
+    };
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const providerBookings = await tx.booking.findMany({
+      where: { userId: params.userId },
+      select: {
+        id: true,
+        manageToken: true,
+        clientName: true,
+        clientPhone: true,
+        clientEmail: true,
+      },
+    });
+
+    const matchingBookings = providerBookings.filter(
+      (booking) =>
+        buildClientContactKey({
+          clientPhone: booking.clientPhone,
+          clientEmail: booking.clientEmail,
+          clientName: booking.clientName,
+        }) === trimmedKey
+    );
+
+    const existingNote = await tx.clientNote.findFirst({
+      where: {
+        userId: params.userId,
+        contactKey: trimmedKey,
+      },
+      select: { id: true },
+    });
+
+    if (matchingBookings.length === 0 && !existingNote) {
+      return {
+        found: false,
+        anonymizedBookings: 0,
+        deletedNotes: 0,
+        bookingIds: [],
+        manageTokens: [],
+      };
+    }
+
+    const bookingIds = matchingBookings.map((b) => b.id);
+    const manageTokens = matchingBookings.map((b) => b.manageToken);
+
+    let anonymizedBookings = 0;
+    if (bookingIds.length > 0) {
+      const updated = await tx.booking.updateMany({
+        where: {
+          id: { in: bookingIds },
+          userId: params.userId,
+        },
+        data: {
+          clientName: "Anonymized Client",
+          clientPhone: null,
+          clientEmail: null,
+          clientNotes: null,
+        },
+      });
+      anonymizedBookings = updated.count;
+
+      await tx.notificationJob.updateMany({
+        where: {
+          userId: params.userId,
+          bookingId: { in: bookingIds },
+        },
+        data: {
+          recipient: "anonymized",
+        },
+      });
+    }
+
+    const deleted = await tx.clientNote.deleteMany({
+      where: {
+        userId: params.userId,
+        contactKey: trimmedKey,
+      },
+    });
+
+    return {
+      found: true,
+      anonymizedBookings,
+      deletedNotes: deleted.count,
+      bookingIds,
+      manageTokens,
+    };
+  });
+}

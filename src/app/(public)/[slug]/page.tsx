@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import {
@@ -218,12 +219,7 @@ async function PublicProviderContent({
         </section>
       )}
 
-      <footer className="pt-2 text-center text-xs text-muted">
-        Powered by{" "}
-        <Link href="/" className="font-semibold text-primary hover:underline">
-          ClientFlow
-        </Link>
-      </footer>
+      <PublicLegalFooter />
     </div>
   );
 }

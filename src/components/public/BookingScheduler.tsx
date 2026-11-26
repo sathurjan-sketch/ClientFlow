@@ -468,7 +468,21 @@ export function BookingScheduler({
               ) : null}
             </dl>
 
-            <form action={formAction} noValidate>
+            <form action={formAction} className="relative" noValidate>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+              >
+                <label htmlFor="booking-website-field">Website</label>
+                <input
+                  id="booking-website-field"
+                  type="text"
+                  name="website"
+                  defaultValue=""
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </div>
               <input type="hidden" name="serviceId" value={service.id} />
               <input
                 type="hidden"

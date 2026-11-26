@@ -234,6 +234,24 @@ export default function HomePage() {
             >
               Demo Storefront
             </Link>
+            <Link
+              href="/privacy"
+              className="py-1 font-medium transition-colors hover:text-heading"
+            >
+              Privacy
+            </Link>
+            <Link
+              href="/terms"
+              className="py-1 font-medium transition-colors hover:text-heading"
+            >
+              Terms
+            </Link>
+            <Link
+              href="/help"
+              className="py-1 font-medium transition-colors hover:text-heading"
+            >
+              Help
+            </Link>
           </div>
         </div>
       </footer>

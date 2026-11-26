@@ -12,6 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { PrintReceiptButton } from "@/components/public/PrintReceiptButton";
+import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -366,6 +367,7 @@ export default function BookingConfirmationPage({
         <Suspense fallback={<ConfirmationSkeleton />}>
           <ConfirmationContent params={params} />
         </Suspense>
+        <PublicLegalFooter />
       </div>
     </main>
   );

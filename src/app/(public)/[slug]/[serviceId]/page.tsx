@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Clock, MapPin } from "lucide-react";
 import { BookingScheduler } from "@/components/public/BookingScheduler";
+import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -175,6 +176,7 @@ export default function ServiceBookingPage({
         <Suspense fallback={<ServiceBookingSkeleton />}>
           <ServiceBookingContent params={params} />
         </Suspense>
+        <PublicLegalFooter />
       </div>
     </main>
   );

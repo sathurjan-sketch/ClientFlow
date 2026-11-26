@@ -2,6 +2,7 @@
 
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import {
   type BookingSource,
   type BookingStatus,
@@ -19,6 +20,7 @@ import {
   scheduleBookingReminders,
 } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { formatDateYYYYMMDDInZone } from "@/lib/slots";
 import {
   ALLOWED_PROVIDER_BOOKING_STATUSES,
@@ -279,6 +281,29 @@ export async function createBookingAction(
   _prevState: BookingActionState,
   formData: FormData
 ): Promise<BookingActionState> {
+  // Hidden honeypot check to silently drop automated spam submissions without touching DB
+  if (getStringField(formData, "website").trim().length > 0) {
+    return {
+      success: false,
+      message: "Unable to complete booking right now. Please try again.",
+    };
+  }
+
+  const hdrs = await headers();
+  const clientIp = getClientIpFromHeaders(hdrs);
+  const ipRate = checkRateLimit({
+    key: `booking-create:ip:${clientIp}`,
+    limit: 10,
+    windowMs: 10 * 60_000,
+  });
+
+  if (!ipRate.allowed) {
+    return {
+      success: false,
+      message: `Too many booking attempts. Please wait ${ipRate.retryAfterSeconds} seconds and try again.`,
+    };
+  }
+
   const parsed = bookingSchema.safeParse({
     serviceId: getStringField(formData, "serviceId"),
     startTimeIso: getStringField(formData, "startTimeIso"),
@@ -306,6 +331,21 @@ export async function createBookingAction(
       message: "Please review the highlighted fields.",
       fieldErrors,
     };
+  }
+
+  const contactKey = parsed.data.clientPhone || parsed.data.clientEmail;
+  if (contactKey) {
+    const contactRate = checkRateLimit({
+      key: `booking-create:contact:${contactKey.toLowerCase()}`,
+      limit: 5,
+      windowMs: 10 * 60_000,
+    });
+    if (!contactRate.allowed) {
+      return {
+        success: false,
+        message: `Too many booking attempts for this contact. Please wait ${contactRate.retryAfterSeconds} seconds and try again.`,
+      };
+    }
   }
 
   return executeBookingCreation({
@@ -627,6 +667,30 @@ export async function rescheduleGuestBookingAction(
     return { success: false, message: "Booking link is invalid." };
   }
 
+  const hdrs = await headers();
+  const clientIp = getClientIpFromHeaders(hdrs);
+  const ipRate = checkRateLimit({
+    key: `guest-reschedule:ip:${clientIp}`,
+    limit: 15,
+    windowMs: 10 * 60_000,
+  });
+  const tokenRate = checkRateLimit({
+    key: `guest-reschedule:token:${trimmedToken}`,
+    limit: 15,
+    windowMs: 10 * 60_000,
+  });
+
+  if (!ipRate.allowed || !tokenRate.allowed) {
+    const waitSeconds = Math.max(
+      ipRate.retryAfterSeconds,
+      tokenRate.retryAfterSeconds
+    );
+    return {
+      success: false,
+      message: `Too many reschedule attempts. Please wait ${waitSeconds} seconds and try again.`,
+    };
+  }
+
   return executeAtomicReschedule({
     where: { manageToken: trimmedToken },
     newStartTimeIso,
@@ -760,6 +824,30 @@ export async function cancelGuestBookingAction(
   const trimmedToken = manageToken.trim();
   if (!trimmedToken) {
     return { success: false, message: "Booking link is invalid." };
+  }
+
+  const hdrs = await headers();
+  const clientIp = getClientIpFromHeaders(hdrs);
+  const ipRate = checkRateLimit({
+    key: `guest-cancel:ip:${clientIp}`,
+    limit: 15,
+    windowMs: 10 * 60_000,
+  });
+  const tokenRate = checkRateLimit({
+    key: `guest-cancel:token:${trimmedToken}`,
+    limit: 15,
+    windowMs: 10 * 60_000,
+  });
+
+  if (!ipRate.allowed || !tokenRate.allowed) {
+    const waitSeconds = Math.max(
+      ipRate.retryAfterSeconds,
+      tokenRate.retryAfterSeconds
+    );
+    return {
+      success: false,
+      message: `Too many cancellation attempts. Please wait ${waitSeconds} seconds and try again.`,
+    };
   }
 
   const booking = await prisma.booking.findUnique({

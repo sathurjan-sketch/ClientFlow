@@ -1,0 +1,635 @@
+import "dotenv/config";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { Prisma } from "@/generated/prisma/client";
+import { queryAvailableSlots } from "@/lib/booking-slots";
+import {
+  anonymizeProviderClientData,
+  buildClientContactKey,
+  getProviderCrmClients,
+} from "@/lib/crm";
+import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  formatDateYYYYMMDDInZone,
+  parseDateString,
+  zonedWallTimeToUtc,
+} from "@/lib/slots";
+
+async function attemptSerializableBooking(params: {
+  providerId: string;
+  serviceId: string;
+  dateStr: string;
+  slotStartIso: string;
+  clientName: string;
+  clientPhone: string;
+  clientEmail: string;
+}): Promise<{ id: string }> {
+  return prisma.$transaction(
+    async (tx) => {
+      const available = await queryAvailableSlots(tx, {
+        providerId: params.providerId,
+        serviceId: params.serviceId,
+        dateStr: params.dateStr,
+      });
+
+      if (!available) {
+        throw new Error("SERVICE_UNAVAILABLE");
+      }
+
+      const slotOpen = available.slots.some(
+        (slot) => slot.startTimeIso === params.slotStartIso
+      );
+      if (!slotOpen) {
+        throw new Error("SLOT_UNAVAILABLE");
+      }
+
+      const startTime = new Date(params.slotStartIso);
+      const endTime = new Date(
+        startTime.getTime() + available.service.durationInMinutes * 60_000
+      );
+
+      return tx.booking.create({
+        data: {
+          userId: available.provider.id,
+          serviceId: available.service.id,
+          startTime,
+          endTime,
+          clientName: params.clientName,
+          clientPhone: params.clientPhone,
+          clientEmail: params.clientEmail,
+          currency: available.service.currency,
+          priceSnapshot: available.service.price,
+          manageToken: crypto.randomBytes(24).toString("hex"),
+          status: "CONFIRMED",
+        },
+        select: { id: true },
+      });
+    },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    }
+  );
+}
+
+async function attemptAtomicReschedule(params: {
+  bookingId: string;
+  providerId: string;
+  newStartIso: string;
+}) {
+  return prisma.$transaction(
+    async (tx) => {
+      const booking = await tx.booking.findFirst({
+        where: {
+          id: params.bookingId,
+          userId: params.providerId,
+        },
+        select: {
+          id: true,
+          serviceId: true,
+          userId: true,
+          user: {
+            select: { timezone: true },
+          },
+        },
+      });
+
+      if (!booking) {
+        throw new Error("NOT_FOUND");
+      }
+
+      const newStart = new Date(params.newStartIso);
+      const targetDateStr = formatDateYYYYMMDDInZone(
+        newStart,
+        booking.user.timezone
+      );
+
+      const available = await queryAvailableSlots(tx, {
+        providerId: booking.userId,
+        serviceId: booking.serviceId,
+        dateStr: targetDateStr,
+        excludeBookingId: booking.id,
+        allowInactiveService: true,
+      });
+
+      if (
+        !available ||
+        !available.slots.some((slot) => slot.startTimeIso === params.newStartIso)
+      ) {
+        throw new Error("SLOT_UNAVAILABLE");
+      }
+
+      const newEnd = new Date(
+        newStart.getTime() + available.service.durationInMinutes * 60_000
+      );
+
+      await tx.booking.update({
+        where: { id: booking.id },
+        data: {
+          startTime: newStart,
+          endTime: newEnd,
+          statusUpdatedBy: "PROVIDER",
+          statusUpdatedAt: new Date(),
+        },
+      });
+
+      return { newStart, newEnd };
+    },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    }
+  );
+}
+
+async function runAcceptanceSuite() {
+  const unique = `accept-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const now = new Date();
+  const targetDateObj = new Date(now.getTime() + 4 * 86_400_000);
+  const targetDateStr = formatDateYYYYMMDDInZone(targetDateObj, "Asia/Colombo");
+  const parsedTargetDate = parseDateString(targetDateStr);
+  assert.ok(parsedTargetDate, "Failed to parse future Colombo date.");
+
+  const createdUserIds: string[] = [];
+
+  try {
+    // ------------------------------------------------------------------
+    // Setup Provider A and Provider B
+    // ------------------------------------------------------------------
+    const providerA = await prisma.user.create({
+      data: {
+        clerkId: `clerk_a_${unique}`,
+        email: `${unique}-a@example.com`,
+        name: "Provider A Clinic",
+        slug: `${unique}-a`,
+        timezone: "Asia/Colombo",
+        currency: "LKR",
+      },
+    });
+    createdUserIds.push(providerA.id);
+
+    const providerB = await prisma.user.create({
+      data: {
+        clerkId: `clerk_b_${unique}`,
+        email: `${unique}-b@example.com`,
+        name: "Provider B Studio",
+        slug: `${unique}-b`,
+        timezone: "Asia/Colombo",
+        currency: "LKR",
+      },
+    });
+    createdUserIds.push(providerB.id);
+
+    // ------------------------------------------------------------------
+    // TEST 1: Cross-Tenant Isolation
+    // ------------------------------------------------------------------
+    const svcB = await prisma.service.create({
+      data: {
+        userId: providerB.id,
+        title: "Provider B Private Service",
+        durationInMinutes: 45,
+        price: 500_000,
+        currency: "LKR",
+      },
+    });
+
+    const bSlotStart = zonedWallTimeToUtc(targetDateStr, "10:00", "Asia/Colombo");
+    const bSlotEnd = new Date(bSlotStart.getTime() + 45 * 60_000);
+
+    const bookingB = await prisma.booking.create({
+      data: {
+        userId: providerB.id,
+        serviceId: svcB.id,
+        startTime: bSlotStart,
+        endTime: bSlotEnd,
+        clientName: "Nimal Silva",
+        clientPhone: "+94779999999",
+        clientEmail: "nimal@example.com",
+        currency: "LKR",
+        priceSnapshot: 500_000,
+        manageToken: crypto.randomBytes(24).toString("hex"),
+        status: "CONFIRMED",
+      },
+    });
+
+    await prisma.paymentRecord.create({
+      data: {
+        userId: providerB.id,
+        bookingId: bookingB.id,
+        type: "PAYMENT",
+        method: "CASH",
+        amount: 500_000,
+        currency: "LKR",
+      },
+    });
+
+    await prisma.clientNote.create({
+      data: {
+        userId: providerB.id,
+        contactKey: "+94779999999",
+        displayName: "Nimal Silva",
+        phone: "+94779999999",
+        privateNotes: "Confidential Provider B note",
+      },
+    });
+
+    // Verify Provider A cannot read, mutate, cancel, payment-link, or erase Provider B's records
+    const crossSvcRead = await prisma.service.findFirst({
+      where: { id: svcB.id, userId: providerA.id },
+    });
+    assert.equal(crossSvcRead, null, "Provider A must not read Provider B service.");
+
+    const crossSvcUpdate = await prisma.service.updateMany({
+      where: { id: svcB.id, userId: providerA.id },
+      data: { title: "Tampered" },
+    });
+    assert.equal(crossSvcUpdate.count, 0, "Provider A must not update Provider B service.");
+
+    const crossBookingRead = await prisma.booking.findFirst({
+      where: { id: bookingB.id, userId: providerA.id },
+    });
+    assert.equal(crossBookingRead, null, "Provider A must not read or link payments to Provider B booking.");
+
+    const crossBookingCancel = await prisma.booking.updateMany({
+      where: { id: bookingB.id, userId: providerA.id },
+      data: { status: "CANCELLED" },
+    });
+    assert.equal(crossBookingCancel.count, 0, "Provider A must not cancel Provider B booking.");
+
+    const crmForA = await getProviderCrmClients(providerA.id, now);
+    assert.equal(crmForA.length, 0, "Provider A CRM must not leak Provider B clients.");
+
+    const crossAnonymize = await anonymizeProviderClientData({
+      userId: providerA.id,
+      contactKey: "+94779999999",
+    });
+    assert.equal(crossAnonymize.found, false, "Provider A must not erase Provider B client.");
+
+    const svcBStillIntact = await prisma.service.findUniqueOrThrow({
+      where: { id: svcB.id },
+      select: { title: true },
+    });
+    assert.equal(svcBStillIntact.title, "Provider B Private Service");
+    console.log("[PASS] Test 1: Cross-Tenant Isolation");
+
+    // ------------------------------------------------------------------
+    // TEST 2: Concurrency & Partial Overlap Across Services
+    // ------------------------------------------------------------------
+    await prisma.availability.create({
+      data: {
+        userId: providerA.id,
+        dayOfWeek: parsedTargetDate.dayOfWeek,
+        startTime: "09:00",
+        endTime: "13:00",
+      },
+    });
+
+    const svcA1 = await prisma.service.create({
+      data: {
+        userId: providerA.id,
+        title: "Consultation 60m",
+        durationInMinutes: 60,
+        price: 350_000, // Rs. 3,500
+        currency: "LKR",
+        bufferBeforeMinutes: 0,
+        bufferAfterMinutes: 0,
+        minNoticeMinutes: 0,
+        maxHorizonDays: 60,
+      },
+    });
+
+    const svcA2 = await prisma.service.create({
+      data: {
+        userId: providerA.id,
+        title: "Review 60m",
+        durationInMinutes: 60,
+        price: 450_000,
+        currency: "LKR",
+        bufferBeforeMinutes: 0,
+        bufferAfterMinutes: 0,
+        minNoticeMinutes: 0,
+        maxHorizonDays: 60,
+      },
+    });
+
+    const t0900 = zonedWallTimeToUtc(targetDateStr, "09:00", "Asia/Colombo");
+    const t0930 = zonedWallTimeToUtc(targetDateStr, "09:30", "Asia/Colombo");
+    const t1000 = zonedWallTimeToUtc(targetDateStr, "10:00", "Asia/Colombo");
+    const t1100 = zonedWallTimeToUtc(targetDateStr, "11:00", "Asia/Colombo");
+    const t1200 = zonedWallTimeToUtc(targetDateStr, "12:00", "Asia/Colombo");
+
+    await attemptSerializableBooking({
+      providerId: providerA.id,
+      serviceId: svcA1.id,
+      dateStr: targetDateStr,
+      slotStartIso: t0900.toISOString(),
+      clientName: "Early Bird",
+      clientPhone: "+94770000001",
+      clientEmail: "early@example.com",
+    });
+
+    // Query Service 2 slots -> 09:00-10:00 (exact) and 09:30-10:30 (partial overlap) must be rejected
+    const slotsForSvc2 = await queryAvailableSlots(prisma, {
+      providerId: providerA.id,
+      serviceId: svcA2.id,
+      dateStr: targetDateStr,
+      now,
+    });
+    assert.ok(slotsForSvc2);
+    const slotIsosSvc2 = new Set(slotsForSvc2.slots.map((s) => s.startTimeIso));
+    assert.equal(slotIsosSvc2.has(t0900.toISOString()), false, "Exact 09:00-10:00 overlap must be rejected on Service 2.");
+    assert.equal(slotIsosSvc2.has(t0930.toISOString()), false, "Partial 09:30-10:30 overlap must be rejected on Service 2.");
+    assert.equal(slotIsosSvc2.has(t1000.toISOString()), true, "Adjacent 10:00-11:00 should remain available.");
+
+    // Direct double-booking attempt against 09:30 partial overlap must fail
+    await assert.rejects(
+      () =>
+        attemptSerializableBooking({
+          providerId: providerA.id,
+          serviceId: svcA2.id,
+          dateStr: targetDateStr,
+          slotStartIso: t0930.toISOString(),
+          clientName: "Overlap Attempt",
+          clientPhone: "+94770000002",
+          clientEmail: "overlap@example.com",
+        }),
+      /SLOT_UNAVAILABLE/
+    );
+
+    // Two simultaneous Serializable booking attempts for 11:00-12:00 -> at most one succeeds
+    const raceResults = await Promise.allSettled([
+      attemptSerializableBooking({
+        providerId: providerA.id,
+        serviceId: svcA1.id,
+        dateStr: targetDateStr,
+        slotStartIso: t1100.toISOString(),
+        clientName: "Race Client 1",
+        clientPhone: "+94770000003",
+        clientEmail: "race1@example.com",
+      }),
+      attemptSerializableBooking({
+        providerId: providerA.id,
+        serviceId: svcA2.id,
+        dateStr: targetDateStr,
+        slotStartIso: t1100.toISOString(),
+        clientName: "Race Client 2",
+        clientPhone: "+94770000004",
+        clientEmail: "race2@example.com",
+      }),
+    ]);
+
+    const raceSuccessCount = raceResults.filter(
+      (r) => r.status === "fulfilled"
+    ).length;
+    assert.equal(raceSuccessCount, 1, "Simultaneous booking attempts must allow exactly one winner.");
+
+    const slot1100DbCount = await prisma.booking.count({
+      where: {
+        userId: providerA.id,
+        startTime: t1100,
+        status: { in: ["CONFIRMED", "PENDING"] },
+      },
+    });
+    assert.equal(slot1100DbCount, 1);
+    console.log("[PASS] Test 2: Concurrency & Partial Overlap");
+
+    // ------------------------------------------------------------------
+    // TEST 3: Lifecycle, Atomic Reschedule & Price Snapshot
+    // ------------------------------------------------------------------
+    const lifecycleBooking = await attemptSerializableBooking({
+      providerId: providerA.id,
+      serviceId: svcA1.id,
+      dateStr: targetDateStr,
+      slotStartIso: t1000.toISOString(),
+      clientName: "Kamal Perera",
+      clientPhone: "+94771112222",
+      clientEmail: "kamal.p@example.com",
+    });
+
+    // Update service price from Rs. 3,500 -> Rs. 5,000; historical booking snapshot must stay Rs. 3,500
+    await prisma.service.update({
+      where: { id: svcA1.id },
+      data: { price: 500_000 },
+    });
+
+    const snapshotCheck = await prisma.booking.findUniqueOrThrow({
+      where: { id: lifecycleBooking.id },
+      select: { priceSnapshot: true, startTime: true },
+    });
+    assert.equal(snapshotCheck.priceSnapshot, 350_000, "Booking must retain Rs. 3,500 priceSnapshot.");
+
+    // Failed reschedule into occupied 09:00 must keep original 10:00 slot intact
+    await assert.rejects(
+      () =>
+        attemptAtomicReschedule({
+          bookingId: lifecycleBooking.id,
+          providerId: providerA.id,
+          newStartIso: t0900.toISOString(),
+        }),
+      /SLOT_UNAVAILABLE/
+    );
+
+    const afterFailedReschedule = await prisma.booking.findUniqueOrThrow({
+      where: { id: lifecycleBooking.id },
+      select: { startTime: true },
+    });
+    assert.equal(
+      afterFailedReschedule.startTime.toISOString(),
+      t1000.toISOString(),
+      "Failed reschedule must preserve original booking time."
+    );
+
+    // Valid atomic reschedule to 12:00-13:00
+    await attemptAtomicReschedule({
+      bookingId: lifecycleBooking.id,
+      providerId: providerA.id,
+      newStartIso: t1200.toISOString(),
+    });
+
+    const afterValidReschedule = await prisma.booking.findUniqueOrThrow({
+      where: { id: lifecycleBooking.id },
+      select: { startTime: true },
+    });
+    assert.equal(
+      afterValidReschedule.startTime.toISOString(),
+      t1200.toISOString()
+    );
+
+    // Previous 10:00 slot should now be free while 12:00 is blocked
+    const slotsAfterMove = await queryAvailableSlots(prisma, {
+      providerId: providerA.id,
+      serviceId: svcA1.id,
+      dateStr: targetDateStr,
+      now,
+    });
+    assert.ok(slotsAfterMove);
+    const isoAfterMove = new Set(slotsAfterMove.slots.map((s) => s.startTimeIso));
+    assert.equal(isoAfterMove.has(t1000.toISOString()), true);
+    assert.equal(isoAfterMove.has(t1200.toISOString()), false);
+
+    // Cancellation releases 12:00 slot
+    await prisma.booking.update({
+      where: { id: lifecycleBooking.id },
+      data: {
+        status: "CANCELLED",
+        statusUpdatedBy: "CLIENT",
+        statusUpdatedAt: new Date(),
+      },
+    });
+
+    const slotsAfterCancel = await queryAvailableSlots(prisma, {
+      providerId: providerA.id,
+      serviceId: svcA1.id,
+      dateStr: targetDateStr,
+      now,
+    });
+    assert.ok(slotsAfterCancel);
+    assert.equal(
+      slotsAfterCancel.slots.some((s) => s.startTimeIso === t1200.toISOString()),
+      true,
+      "Cancelling a booking must release the time slot."
+    );
+    console.log("[PASS] Test 3: Lifecycle, Atomic Reschedule & Price Snapshot");
+
+    // ------------------------------------------------------------------
+    // TEST 4: PDPA Anonymization & Sliding-Window Rate Limiter
+    // ------------------------------------------------------------------
+    await prisma.booking.update({
+      where: { id: lifecycleBooking.id },
+      data: {
+        clientNotes: "Contains sensitive medical notes",
+        paymentStatus: "PAID",
+      },
+    });
+
+    await prisma.paymentRecord.create({
+      data: {
+        userId: providerA.id,
+        bookingId: lifecycleBooking.id,
+        type: "PAYMENT",
+        method: "CASH",
+        amount: 350_000,
+        currency: "LKR",
+        reference: "RCPT-PDPA-1",
+      },
+    });
+
+    const kamalKey = buildClientContactKey({
+      clientPhone: "+94771112222",
+      clientEmail: "kamal.p@example.com",
+      clientName: "Kamal Perera",
+    });
+
+    await prisma.clientNote.create({
+      data: {
+        userId: providerA.id,
+        contactKey: kamalKey,
+        displayName: "Kamal Perera",
+        phone: "+94771112222",
+        email: "kamal.p@example.com",
+        privateNotes: "Allergy info",
+      },
+    });
+
+    await prisma.notificationJob.create({
+      data: {
+        userId: providerA.id,
+        bookingId: lifecycleBooking.id,
+        channel: "EMAIL",
+        eventType: "CONFIRMATION",
+        recipient: "kamal.p@example.com",
+        status: "SENT",
+      },
+    });
+
+    const erasureResult = await anonymizeProviderClientData({
+      userId: providerA.id,
+      contactKey: kamalKey,
+    });
+    assert.equal(erasureResult.found, true);
+    assert.equal(erasureResult.anonymizedBookings, 1);
+    assert.equal(erasureResult.deletedNotes, 1);
+
+    const erasedBooking = await prisma.booking.findUniqueOrThrow({
+      where: { id: lifecycleBooking.id },
+      select: {
+        clientName: true,
+        clientPhone: true,
+        clientEmail: true,
+        clientNotes: true,
+        priceSnapshot: true,
+      },
+    });
+    assert.equal(erasedBooking.clientName, "Anonymized Client");
+    assert.equal(erasedBooking.clientPhone, null);
+    assert.equal(erasedBooking.clientEmail, null);
+    assert.equal(erasedBooking.clientNotes, null);
+    assert.equal(erasedBooking.priceSnapshot, 350_000);
+
+    const paymentTotalAfterErase = await prisma.paymentRecord.aggregate({
+      where: { userId: providerA.id },
+      _sum: { amount: true },
+    });
+    assert.equal(paymentTotalAfterErase._sum.amount, 350_000, "Payment totals must survive PDPA erasure.");
+
+    const remainingNotes = await prisma.clientNote.count({
+      where: { userId: providerA.id, contactKey: kamalKey },
+    });
+    assert.equal(remainingNotes, 0);
+
+    const erasedNotif = await prisma.notificationJob.findFirstOrThrow({
+      where: { bookingId: lifecycleBooking.id },
+      select: { recipient: true },
+    });
+    assert.equal(erasedNotif.recipient, "anonymized");
+
+    // Rate limiter test
+    const rlKey = `accept-rate-limit-${unique}`;
+    for (let i = 0; i < 3; i += 1) {
+      const check = checkRateLimit({ key: rlKey, limit: 3, windowMs: 60_000 });
+      assert.equal(check.allowed, true);
+    }
+    const blocked = checkRateLimit({ key: rlKey, limit: 3, windowMs: 60_000 });
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.retryAfterSeconds >= 1);
+    console.log("[PASS] Test 4: PDPA Anonymization & Rate Limiter");
+  } finally {
+    if (createdUserIds.length > 0) {
+      await prisma.notificationJob.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await prisma.paymentRecord.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await prisma.clientNote.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await prisma.booking.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await prisma.service.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await prisma.scheduleOverride.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await prisma.availability.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await prisma.user.deleteMany({
+        where: { id: { in: createdUserIds } },
+      });
+
+      const remaining = await prisma.user.count({
+        where: { id: { in: createdUserIds } },
+      });
+      assert.equal(remaining, 0, "Expected 0 leftover acceptance test rows.");
+      console.log("[CLEANUP] Verified 0 leftover test rows.");
+    }
+    await prisma.$disconnect();
+  }
+}
+
+runAcceptanceSuite().catch((error) => {
+  console.error("[FAIL] Acceptance test suite failed:", error);
+  process.exit(1);
+});

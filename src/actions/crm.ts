@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireCurrentUser } from "@/lib/auth";
+import { anonymizeProviderClientData } from "@/lib/crm";
 import { prisma } from "@/lib/prisma";
 import { normalizeClientPhone } from "@/lib/sri-lanka";
 
@@ -124,5 +125,49 @@ export async function upsertClientNoteAction(
   return {
     success: true,
     message: "Client details saved.",
+  };
+}
+
+export async function anonymizeClientRecordAction(
+  contactKey: string
+): Promise<{ success: boolean; message: string }> {
+  const user = await requireCurrentUser();
+  const trimmedKey = contactKey.trim();
+
+  if (!trimmedKey) {
+    return {
+      success: false,
+      message: "Client record identifier is required.",
+    };
+  }
+
+  const outcome = await anonymizeProviderClientData({
+    userId: user.id,
+    contactKey: trimmedKey,
+  });
+
+  if (!outcome.found) {
+    return {
+      success: false,
+      message: "Client record was not found.",
+    };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/clients");
+  revalidatePath("/dashboard/bookings");
+  revalidatePath("/dashboard/calendar");
+  revalidatePath("/dashboard/payments");
+  for (const bookingId of outcome.bookingIds) {
+    revalidatePath(`/booking/confirmation/${bookingId}`);
+  }
+  for (const token of outcome.manageTokens) {
+    revalidatePath(`/booking/manage/${token}`);
+  }
+
+  return {
+    success: true,
+    message:
+      "Client personal data erased under PDPA. Financial ledger totals remain intact.",
   };
 }

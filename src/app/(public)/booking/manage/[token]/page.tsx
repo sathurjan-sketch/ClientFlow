@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { GuestBookingManager } from "@/components/public/GuestBookingManager";
+import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { prisma } from "@/lib/prisma";
@@ -132,6 +133,7 @@ export default function GuestManageBookingPage({
         <Suspense fallback={<ManageBookingSkeleton />}>
           <ManageBookingContent params={params} />
         </Suspense>
+        <PublicLegalFooter />
       </div>
     </main>
   );
