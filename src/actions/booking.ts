@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { requireCurrentUser } from "@/lib/auth";
+import {
+  sendBookingCancellationEmail,
+  sendBookingConfirmationEmails,
+} from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 import {
   generateAvailableSlots,
@@ -116,6 +120,8 @@ export async function createBookingAction(
             user: {
               select: {
                 id: true,
+                name: true,
+                email: true,
                 slug: true,
                 timezone: true,
               },
@@ -222,12 +228,35 @@ export async function createBookingAction(
         return {
           bookingId: booking.id,
           slug: service.user.slug,
+          serviceTitle: service.title,
+          durationInMinutes: service.durationInMinutes,
+          priceInCents: service.price,
+          startTime: requestedStart,
+          endTime,
+          providerName: service.user.name || service.user.slug,
+          providerEmail: service.user.email,
+          providerTimezone,
         };
       },
       {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       }
     );
+
+    await sendBookingConfirmationEmails({
+      bookingId: created.bookingId,
+      clientName,
+      clientEmail,
+      clientNotes,
+      serviceTitle: created.serviceTitle,
+      durationInMinutes: created.durationInMinutes,
+      priceInCents: created.priceInCents,
+      startTime: created.startTime,
+      endTime: created.endTime,
+      providerName: created.providerName,
+      providerEmail: created.providerEmail,
+      providerTimezone: created.providerTimezone,
+    });
 
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/bookings");
@@ -288,7 +317,15 @@ export async function cancelBookingAction(
     select: {
       id: true,
       status: true,
+      clientName: true,
+      clientEmail: true,
+      startTime: true,
       endTime: true,
+      service: {
+        select: {
+          title: true,
+        },
+      },
     },
   });
 
@@ -316,6 +353,16 @@ export async function cancelBookingAction(
   await prisma.booking.update({
     where: { id: booking.id },
     data: { status: "CANCELLED" },
+  });
+
+  await sendBookingCancellationEmail({
+    clientName: booking.clientName,
+    clientEmail: booking.clientEmail,
+    serviceTitle: booking.service.title,
+    startTime: booking.startTime,
+    endTime: booking.endTime,
+    providerName: user.name || user.slug || "Provider",
+    providerTimezone: user.timezone,
   });
 
   revalidatePath("/dashboard");
