@@ -16,6 +16,11 @@ async function main() {
       name: "Sarah Jenkins",
       slug: "sarah-jenkins",
       timezone: "Asia/Colombo",
+      currency: "LKR",
+      phone: "+94771234567",
+      bio: "Independent brand & strategy consultant in Colombo offering focused sessions in person or online.",
+      businessAddress: "No. 42, Dharmapala Mawatha, Colombo 07",
+      cancellationNoticeHours: 24,
     },
     create: {
       clerkId: "seed_clerk_demo_user",
@@ -23,6 +28,11 @@ async function main() {
       name: "Sarah Jenkins",
       slug: "sarah-jenkins",
       timezone: "Asia/Colombo",
+      currency: "LKR",
+      phone: "+94771234567",
+      bio: "Independent brand & strategy consultant in Colombo offering focused sessions in person or online.",
+      businessAddress: "No. 42, Dharmapala Mawatha, Colombo 07",
+      cancellationNoticeHours: 24,
     },
   });
 
@@ -30,17 +40,55 @@ async function main() {
     {
       id: "seed_service_consultation",
       title: "30-Min Discovery Call",
-      description: "Initial consultation to discuss your goals and project scope.",
+      description:
+        "Complimentary introductory call to understand your goals and recommend next steps.",
       durationInMinutes: 30,
       price: 0,
+      currency: "LKR",
+      locationType: "ONLINE" as const,
+      locationDetails: "Google Meet link sent in confirmation email",
+      paymentPolicy: "PAY_LATER" as const,
+      depositAmount: 0,
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 0,
+      minNoticeMinutes: 60,
+      maxHorizonDays: 60,
       isActive: true,
     },
     {
       id: "seed_service_strategy",
-      title: "60-Min Strategy Session",
-      description: "Deep-dive working session with an actionable roadmap.",
+      title: "60-Min Business Consultation",
+      description:
+        "Practical one-on-one working session covering positioning, pricing, and client workflows.",
       durationInMinutes: 60,
-      price: 7500,
+      price: 350_000, // Rs. 3,500
+      currency: "LKR",
+      locationType: "IN_PERSON" as const,
+      locationDetails: "Colombo 07 studio or online session on request",
+      paymentPolicy: "PAY_LATER" as const,
+      depositAmount: 0,
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 15,
+      minNoticeMinutes: 60,
+      maxHorizonDays: 60,
+      isActive: true,
+    },
+    {
+      id: "seed_service_deep_dive",
+      title: "90-Min Brand & Growth Intensive",
+      description:
+        "Extended strategy workshop with a written execution checklist and follow-up plan.",
+      durationInMinutes: 90,
+      price: 800_000, // Rs. 8,000
+      currency: "LKR",
+      locationType: "IN_PERSON" as const,
+      locationDetails: "Colombo 07 studio",
+      paymentPolicy: "DEPOSIT_REQUIRED" as const,
+      depositAmount: 250_000, // Rs. 2,500 advance deposit
+      bufferBeforeMinutes: 15,
+      bufferAfterMinutes: 15,
+      minNoticeMinutes: 120,
+      maxHorizonDays: 60,
       isActive: true,
     },
   ];
@@ -54,6 +102,15 @@ async function main() {
         description: service.description,
         durationInMinutes: service.durationInMinutes,
         price: service.price,
+        currency: service.currency,
+        locationType: service.locationType,
+        locationDetails: service.locationDetails,
+        paymentPolicy: service.paymentPolicy,
+        depositAmount: service.depositAmount,
+        bufferBeforeMinutes: service.bufferBeforeMinutes,
+        bufferAfterMinutes: service.bufferAfterMinutes,
+        minNoticeMinutes: service.minNoticeMinutes,
+        maxHorizonDays: service.maxHorizonDays,
         isActive: service.isActive,
       },
       create: {
@@ -63,6 +120,15 @@ async function main() {
         description: service.description,
         durationInMinutes: service.durationInMinutes,
         price: service.price,
+        currency: service.currency,
+        locationType: service.locationType,
+        locationDetails: service.locationDetails,
+        paymentPolicy: service.paymentPolicy,
+        depositAmount: service.depositAmount,
+        bufferBeforeMinutes: service.bufferBeforeMinutes,
+        bufferAfterMinutes: service.bufferAfterMinutes,
+        minNoticeMinutes: service.minNoticeMinutes,
+        maxHorizonDays: service.maxHorizonDays,
         isActive: service.isActive,
       },
     });
@@ -81,7 +147,9 @@ async function main() {
     })),
   });
 
-  console.log(`Seeded provider ${provider.slug} (${provider.id}) with 2 services and Mon-Fri availability.`);
+  console.log(
+    `Seeded provider ${provider.slug} (${provider.id}) in ${provider.currency} (${provider.timezone}) with ${services.length} services and Mon-Fri availability.`
+  );
 }
 
 main()

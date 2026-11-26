@@ -209,50 +209,53 @@ async function DashboardOverviewContent() {
 
   const onboardingSteps = [
     {
-      title: "Create your ClientFlow account",
-      description: "Your provider workspace is initialized.",
-      done: true,
+      title: "01. Business profile & WhatsApp contact",
+      description:
+        user.slug && user.phone
+          ? `Storefront /${user.slug} & WhatsApp ready`
+          : "Add your public booking slug and Sri Lankan WhatsApp number.",
+      done: Boolean(user.slug && user.phone),
       href: "/dashboard/settings",
-      cta: "Profile",
+      cta: "Finish Profile",
     },
     {
-      title: "Claim your public booking slug",
-      description: user.slug
-        ? `Active at /${user.slug}`
-        : "Pick a custom URL clients can visit anytime.",
-      done: Boolean(user.slug),
-      href: "/dashboard/settings",
-      cta: "Set Slug",
-    },
-    {
-      title: "Publish at least one active service",
+      title: "02. First active service",
       description:
         activeServicesCount > 0
-          ? `${activeServicesCount} active ${activeServicesCount === 1 ? "service" : "services"} live`
-          : "Add a session type with duration and price.",
+          ? `${activeServicesCount} active ${activeServicesCount === 1 ? "service" : "services"} published`
+          : "Add a session with duration, LKR/USD fee, and payment terms.",
       done: activeServicesCount > 0,
       href: "/dashboard/services/new",
       cta: "Add Service",
     },
     {
-      title: "Set your weekly availability",
+      title: "03. Weekly availability hours",
       description:
         availabilityCount > 0
-          ? `${availabilityCount} ${availabilityCount === 1 ? "day" : "days"} open for bookings`
-          : "Choose working days and hours in your timezone.",
+          ? `${availabilityCount} ${availabilityCount === 1 ? "day" : "days"} open in ${user.timezone}`
+          : "Set weekly intervals and Sri Lankan holiday closures.",
       done: availabilityCount > 0,
       href: "/dashboard/schedule",
       cta: "Set Hours",
     },
     {
-      title: "Accept your first client booking",
+      title: "04. Share public booking link or QR code",
+      description: user.slug
+        ? `Ready to share /${user.slug} via WhatsApp or PNG QR card`
+        : "Claim your slug first to unlock your printable QR code kit.",
+      done: Boolean(user.slug),
+      href: user.slug ? "#share-booking-kit" : "/dashboard/settings",
+      cta: user.slug ? "View QR Kit" : "Set Slug",
+    },
+    {
+      title: "05. Complete an end-to-end test booking",
       description:
         totalBookingsCount > 0
           ? `${totalBookingsCount} ${totalBookingsCount === 1 ? "booking" : "bookings"} recorded`
-          : "Share your storefront link or QR code to receive bookings.",
+          : "Book a sample slot on your storefront or create a manual entry.",
       done: totalBookingsCount > 0,
-      href: user.slug ? `/${user.slug}` : "/dashboard/settings",
-      cta: user.slug ? "Open Storefront" : "Finish Setup",
+      href: user.slug ? `/${user.slug}` : "/dashboard/bookings",
+      cta: user.slug ? "Book Test Slot" : "New Booking",
     },
   ];
 
@@ -339,11 +342,13 @@ async function DashboardOverviewContent() {
       </Card>
 
       {user.slug ? (
-        <ShareBookingKit
-          path={`/${user.slug}`}
-          title={displayName}
-          filenameSlug={user.slug}
-        />
+        <div id="share-booking-kit">
+          <ShareBookingKit
+            path={`/${user.slug}`}
+            title={displayName}
+            filenameSlug={user.slug}
+          />
+        </div>
       ) : null}
 
       <section
@@ -384,82 +389,108 @@ async function DashboardOverviewContent() {
 
       <BookingActivityChart data={dailyActivity} timezone={user.timezone} />
 
-      <Card>
-        <CardHeader className="flex-row items-center justify-between gap-4">
-          <div>
-            <CardTitle>First-Time Setup Checklist</CardTitle>
-            <p className="mt-0.5 text-xs text-muted">
-              {completedSteps} of {onboardingSteps.length} milestones completed
-            </p>
-          </div>
-          <Badge
-            variant={
-              completedSteps === onboardingSteps.length ? "success" : "teal"
-            }
-          >
-            {progressPercent}% Ready
-          </Badge>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
-            <div
-              className="h-full rounded-full bg-primary transition-all duration-300"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+      {completedSteps < onboardingSteps.length ? (
+        <Card>
+          <CardHeader className="flex-row items-center justify-between gap-4">
+            <div>
+              <CardTitle>First-Time Setup Checklist</CardTitle>
+              <p className="mt-0.5 text-xs text-muted">
+                {completedSteps} of {onboardingSteps.length} milestones
+                completed
+              </p>
+            </div>
+            <Badge variant="teal">{progressPercent}% Ready</Badge>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
+              <div
+                className="h-full rounded-full bg-primary transition-all duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
 
-          <ul className="divide-y divide-border">
+            <ul className="divide-y divide-border">
+              {onboardingSteps.map((step) => (
+                <li
+                  key={step.title}
+                  className="flex flex-col gap-3 py-3 first:pt-1 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-start gap-3">
+                    {step.done ? (
+                      <CheckCircle2
+                        className="mt-0.5 h-5 w-5 shrink-0 text-success"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Circle
+                        className="mt-0.5 h-5 w-5 shrink-0 text-muted"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div>
+                      <p
+                        className={`text-sm font-medium ${
+                          step.done ? "text-muted line-through" : "text-heading"
+                        }`}
+                      >
+                        {step.title}
+                      </p>
+                      <p className="text-xs text-muted">{step.description}</p>
+                    </div>
+                  </div>
+
+                  {!step.done ? (
+                    <Link
+                      href={step.href}
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "sm",
+                        className: "w-full shrink-0 sm:w-auto",
+                      })}
+                    >
+                      <span>{step.cta}</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <Badge variant="success" className="w-fit shrink-0">
+                      Done
+                    </Badge>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : (
+        <details className="group rounded-[14px] border border-border bg-surface px-5 py-3.5 shadow-xs">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-heading">
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2
+                className="h-4 w-4 text-success"
+                aria-hidden="true"
+              />
+              <span>Workspace setup complete (5 of 5 milestones ready)</span>
+            </span>
+            <Badge variant="success">100% Ready</Badge>
+          </summary>
+          <ul className="mt-3 divide-y divide-border border-t border-border pt-2">
             {onboardingSteps.map((step) => (
               <li
                 key={step.title}
-                className="flex flex-col gap-3 py-3 first:pt-1 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                className="flex items-center justify-between gap-3 py-2 text-xs"
               >
-                <div className="flex items-start gap-3">
-                  {step.done ? (
-                    <CheckCircle2
-                      className="mt-0.5 h-5 w-5 shrink-0 text-success"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Circle
-                      className="mt-0.5 h-5 w-5 shrink-0 text-muted"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <div>
-                    <p
-                      className={`text-sm font-medium ${
-                        step.done ? "text-muted line-through" : "text-heading"
-                      }`}
-                    >
-                      {step.title}
-                    </p>
-                    <p className="text-xs text-muted">{step.description}</p>
-                  </div>
-                </div>
-
-                {!step.done ? (
-                  <Link
-                    href={step.href}
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                      className: "w-full shrink-0 sm:w-auto",
-                    })}
-                  >
-                    <span>{step.cta}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                ) : (
-                  <Badge variant="success" className="w-fit shrink-0">
-                    Done
-                  </Badge>
-                )}
+                <span className="text-muted">{step.title}</span>
+                <Link
+                  href={step.href}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {step.cta}
+                </Link>
               </li>
             ))}
           </ul>
-        </CardContent>
-      </Card>
+        </details>
+      )}
 
       <Card>
         <CardHeader className="flex-row items-center justify-between">

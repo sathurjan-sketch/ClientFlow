@@ -3,8 +3,11 @@ import {
   ArrowRight,
   CalendarCheck,
   Clock,
+  MessageCircle,
+  QrCode,
   ShieldCheck,
-  Sparkles,
+  Users,
+  Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
@@ -12,43 +15,61 @@ import { Card, CardContent } from "@/components/ui/Card";
 
 const FEATURES = [
   {
-    icon: Sparkles,
-    title: "Personal Booking Storefront",
+    icon: QrCode,
+    title: "WhatsApp & QR Booking Storefront",
     description:
-      "Share a clean, mobile-first booking link displaying your active services, transparent pricing, and durations.",
+      "Share a mobile-ready booking URL or printable PNG QR poster with LKR (Rs.) and USD pricing, session locations, and clear deposit terms.",
   },
   {
     icon: Clock,
-    title: "Timezone-Smart Availability",
+    title: "Sri Lanka Timezone & Break Rules",
     description:
-      "Configure recurring weekly hours once and let ClientFlow compute accurate, conflict-free slots automatically.",
+      "Run multi-interval schedules (e.g. lunch breaks), pre/post service buffers, minimum lead notice, and one-click Sri Lankan holiday closures.",
   },
   {
     icon: ShieldCheck,
-    title: "Zero Double-Bookings",
+    title: "Zero Double-Bookings & Atomic Moves",
     description:
-      "Serializable transaction checks, instant confirmation emails, and a unified provider dashboard keep every slot accurate.",
+      "Serializable PostgreSQL transactions block exact or partial overlaps across services while self-service reschedules never forfeit the original slot.",
+  },
+  {
+    icon: Wallet,
+    title: "Cash, Bank Transfer & Deposit Ledger",
+    description:
+      "Record cash receipts, bank slip references, deposits, and refunds against bookings while tracking collected revenue strictly separately from unpaid slots.",
+  },
+  {
+    icon: Users,
+    title: "Built-In Client CRM & PDPA Controls",
+    description:
+      "Automatically group repeat clients by mobile number or email, keep private provider notes, export CSV/JSON backups, and anonymize PII on request.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Walk-In Entries & Durable Reminders",
+    description:
+      "Log phone, WhatsApp, and walk-in bookings directly into your Day/Week/Month/Agenda calendar alongside automated 24h and 1h reminder jobs.",
   },
 ] as const;
 
 const STEPS = [
   {
     step: "01",
-    title: "Claim your booking link",
+    title: "Set up services & local rules",
     description:
-      "Set your display name, unique URL slug, timezone, and the services clients can book.",
+      "Configure your booking slug, +94 WhatsApp number, LKR or USD service catalog, deposit policies, and weekly intervals.",
   },
   {
     step: "02",
-    title: "Set your weekly hours",
+    title: "Share your storefront or QR kit",
     description:
-      "Toggle available days, customize your schedule, and copy weekdays in a single click.",
+      "Download your teal desk QR poster or send direct WhatsApp booking links—no app download or client login required.",
   },
   {
     step: "03",
-    title: "Share and accept bookings",
+    title: "Manage bookings, CRM & ledger",
     description:
-      "Clients pick an open slot in seconds and receive instant receipts while you manage everything in one place.",
+      "Handle calendar views, walk-ins, self-service guest manage links, cash/bank-transfer entries, and monthly analytics in one workspace.",
   },
 ] as const;
 
@@ -94,7 +115,7 @@ export default function HomePage() {
           />
           <div className="relative mx-auto max-w-5xl px-4 py-16 text-center sm:px-6 sm:py-24">
             <Badge variant="teal" className="px-3 py-1 text-xs">
-              Built for consultants, coaches, salons &amp; service teams
+              Built for solo studios, tutors, consultants &amp; salons
             </Badge>
 
             <h1 className="mt-6 text-3xl font-semibold tracking-tight text-heading sm:text-5xl">
@@ -102,9 +123,10 @@ export default function HomePage() {
             </h1>
 
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-              Publish your personalized booking storefront, eliminate scheduling
-              back-and-forth, and manage every client appointment from one calm,
-              fast workspace.
+              Publish a mobile-first 4-step booking storefront with LKR &amp;
+              USD pricing, share instant WhatsApp &amp; QR links, keep client
+              CRM notes, and reconcile cash or bank-transfer payments without
+              double-bookings.
             </p>
 
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -128,7 +150,10 @@ export default function HomePage() {
                   className: "w-full sm:w-auto",
                 })}
               >
-                <CalendarCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+                <CalendarCheck
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
                 <span>Preview Demo Storefront</span>
               </Link>
             </div>
@@ -144,14 +169,15 @@ export default function HomePage() {
               id="features-heading"
               className="text-2xl font-semibold tracking-tight text-heading sm:text-3xl"
             >
-              Everything needed to run your schedule cleanly
+              Everything independent businesses need after day one
             </h2>
             <p className="mt-2 text-sm text-muted sm:text-base">
-              Designed for speed on both desktop and mobile devices.
+              Fast on mobile, strict about tenant isolation and slot integrity,
+              and ready for real cash-and-transfer workflows.
             </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, description }) => (
               <Card key={title} className="h-full">
                 <CardContent className="flex h-full flex-col gap-4">
@@ -185,7 +211,8 @@ export default function HomePage() {
                 How ClientFlow works
               </h2>
               <p className="mt-2 text-sm text-muted sm:text-base">
-                Go from setup to accepting confirmed appointments in three steps.
+                Launch your booking page in five minutes and keep every client
+                session organized.
               </p>
             </div>
 
