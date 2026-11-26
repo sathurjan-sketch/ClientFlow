@@ -53,12 +53,14 @@ export default function HomePage() {
           <nav aria-label="Primary" className="flex items-center gap-3">
             <Link
               href="/sign-in"
+              prefetch={false}
               className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
             >
               Sign In
             </Link>
             <Link
               href="/sign-up"
+              prefetch={false}
               className="inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
             >
               Get Started
@@ -84,6 +86,7 @@ export default function HomePage() {
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href="/sign-up"
+                prefetch={false}
                 className="inline-flex w-full items-center justify-center rounded-lg bg-zinc-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800 sm:w-auto dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
               >
                 Start Free
@@ -168,12 +171,14 @@ export default function HomePage() {
           <div className="flex items-center gap-4">
             <Link
               href="/sign-in"
+              prefetch={false}
               className="hover:text-zinc-900 dark:hover:text-zinc-100"
             >
               Sign In
             </Link>
             <Link
               href="/sign-up"
+              prefetch={false}
               className="hover:text-zinc-900 dark:hover:text-zinc-100"
             >
               Get Started
