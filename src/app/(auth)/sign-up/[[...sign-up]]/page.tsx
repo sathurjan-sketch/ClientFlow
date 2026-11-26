@@ -18,7 +18,11 @@ export default function SignUpPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-zinc-950">
       <Suspense fallback={signUpFallback}>
-        <SignUp fallback={signUpFallback} />
+        <SignUp
+          fallback={signUpFallback}
+          fallbackRedirectUrl="/dashboard"
+          signInUrl="/sign-in"
+        />
       </Suspense>
     </main>
   );
