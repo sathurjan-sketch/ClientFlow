@@ -1,0 +1,79 @@
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+import { X } from "lucide-react";
+
+type DialogProps = {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  maxWidthClass?: string;
+};
+
+export function Dialog({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+  maxWidthClass = "max-w-lg",
+}: DialogProps) {
+  useEffect(() => {
+    if (!open) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Close dialog"
+        onClick={onClose}
+        className="fixed inset-0 bg-heading/45 backdrop-blur-xs"
+      />
+
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`relative z-10 max-h-[90vh] w-full ${maxWidthClass} overflow-y-auto rounded-[12px] border border-border bg-surface p-5 shadow-xl sm:p-6`}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
+          <div className="min-w-0">
+            {subtitle ? (
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                {subtitle}
+              </p>
+            ) : null}
+            <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-heading">
+              {title}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface-elevated hover:text-heading cursor-pointer"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="mt-5">{children}</div>
+      </div>
+    </div>
+  );
+}

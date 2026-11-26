@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { Users } from "lucide-react";
+import { Download } from "lucide-react";
 import { ClientsDirectory } from "@/components/dashboard/ClientsDirectory";
-import { Badge } from "@/components/ui/Badge";
+import { buttonVariants } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { requireCurrentUser } from "@/lib/auth";
 import { getProviderCrmClients } from "@/lib/crm";
@@ -10,25 +10,49 @@ async function ClientsContent() {
   const user = await requireCurrentUser();
   const now = new Date();
   const clients = await getProviderCrmClients(user.id, now);
+  const canExport = clients.length > 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-heading">
-              Clients &amp; CRM
-            </h1>
-            <Badge variant="teal">
-              <Users className="h-3 w-3" aria-hidden="true" />
-              <span>{clients.length} Total</span>
-            </Badge>
-          </div>
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-heading sm:text-[30px]">
+            Clients &amp; CRM
+          </h1>
           <p className="mt-1 text-sm text-muted">
-            Client directory aggregated by phone and email with private notes,
-            visit history, and recorded spend.
+            Deduplicated client profiles, visit counts, private session notes,
+            and PDPA erasure tools.
           </p>
         </div>
+
+        {canExport ? (
+          <a
+            href="/api/dashboard/clients/export"
+            download="clientflow-clients.csv"
+            className={buttonVariants({
+              variant: "secondary",
+              size: "sm",
+              className: "w-fit shrink-0",
+            })}
+          >
+            <Download className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>Export CSV</span>
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            title="Create a booking first so there are client records to export."
+            className={buttonVariants({
+              variant: "secondary",
+              size: "sm",
+              className: "w-fit shrink-0",
+            })}
+          >
+            <Download className="h-4 w-4 text-muted" aria-hidden="true" />
+            <span>Export CSV</span>
+          </button>
+        )}
       </div>
 
       <ClientsDirectory
@@ -44,11 +68,8 @@ function ClientsSkeleton() {
   return (
     <div className="space-y-6">
       <Skeleton className="h-14" />
-      <Skeleton className="h-16" />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Skeleton className="h-48" />
-        <Skeleton className="h-48" />
-      </div>
+      <Skeleton className="h-10" />
+      <Skeleton className="h-64" />
     </div>
   );
 }

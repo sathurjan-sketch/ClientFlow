@@ -6,6 +6,7 @@ export type ButtonVariant =
   | "secondary"
   | "outline"
   | "ghost"
+  | "danger-soft"
   | "danger";
 
 export type ButtonSize = "sm" | "md" | "lg";
@@ -14,19 +15,21 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     "bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover focus-visible:ring-primary/40",
   secondary:
-    "bg-surface-elevated text-heading hover:bg-border/70 focus-visible:ring-primary/30",
+    "border border-border bg-surface text-heading shadow-xs hover:bg-surface-elevated focus-visible:ring-primary/30",
   outline:
     "border border-border bg-surface text-heading shadow-xs hover:bg-surface-elevated focus-visible:ring-primary/30",
   ghost:
     "bg-transparent text-muted hover:bg-surface-elevated hover:text-heading focus-visible:ring-primary/30",
+  "danger-soft":
+    "border border-danger-border/60 bg-danger-soft text-danger hover:bg-danger/15 focus-visible:ring-danger/30",
   danger:
-    "border border-danger-border bg-surface text-danger hover:bg-danger-soft focus-visible:ring-danger/30",
+    "border border-danger-border bg-danger-soft text-danger hover:bg-danger hover:text-white focus-visible:ring-danger/30",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "min-h-[44px] px-3.5 py-2 text-xs",
-  md: "min-h-[44px] px-4 py-2.5 text-sm",
-  lg: "min-h-[48px] px-6 py-3 text-sm",
+  sm: "min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs",
+  md: "min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm",
+  lg: "min-h-[48px] sm:min-h-[44px] px-5 py-2.5 text-sm",
 };
 
 export function buttonVariants({
@@ -39,7 +42,7 @@ export function buttonVariants({
   className?: string;
 } = {}): string {
   return [
-    "inline-flex items-center justify-center gap-2 rounded-[10px] font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer",
+    "inline-flex items-center justify-center gap-2 rounded-[8px] font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     className,

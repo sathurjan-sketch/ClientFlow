@@ -7,15 +7,24 @@ import {
   MessageCircle,
   Phone,
   Search,
-  StickyNote,
 } from "lucide-react";
 import { BookingRowActions } from "@/components/dashboard/BookingRowActions";
 import { NewBookingModal } from "@/components/dashboard/NewBookingModal";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
-import { Button, buttonVariants } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/Table";
+import { Tabs } from "@/components/ui/Tabs";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireCurrentUser } from "@/lib/auth";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
@@ -23,7 +32,9 @@ import { prisma } from "@/lib/prisma";
 import {
   formatDateDDMMYYYY,
   formatDateWithDayDDMMYYYY,
+  formatDateYYYYMMDDInZone,
   formatUtcTimeInZone,
+  zonedWallTimeToUtc,
 } from "@/lib/slots";
 import {
   buildWhatsAppUrl,
@@ -39,6 +50,8 @@ type BookingFilter =
   | "cancelled"
   | "no-show";
 
+type DateRangeFilter = "all" | "today" | "week" | "month";
+
 function normalizeFilter(raw?: string): BookingFilter {
   if (
     raw === "all" ||
@@ -52,19 +65,28 @@ function normalizeFilter(raw?: string): BookingFilter {
   return "upcoming";
 }
 
+function normalizeRange(raw?: string): DateRangeFilter {
+  if (raw === "today" || raw === "week" || raw === "month") {
+    return raw;
+  }
+  return "all";
+}
+
+function addDaysToDateKey(dateStr: string, delta: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + delta, 12, 0, 0));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+}
+
 const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   CONFIRMED: "success",
   PENDING: "warning",
-  COMPLETED: "teal",
+  COMPLETED: "default",
   CANCELLED: "danger",
-  NO_SHOW: "default",
-};
-
-const SOURCE_LABELS: Record<string, string> = {
-  PUBLIC_LINK: "Public Link",
-  MANUAL_PHONE: "Phone",
-  WHATSAPP: "WhatsApp",
-  WALK_IN: "Walk-In",
+  NO_SHOW: "outline",
 };
 
 const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
@@ -75,18 +97,25 @@ const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   REFUNDED: "default",
 };
 
+const SOURCE_LABELS: Record<string, string> = {
+  PUBLIC_LINK: "Public link",
+  MANUAL_PHONE: "Phone",
+  WHATSAPP: "WhatsApp",
+  WALK_IN: "Walk-in",
+};
+
 const EMPTY_STATE_COPY: Record<
   BookingFilter,
   { title: string; description: string }
 > = {
   all: {
     title: "No bookings found",
-    description: "Adjust your search or create a new manual booking above.",
+    description: "Adjust your search filters or record a new booking.",
   },
   upcoming: {
     title: "No upcoming bookings",
     description:
-      "Confirmed or pending appointments scheduled for the future will appear here.",
+      "Confirmed or pending future appointments will appear here automatically.",
   },
   pending: {
     title: "No pending bookings",
@@ -94,7 +123,7 @@ const EMPTY_STATE_COPY: Record<
   },
   completed: {
     title: "No completed bookings",
-    description: "Sessions marked as completed will be listed here.",
+    description: "Completed appointments will appear here once finished.",
   },
   cancelled: {
     title: "No cancelled bookings",
@@ -110,29 +139,73 @@ function buildBookingsHref(params: {
   filter: BookingFilter;
   q: string;
   serviceId: string;
+  range: DateRangeFilter;
 }): string {
   const qs = new URLSearchParams();
   qs.set("filter", params.filter);
   if (params.q) qs.set("q", params.q);
   if (params.serviceId) qs.set("serviceId", params.serviceId);
+  if (params.range !== "all") qs.set("range", params.range);
   return `/dashboard/bookings?${qs.toString()}`;
 }
 
 async function BookingsContent({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string; q?: string; serviceId?: string }>;
+  searchParams: Promise<{
+    filter?: string;
+    q?: string;
+    serviceId?: string;
+    range?: string;
+  }>;
 }) {
-  const [{ filter: rawFilter, q: rawQ, serviceId: rawServiceId }, user] =
-    await Promise.all([searchParams, requireCurrentUser()]);
+  const [
+    { filter: rawFilter, q: rawQ, serviceId: rawServiceId, range: rawRange },
+    user,
+  ] = await Promise.all([searchParams, requireCurrentUser()]);
 
   const filter = normalizeFilter(rawFilter);
   const query = rawQ?.trim() ?? "";
   const serviceFilter = rawServiceId?.trim() ?? "";
+  const rangeFilter = normalizeRange(rawRange);
   const now = new Date();
+  const todayStr = formatDateYYYYMMDDInZone(now, user.timezone);
+
+  let dateRangeWhere: Prisma.DateTimeFilter | undefined;
+  if (rangeFilter === "today") {
+    const startUtc = zonedWallTimeToUtc(todayStr, "00:00", user.timezone);
+    const endUtc = zonedWallTimeToUtc(
+      addDaysToDateKey(todayStr, 1),
+      "00:00",
+      user.timezone
+    );
+    dateRangeWhere = { gte: startUtc, lt: endUtc };
+  } else if (rangeFilter === "week") {
+    const startUtc = zonedWallTimeToUtc(todayStr, "00:00", user.timezone);
+    const endUtc = zonedWallTimeToUtc(
+      addDaysToDateKey(todayStr, 7),
+      "00:00",
+      user.timezone
+    );
+    dateRangeWhere = { gte: startUtc, lt: endUtc };
+  } else if (rangeFilter === "month") {
+    const [y, m] = todayStr.split("-").map(Number);
+    const monthStart = `${y}-${String(m).padStart(2, "0")}-01`;
+    const nextMonthYear = m === 12 ? y + 1 : y;
+    const nextMonthNum = m === 12 ? 1 : m + 1;
+    const monthEnd = `${nextMonthYear}-${String(nextMonthNum).padStart(
+      2,
+      "0"
+    )}-01`;
+    dateRangeWhere = {
+      gte: zonedWallTimeToUtc(monthStart, "00:00", user.timezone),
+      lt: zonedWallTimeToUtc(monthEnd, "00:00", user.timezone),
+    };
+  }
 
   const searchFilterWhere: Prisma.BookingWhereInput = {
     ...(serviceFilter ? { serviceId: serviceFilter } : {}),
+    ...(dateRangeWhere ? { startTime: dateRangeWhere } : {}),
     ...(query
       ? {
           OR: [
@@ -151,8 +224,24 @@ async function BookingsContent({
   const upcomingWhere: Prisma.BookingWhereInput = {
     userId: user.id,
     status: { in: ["CONFIRMED", "PENDING"] },
-    startTime: { gte: now },
-    ...searchFilterWhere,
+    ...(dateRangeWhere
+      ? {
+          AND: [
+            { startTime: { gte: now } },
+            { startTime: dateRangeWhere },
+          ],
+        }
+      : { startTime: { gte: now } }),
+    ...(serviceFilter ? { serviceId: serviceFilter } : {}),
+    ...(query
+      ? {
+          OR: [
+            { clientName: { contains: query, mode: "insensitive" } },
+            { clientPhone: { contains: query, mode: "insensitive" } },
+            { clientEmail: { contains: query, mode: "insensitive" } },
+          ],
+        }
+      : {}),
   };
   const pendingWhere: Prisma.BookingWhereInput = {
     userId: user.id,
@@ -258,27 +347,87 @@ async function BookingsContent({
     new Set(availabilities.map((item) => item.dayOfWeek))
   );
 
-  const tabs: Array<{ key: BookingFilter; label: string; count: number }> = [
-    { key: "upcoming", label: "Upcoming", count: upcomingCount },
-    { key: "all", label: "All", count: allCount },
-    { key: "pending", label: "Pending", count: pendingCount },
-    { key: "completed", label: "Completed", count: completedCount },
-    { key: "cancelled", label: "Cancelled", count: cancelledCount },
-    { key: "no-show", label: "No-Show", count: noShowCount },
+  const tabItems = [
+    {
+      key: "upcoming",
+      label: "Upcoming",
+      count: upcomingCount,
+      href: buildBookingsHref({
+        filter: "upcoming",
+        q: query,
+        serviceId: serviceFilter,
+        range: rangeFilter,
+      }),
+    },
+    {
+      key: "all",
+      label: "All",
+      count: allCount,
+      href: buildBookingsHref({
+        filter: "all",
+        q: query,
+        serviceId: serviceFilter,
+        range: rangeFilter,
+      }),
+    },
+    {
+      key: "pending",
+      label: "Pending",
+      count: pendingCount,
+      href: buildBookingsHref({
+        filter: "pending",
+        q: query,
+        serviceId: serviceFilter,
+        range: rangeFilter,
+      }),
+    },
+    {
+      key: "completed",
+      label: "Completed",
+      count: completedCount,
+      href: buildBookingsHref({
+        filter: "completed",
+        q: query,
+        serviceId: serviceFilter,
+        range: rangeFilter,
+      }),
+    },
+    {
+      key: "cancelled",
+      label: "Cancelled",
+      count: cancelledCount,
+      href: buildBookingsHref({
+        filter: "cancelled",
+        q: query,
+        serviceId: serviceFilter,
+        range: rangeFilter,
+      }),
+    },
+    {
+      key: "no-show",
+      label: "No-show",
+      count: noShowCount,
+      href: buildBookingsHref({
+        filter: "no-show",
+        q: query,
+        serviceId: serviceFilter,
+        range: rangeFilter,
+      }),
+    },
   ];
 
   const emptyState = EMPTY_STATE_COPY[filter];
+  const hasFilters = Boolean(query || serviceFilter || rangeFilter !== "all");
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-heading">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-heading sm:text-[30px]">
             Bookings
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Search clients, manage statuses, reschedule appointments, or record
-            manual bookings.
+            Manage client appointments, statuses, reschedules, and walk-ins.
           </p>
         </div>
 
@@ -287,136 +436,286 @@ async function BookingsContent({
           providerTimezone={user.timezone}
           services={activeServices}
           enabledDaysOfWeek={enabledDaysOfWeek}
-          buttonLabel="New Booking"
+          buttonLabel="New booking"
         />
       </div>
 
-      <Card>
-        <CardContent className="p-4">
-          <form
-            action="/dashboard/bookings"
-            method="GET"
-            className="flex flex-col gap-3 sm:flex-row sm:items-center"
-          >
-            <input type="hidden" name="filter" value={filter} />
-
-            <div className="relative flex-1">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                name="q"
-                defaultValue={query}
-                aria-label="Search bookings by client name, phone, or email"
-                placeholder="Search client name, 077... phone, or email..."
-                className="min-h-[44px] w-full rounded-[10px] border border-border bg-surface pl-10 pr-3.5 py-2 text-sm text-heading placeholder:text-muted/80 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
-
-            <select
-              name="serviceId"
-              defaultValue={serviceFilter}
-              aria-label="Filter by service"
-              className="min-h-[44px] rounded-[10px] border border-border bg-surface px-3.5 py-2 text-sm text-heading focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-56"
-            >
-              <option value="">All Services</option>
-              {services.map((svc) => (
-                <option key={svc.id} value={svc.id}>
-                  {svc.title}
-                </option>
-              ))}
-            </select>
-
-            <div className="flex items-center gap-2">
-              <Button type="submit" variant="primary" size="sm">
-                Filter
-              </Button>
-              {query || serviceFilter ? (
-                <Link
-                  href={`/dashboard/bookings?filter=${filter}`}
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  Clear
-                </Link>
-              ) : null}
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      <nav
-        aria-label="Booking status filters"
-        className="flex flex-wrap gap-2 border-b border-border pb-4"
+      <form
+        action="/dashboard/bookings"
+        method="GET"
+        className="flex flex-col gap-2.5 lg:flex-row lg:items-center"
       >
-        {tabs.map((tab) => {
-          const isActive = filter === tab.key;
-          return (
+        <input type="hidden" name="filter" value={filter} />
+
+        <div className="relative flex-1">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            name="q"
+            defaultValue={query}
+            aria-label="Search clients or appointments"
+            placeholder="Search clients or appointments..."
+            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            name="serviceId"
+            defaultValue={serviceFilter}
+            aria-label="Filter by service"
+            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          >
+            <option value="">All services</option>
+            {services.map((svc) => (
+              <option key={svc.id} value={svc.id}>
+                {svc.title}
+              </option>
+            ))}
+          </select>
+
+          <select
+            name="range"
+            defaultValue={rangeFilter}
+            aria-label="Filter by date range"
+            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          >
+            <option value="all">All dates</option>
+            <option value="today">Today</option>
+            <option value="week">Next 7 days</option>
+            <option value="month">This month</option>
+          </select>
+
+          <Button type="submit" variant="secondary" size="sm">
+            Apply
+          </Button>
+
+          {hasFilters ? (
             <Link
-              key={tab.key}
-              href={buildBookingsHref({
-                filter: tab.key,
-                q: query,
-                serviceId: serviceFilter,
-              })}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] px-3.5 py-2 text-sm font-semibold transition-all duration-150 ${
-                isActive
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "border border-border bg-surface text-heading hover:bg-surface-elevated"
-              }`}
+              href={`/dashboard/bookings?filter=${filter}`}
+              className="inline-flex min-h-[40px] items-center px-2 text-xs font-semibold text-primary hover:underline"
             >
-              <span>{tab.label}</span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs ${
-                  isActive
-                    ? "bg-black/15 text-primary-foreground"
-                    : "bg-surface-elevated text-muted"
-                }`}
-              >
-                {tab.count}
-              </span>
+              Reset
             </Link>
-          );
-        })}
-      </nav>
+          ) : null}
+        </div>
+      </form>
+
+      <Tabs
+        items={tabItems}
+        activeKey={filter}
+        variant="underline"
+        ariaLabel="Booking status filters"
+      />
 
       {bookings.length === 0 ? (
         <EmptyState
-          icon={<CalendarCheck className="h-6 w-6" aria-hidden="true" />}
+          icon={<CalendarCheck className="h-5 w-5" aria-hidden="true" />}
           title={emptyState.title}
           description={emptyState.description}
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <NewBookingModal
+                providerId={user.id}
+                providerTimezone={user.timezone}
+                services={activeServices}
+                enabledDaysOfWeek={enabledDaysOfWeek}
+                buttonLabel="New booking"
+              />
+              {user.slug ? (
+                <CopyLinkButton
+                  path={`/${user.slug}`}
+                  label="Copy booking link"
+                  variant="secondary"
+                  size="sm"
+                />
+              ) : null}
+            </div>
+          }
         />
       ) : (
-        <div className="space-y-4">
-          {bookings.map((booking) => {
-            const formattedDate = formatDateWithDayDDMMYYYY(
-              booking.startTime,
-              user.timezone
-            );
-            const startLabel = formatUtcTimeInZone(
-              booking.startTime,
-              user.timezone
-            );
-            const endLabel = formatUtcTimeInZone(
-              booking.endTime,
-              user.timezone
-            );
-            const statusVariant =
-              STATUS_BADGE_VARIANT[booking.status] ?? "success";
-            const formattedPrice = formatPriceFromCents(
-              booking.priceSnapshot,
-              booking.currency
-            );
-            const formattedPhone = formatSriLankanPhone(booking.clientPhone);
+        <>
+          {/* Desktop Table */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Client / service</TableHead>
+                  <TableHead>Appointment</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Payment</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {bookings.map((booking) => {
+                  const formattedDate = formatDateDDMMYYYY(
+                    booking.startTime,
+                    user.timezone
+                  );
+                  const startLabel = formatUtcTimeInZone(
+                    booking.startTime,
+                    user.timezone
+                  );
+                  const endLabel = formatUtcTimeInZone(
+                    booking.endTime,
+                    user.timezone
+                  );
+                  const formattedPrice = formatPriceFromCents(
+                    booking.priceSnapshot,
+                    booking.currency
+                  );
+                  const formattedPhone = formatSriLankanPhone(
+                    booking.clientPhone
+                  );
 
-            return (
-              <Card key={booking.id}>
-                <CardContent className="p-5">
-                  <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="min-w-0 space-y-2.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant={statusVariant}>
+                  const detailPayload = {
+                    id: booking.id,
+                    serviceId: booking.service.id,
+                    serviceTitle: booking.service.title,
+                    durationInMinutes: booking.service.durationInMinutes,
+                    currency: booking.currency,
+                    priceSnapshot: booking.priceSnapshot,
+                    startTimeIso: booking.startTime.toISOString(),
+                    endTimeIso: booking.endTime.toISOString(),
+                    status: booking.status,
+                    paymentStatus: booking.paymentStatus,
+                    source: booking.source,
+                    clientName: booking.clientName,
+                    clientPhone: booking.clientPhone,
+                    clientEmail: booking.clientEmail,
+                    clientNotes: booking.clientNotes,
+                    manageToken: booking.manageToken,
+                    paymentRecords: booking.payments.map((p) => ({
+                      id: p.id,
+                      amount: p.amount,
+                      currency: p.currency,
+                      method: p.method,
+                      type: p.type,
+                      reference: p.reference,
+                      notes: p.notes,
+                      paidAtLabel: `${formatDateDDMMYYYY(
+                        p.recordedAt,
+                        user.timezone
+                      )} · ${formatUtcTimeInZone(
+                        p.recordedAt,
+                        user.timezone
+                      )}`,
+                    })),
+                  };
+
+                  return (
+                    <TableRow key={booking.id}>
+                      <TableCell>
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="font-semibold text-heading">
+                            {booking.clientName}
+                          </p>
+                          <p className="text-xs text-muted">
+                            {booking.service.title} &middot;{" "}
+                            {formatDuration(booking.service.durationInMinutes)}{" "}
+                            &middot;{" "}
+                            <span className="font-medium text-heading tabular-nums">
+                              {formattedPrice}
+                            </span>
+                          </p>
+                          <p className="text-xs text-muted">
+                            {[formattedPhone || null, booking.clientEmail]
+                              .filter(Boolean)
+                              .join(" · ") || "No contact info"}
+                          </p>
+                        </div>
+                      </TableCell>
+
+                      <TableCell>
+                        <div className="space-y-0.5 whitespace-nowrap">
+                          <p className="font-medium text-heading tabular-nums">
+                            {formattedDate}
+                          </p>
+                          <p className="text-xs text-muted tabular-nums">
+                            {startLabel} &ndash; {endLabel}
+                          </p>
+                          <p className="text-[11px] text-muted">
+                            {SOURCE_LABELS[booking.source] ?? booking.source}
+                          </p>
+                        </div>
+                      </TableCell>
+
+                      <TableCell>
+                        <Badge
+                          variant={
+                            STATUS_BADGE_VARIANT[booking.status] ?? "default"
+                          }
+                        >
+                          {booking.status === "NO_SHOW"
+                            ? "No-show"
+                            : booking.status.charAt(0) +
+                              booking.status.slice(1).toLowerCase()}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell>
+                        <Badge
+                          variant={
+                            PAYMENT_STATUS_BADGE_VARIANT[
+                              booking.paymentStatus
+                            ] ?? "outline"
+                          }
+                        >
+                          {getPaymentStatusLabel(booking.paymentStatus)}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        <BookingRowActions
+                          providerId={user.id}
+                          providerTimezone={user.timezone}
+                          nowMs={now.getTime()}
+                          compact
+                          booking={detailPayload}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Mobile Stacked Cards */}
+          <div className="space-y-3 md:hidden">
+            {bookings.map((booking) => {
+              const formattedDate = formatDateWithDayDDMMYYYY(
+                booking.startTime,
+                user.timezone
+              );
+              const startLabel = formatUtcTimeInZone(
+                booking.startTime,
+                user.timezone
+              );
+              const endLabel = formatUtcTimeInZone(
+                booking.endTime,
+                user.timezone
+              );
+              const formattedPrice = formatPriceFromCents(
+                booking.priceSnapshot,
+                booking.currency
+              );
+              const formattedPhone = formatSriLankanPhone(booking.clientPhone);
+
+              return (
+                <Card key={booking.id}>
+                  <CardContent className="space-y-3 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge
+                          variant={
+                            STATUS_BADGE_VARIANT[booking.status] ?? "default"
+                          }
+                        >
                           {booking.status.replace("_", "-")}
                         </Badge>
                         <Badge
@@ -428,61 +727,52 @@ async function BookingsContent({
                         >
                           {getPaymentStatusLabel(booking.paymentStatus)}
                         </Badge>
-                        <Badge variant="outline">
-                          {SOURCE_LABELS[booking.source] ?? booking.source}
-                        </Badge>
-                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-heading">
-                          <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-                          <span>
-                            {formattedDate} &middot; {startLabel} &ndash;{" "}
-                            {endLabel}
-                          </span>
-                        </span>
                       </div>
+                      <span className="text-xs font-medium text-muted">
+                        {SOURCE_LABELS[booking.source] ?? booking.source}
+                      </span>
+                    </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="teal">{booking.service.title}</Badge>
-                        <span className="text-xs font-medium text-muted">
-                          {formatDuration(booking.service.durationInMinutes)}{" "}
-                          &middot; {formattedPrice}
-                        </span>
-                      </div>
+                    <div>
+                      <p className="text-base font-semibold text-heading">
+                        {booking.clientName}
+                      </p>
+                      <p className="text-xs text-muted">
+                        {booking.service.title} &middot;{" "}
+                        {formatDuration(booking.service.durationInMinutes)}{" "}
+                        &middot; {formattedPrice}
+                      </p>
+                    </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted">
-                        <span className="font-semibold text-heading">
-                          {booking.clientName}
-                        </span>
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-heading tabular-nums">
+                      <Clock
+                        className="h-3.5 w-3.5 text-primary"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {formattedDate} &middot; {startLabel} &ndash; {endLabel}
+                      </span>
+                    </div>
 
-                        {formattedPhone ? (
-                          <span className="inline-flex items-center gap-1.5 text-heading">
-                            <Phone className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                            <span>{formattedPhone}</span>
-                          </span>
-                        ) : null}
-
-                        {booking.clientEmail ? (
-                          <a
-                            href={`mailto:${booking.clientEmail}`}
-                            className="inline-flex items-center gap-1.5 text-primary transition-colors hover:underline"
-                          >
-                            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{booking.clientEmail}</span>
-                          </a>
-                        ) : null}
-                      </div>
-
-                      {booking.clientNotes ? (
-                        <div className="flex items-start gap-2 rounded-[10px] border border-border bg-surface-elevated/60 px-3.5 py-2.5 text-xs text-heading">
-                          <StickyNote
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted"
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+                      {formattedPhone ? (
+                        <span className="inline-flex items-center gap-1 text-heading">
+                          <Phone
+                            className="h-3.5 w-3.5 text-primary"
                             aria-hidden="true"
                           />
-                          <p className="leading-relaxed">{booking.clientNotes}</p>
-                        </div>
+                          <span>{formattedPhone}</span>
+                        </span>
+                      ) : null}
+                      {booking.clientEmail ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{booking.clientEmail}</span>
+                        </span>
                       ) : null}
                     </div>
 
-                    <div className="flex shrink-0 flex-col items-start gap-2 lg:items-end">
+                    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
                       {booking.clientPhone ? (
                         <a
                           href={buildWhatsAppUrl(
@@ -491,16 +781,13 @@ async function BookingsContent({
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className={buttonVariants({
-                            variant: "outline",
-                            size: "sm",
-                          })}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-xs font-semibold text-heading hover:bg-surface-elevated"
                         >
                           <MessageCircle
-                            className="h-4 w-4 text-primary"
+                            className="h-3.5 w-3.5 text-primary"
                             aria-hidden="true"
                           />
-                          <span>WhatsApp Client</span>
+                          <span>WhatsApp</span>
                         </a>
                       ) : null}
 
@@ -544,12 +831,12 @@ async function BookingsContent({
                         }}
                       />
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );
@@ -559,16 +846,9 @@ function BookingsSkeleton() {
   return (
     <div className="space-y-6">
       <Skeleton className="h-14" />
-      <Skeleton className="h-20" />
-      <div className="flex gap-2 border-b border-border pb-4">
-        <Skeleton className="h-11 w-28" />
-        <Skeleton className="h-11 w-20" />
-        <Skeleton className="h-11 w-24" />
-      </div>
-      <div className="space-y-4">
-        <Skeleton className="h-36" />
-        <Skeleton className="h-36" />
-      </div>
+      <Skeleton className="h-10" />
+      <Skeleton className="h-10" />
+      <Skeleton className="h-64" />
     </div>
   );
 }
@@ -576,7 +856,12 @@ function BookingsSkeleton() {
 export default function BookingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string; q?: string; serviceId?: string }>;
+  searchParams: Promise<{
+    filter?: string;
+    q?: string;
+    serviceId?: string;
+    range?: string;
+  }>;
 }) {
   return (
     <Suspense fallback={<BookingsSkeleton />}>

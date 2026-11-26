@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Circle,
   Clock,
-  ExternalLink,
   Layers,
   Wallet,
 } from "lucide-react";
@@ -16,7 +15,7 @@ import {
   type DailyBookingPoint,
 } from "@/components/dashboard/BookingActivityChart";
 import { NewBookingModal } from "@/components/dashboard/NewBookingModal";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -29,12 +28,10 @@ import {
 } from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
 import {
-  formatDateWithDayDDMMYYYY,
   formatDateYYYYMMDDInZone,
   formatUtcTimeInZone,
   zonedWallTimeToUtc,
 } from "@/lib/slots";
-import { formatSriLankanPhone } from "@/lib/sri-lanka";
 
 function buildRecentDateKeys(todayStr: string, totalDays: number): string[] {
   const [y, m, d] = todayStr.split("-").map(Number);
@@ -65,6 +62,14 @@ function getTimeGreeting(timeZone: string, now: Date): string {
   }
 }
 
+const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
+  CONFIRMED: "success",
+  PENDING: "warning",
+  COMPLETED: "default",
+  CANCELLED: "danger",
+  NO_SHOW: "outline",
+};
+
 async function DashboardOverviewContent() {
   const user = await requireCurrentUser();
   const now = new Date();
@@ -87,21 +92,30 @@ async function DashboardOverviewContent() {
   );
 
   const [
-    todayBookingsCount,
+    todayBookings,
     upcomingBookingsCount,
     activeServices,
     totalBookingsCount,
     availabilities,
-    upcomingBookings,
     monthPaymentRecords,
     recentActivityBookings,
   ] = await Promise.all([
-    prisma.booking.count({
+    prisma.booking.findMany({
       where: {
         userId: user.id,
-        status: { in: ["CONFIRMED", "PENDING"] },
+        status: { in: ["CONFIRMED", "PENDING", "COMPLETED"] },
         startTime: { gte: todayStartUtc, lt: todayEndUtc },
       },
+      include: {
+        service: {
+          select: {
+            title: true,
+            durationInMinutes: true,
+          },
+        },
+      },
+      orderBy: { startTime: "asc" },
+      take: 10,
     }),
     prisma.booking.count({
       where: {
@@ -129,23 +143,6 @@ async function DashboardOverviewContent() {
       where: { userId: user.id },
       select: { dayOfWeek: true },
     }),
-    prisma.booking.findMany({
-      where: {
-        userId: user.id,
-        status: { in: ["CONFIRMED", "PENDING"] },
-        startTime: { gte: todayStartUtc },
-      },
-      include: {
-        service: {
-          select: {
-            title: true,
-            durationInMinutes: true,
-          },
-        },
-      },
-      orderBy: { startTime: "asc" },
-      take: 6,
-    }),
     prisma.paymentRecord.findMany({
       where: {
         userId: user.id,
@@ -169,6 +166,9 @@ async function DashboardOverviewContent() {
     }),
   ]);
 
+  const activeTodayCount = todayBookings.filter(
+    (b) => b.status === "CONFIRMED" || b.status === "PENDING"
+  ).length;
   const activeServicesCount = activeServices.length;
   const enabledDays = Array.from(
     new Set(availabilities.map((item) => item.dayOfWeek))
@@ -241,7 +241,7 @@ async function DashboardOverviewContent() {
     {
       title: "04. Share public booking link or QR code",
       description: user.slug
-        ? `Ready to share /${user.slug} via WhatsApp or PNG QR card`
+        ? `Ready to share /${user.slug} via WhatsApp or QR kit`
         : "Claim your slug first to unlock your printable QR code kit.",
       done: Boolean(user.slug),
       href: user.slug ? "#share-booking-kit" : "/dashboard/settings",
@@ -263,11 +263,12 @@ async function DashboardOverviewContent() {
   const progressPercent = Math.round(
     (completedSteps / onboardingSteps.length) * 100
   );
+  const onboardingComplete = completedSteps === onboardingSteps.length;
 
   const stats = [
     {
       label: "Today",
-      value: String(todayBookingsCount),
+      value: String(activeTodayCount),
       secondary: null as string | null,
       icon: Calendar,
       hint: "Scheduled today",
@@ -287,97 +288,132 @@ async function DashboardOverviewContent() {
       hint: "Visible to clients",
     },
     {
-      label: "Total Bookings",
-      value: String(totalBookingsCount),
-      secondary: null as string | null,
-      icon: CalendarCheck,
-      hint: "All time",
-    },
-    {
-      label: "Recorded Revenue",
+      label: "Revenue",
       value: monthlyRevenueDisplay.primary,
       secondary: monthlyRevenueDisplay.secondary,
       icon: Wallet,
-      hint: "This month (ledger only)",
+      hint: "This month",
     },
   ];
 
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardContent className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="teal">Overview</Badge>
-              <span className="text-xs text-muted">
-                {user.timezone} &middot; {user.currency}
-              </span>
-            </div>
-            <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight text-heading">
-              {greeting}, {displayName}
-            </h1>
-            <p className="mt-1 truncate text-sm text-muted">{user.email}</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {user.slug ? (
-              <Link
-                href={`/${user.slug}`}
-                className={buttonVariants({ variant: "outline", size: "sm" })}
-              >
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                <span>Open Storefront</span>
-              </Link>
-            ) : null}
-
-            <NewBookingModal
-              providerId={user.id}
-              providerTimezone={user.timezone}
-              services={activeServices}
-              enabledDaysOfWeek={enabledDays}
-              buttonLabel="New Booking"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {user.slug ? (
-        <div id="share-booking-kit">
-          <ShareBookingKit
-            path={`/${user.slug}`}
-            title={displayName}
-            filenameSlug={user.slug}
+  const checklistCard = (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between gap-4">
+        <div>
+          <CardTitle>First-Time Setup Checklist</CardTitle>
+          <p className="mt-0.5 text-xs text-muted">
+            {completedSteps} of {onboardingSteps.length} milestones completed
+          </p>
+        </div>
+        <Badge variant="teal" className="tabular-nums">
+          {progressPercent}% Ready
+        </Badge>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
+          <div
+            className="h-full rounded-full bg-primary transition-all duration-300"
+            style={{ width: `${progressPercent}%` }}
           />
         </div>
-      ) : null}
+
+        <ul className="divide-y divide-border">
+          {onboardingSteps.map((step) => (
+            <li
+              key={step.title}
+              className="flex flex-col gap-3 py-3 first:pt-1 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex items-start gap-3">
+                {step.done ? (
+                  <CheckCircle2
+                    className="mt-0.5 h-5 w-5 shrink-0 text-success"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Circle
+                    className="mt-0.5 h-5 w-5 shrink-0 text-muted"
+                    aria-hidden="true"
+                  />
+                )}
+                <div>
+                  <p
+                    className={`text-sm font-medium ${
+                      step.done ? "text-muted line-through" : "text-heading"
+                    }`}
+                  >
+                    {step.title}
+                  </p>
+                  <p className="text-xs text-muted">{step.description}</p>
+                </div>
+              </div>
+
+              {!step.done ? (
+                <Link
+                  href={step.href}
+                  className={buttonVariants({
+                    variant: "secondary",
+                    size: "sm",
+                    className: "w-full shrink-0 sm:w-auto",
+                  })}
+                >
+                  <span>{step.cta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              ) : (
+                <Badge variant="success" className="w-fit shrink-0">
+                  Done
+                </Badge>
+              )}
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-heading sm:text-[30px]">
+            {greeting}, {displayName}
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            Here is what is happening with your business.
+          </p>
+        </div>
+
+        <NewBookingModal
+          providerId={user.id}
+          providerTimezone={user.timezone}
+          services={activeServices}
+          enabledDaysOfWeek={enabledDays}
+          buttonLabel="New Booking"
+        />
+      </div>
+
+      {!onboardingComplete ? checklistCard : null}
 
       <section
         aria-label="Workspace metrics"
-        className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
       >
-        {stats.map(({ label, value, secondary, icon: Icon, hint }, idx) => (
-          <Card
-            key={label}
-            className={
-              idx === stats.length - 1
-                ? "col-span-2 sm:col-span-1"
-                : undefined
-            }
-          >
+        {stats.map(({ label, value, secondary, icon: Icon, hint }) => (
+          <Card key={label}>
             <CardContent className="p-5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                   {label}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary-soft text-primary">
+                <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
               </div>
-              <p className="mt-3 text-2xl font-semibold tracking-tight text-heading tabular-nums sm:text-3xl">
+              <p className="mt-3 text-2xl font-semibold tracking-tight text-heading tabular-nums sm:text-[28px]">
                 {value}
               </p>
               {secondary ? (
-                <p className="mt-0.5 text-xs font-medium text-primary">
+                <p className="mt-0.5 text-xs font-medium text-primary tabular-nums">
                   + {secondary}
                 </p>
               ) : null}
@@ -387,82 +423,115 @@ async function DashboardOverviewContent() {
         ))}
       </section>
 
-      <BookingActivityChart data={dailyActivity} timezone={user.timezone} />
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-4">
+          <div>
+            <CardTitle>Today&apos;s Appointments</CardTitle>
+            <p className="mt-0.5 text-xs text-muted">
+              Scheduled for today in {user.timezone}
+            </p>
+          </div>
+          <Link
+            href="/dashboard/bookings"
+            className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-primary-hover"
+          >
+            <span>View all</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </CardHeader>
 
-      {completedSteps < onboardingSteps.length ? (
-        <Card>
-          <CardHeader className="flex-row items-center justify-between gap-4">
-            <div>
-              <CardTitle>First-Time Setup Checklist</CardTitle>
-              <p className="mt-0.5 text-xs text-muted">
-                {completedSteps} of {onboardingSteps.length} milestones
-                completed
-              </p>
-            </div>
-            <Badge variant="teal">{progressPercent}% Ready</Badge>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
-              <div
-                className="h-full rounded-full bg-primary transition-all duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
+        {todayBookings.length === 0 ? (
+          <CardContent className="py-6">
+            <EmptyState
+              icon={<CalendarCheck className="h-5 w-5" aria-hidden="true" />}
+              title="No appointments scheduled today"
+              description="Upcoming client appointments for today will appear here cleanly with quick links."
+              className="border-0 py-4"
+              action={
+                upcomingBookingsCount > 0 ? (
+                  <Link
+                    href="/dashboard/bookings"
+                    className={buttonVariants({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
+                  >
+                    <span>
+                      View {upcomingBookingsCount} upcoming{" "}
+                      {upcomingBookingsCount === 1 ? "booking" : "bookings"}
+                    </span>
+                  </Link>
+                ) : undefined
+              }
+            />
+          </CardContent>
+        ) : (
+          <ul className="divide-y divide-border">
+            {todayBookings.map((booking) => {
+              const startLabel = formatUtcTimeInZone(
+                booking.startTime,
+                user.timezone
+              );
+              const endLabel = formatUtcTimeInZone(
+                booking.endTime,
+                user.timezone
+              );
 
-            <ul className="divide-y divide-border">
-              {onboardingSteps.map((step) => (
+              return (
                 <li
-                  key={step.title}
-                  className="flex flex-col gap-3 py-3 first:pt-1 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  key={booking.id}
+                  className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-surface-elevated/50 sm:flex-row sm:items-center sm:justify-between sm:px-6"
                 >
-                  <div className="flex items-start gap-3">
-                    {step.done ? (
-                      <CheckCircle2
-                        className="mt-0.5 h-5 w-5 shrink-0 text-success"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Circle
-                        className="mt-0.5 h-5 w-5 shrink-0 text-muted"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <div>
-                      <p
-                        className={`text-sm font-medium ${
-                          step.done ? "text-muted line-through" : "text-heading"
-                        }`}
-                      >
-                        {step.title}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="inline-flex shrink-0 rounded-[8px] bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-heading tabular-nums">
+                      {startLabel}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-heading">
+                        {booking.clientName}
                       </p>
-                      <p className="text-xs text-muted">{step.description}</p>
+                      <p className="truncate text-xs text-muted">
+                        {booking.service.title} &middot; {startLabel} &ndash;{" "}
+                        {endLabel}
+                      </p>
                     </div>
                   </div>
 
-                  {!step.done ? (
-                    <Link
-                      href={step.href}
-                      className={buttonVariants({
-                        variant: "outline",
-                        size: "sm",
-                        className: "w-full shrink-0 sm:w-auto",
-                      })}
-                    >
-                      <span>{step.cta}</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <Badge variant="success" className="w-fit shrink-0">
-                      Done
-                    </Badge>
-                  )}
+                  <Badge
+                    variant={STATUS_BADGE_VARIANT[booking.status] ?? "default"}
+                    className="w-fit shrink-0"
+                  >
+                    {booking.status === "NO_SHOW"
+                      ? "No-show"
+                      : booking.status.charAt(0) +
+                        booking.status.slice(1).toLowerCase()}
+                  </Badge>
                 </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      ) : (
-        <details className="group rounded-[14px] border border-border bg-surface px-5 py-3.5 shadow-xs">
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+
+      <BookingActivityChart
+        data={dailyActivity}
+        timezone={user.timezone}
+        storefrontHref={user.slug ? `/${user.slug}` : undefined}
+      />
+
+      {user.slug ? (
+        <div id="share-booking-kit">
+          <ShareBookingKit
+            mode="compact"
+            path={`/${user.slug}`}
+            title={displayName}
+            filenameSlug={user.slug}
+          />
+        </div>
+      ) : null}
+
+      {onboardingComplete ? (
+        <details className="rounded-[12px] border border-border bg-surface px-5 py-3.5 shadow-xs">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-heading">
             <span className="inline-flex items-center gap-2">
               <CheckCircle2
@@ -490,95 +559,7 @@ async function DashboardOverviewContent() {
             ))}
           </ul>
         </details>
-      )}
-
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <div>
-            <CardTitle>Today&apos;s &amp; Upcoming Appointments</CardTitle>
-            <p className="mt-0.5 text-xs text-muted">
-              Times shown in {user.timezone}
-            </p>
-          </div>
-          <Link
-            href="/dashboard/bookings"
-            className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-primary-hover"
-          >
-            <span>View all</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </CardHeader>
-
-        {upcomingBookings.length === 0 ? (
-          <CardContent>
-            <EmptyState
-              icon={<CalendarCheck className="h-6 w-6" aria-hidden="true" />}
-              title="No upcoming appointments"
-              description="Confirmed client bookings for today and upcoming days will appear here automatically."
-              className="border-0 py-8"
-            />
-          </CardContent>
-        ) : (
-          <ul className="divide-y divide-border">
-            {upcomingBookings.map((booking) => {
-              const dateLabel = formatDateWithDayDDMMYYYY(
-                booking.startTime,
-                user.timezone
-              );
-              const startLabel = formatUtcTimeInZone(
-                booking.startTime,
-                user.timezone
-              );
-              const endLabel = formatUtcTimeInZone(
-                booking.endTime,
-                user.timezone
-              );
-              const contactLine = [
-                booking.clientPhone
-                  ? formatSriLankanPhone(booking.clientPhone)
-                  : null,
-                booking.clientEmail,
-              ]
-                .filter(Boolean)
-                .join(" · ");
-
-              return (
-                <li
-                  key={booking.id}
-                  className="flex flex-col gap-2 px-6 py-4 transition-colors hover:bg-surface-elevated/40 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-heading">
-                        {booking.clientName}
-                      </p>
-                      <Badge
-                        variant={
-                          booking.status === "CONFIRMED" ? "success" : "warning"
-                        }
-                      >
-                        {booking.status}
-                      </Badge>
-                    </div>
-                    <p className="truncate text-xs text-muted">
-                      {booking.service.title} ({booking.service.durationInMinutes}{" "}
-                      min){contactLine ? ` · ${contactLine}` : ""}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-left sm:text-right">
-                    <p className="text-sm font-semibold text-heading">
-                      {dateLabel}
-                    </p>
-                    <p className="text-xs text-muted">
-                      {startLabel} &ndash; {endLabel}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+      ) : null}
     </div>
   );
 }
@@ -586,21 +567,21 @@ async function DashboardOverviewContent() {
 function DashboardOverviewSkeleton() {
   return (
     <div className="space-y-6">
-      <Card>
-        <CardContent className="space-y-3">
-          <Skeleton className="h-5 w-28" />
+      <div className="flex items-center justify-between gap-4">
+        <div className="space-y-2">
           <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-4 w-48" />
-        </CardContent>
-      </Card>
+          <Skeleton className="h-4 w-56" />
+        </div>
+        <Skeleton className="h-10 w-32" />
+      </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Skeleton className="h-28" />
         <Skeleton className="h-28" />
         <Skeleton className="h-28" />
         <Skeleton className="h-28" />
       </div>
-      <Skeleton className="h-64" />
-      <Skeleton className="h-56" />
+      <Skeleton className="h-48" />
+      <Skeleton className="h-48" />
     </div>
   );
 }

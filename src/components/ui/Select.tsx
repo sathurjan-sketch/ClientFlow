@@ -42,7 +42,7 @@ export function Select({
         id={selectId}
         aria-invalid={Boolean(error) || props["aria-invalid"]}
         aria-describedby={describedBy}
-        className={`min-h-[44px] w-full rounded-[10px] border bg-surface px-3.5 py-2 text-sm text-heading shadow-xs transition-all duration-150 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+        className={`min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border bg-surface px-3.5 py-2 text-sm text-heading shadow-xs transition-all duration-150 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 ${
           error
             ? "border-danger focus:border-danger focus:ring-danger/20"
             : "border-border focus:border-primary focus:ring-primary/20"

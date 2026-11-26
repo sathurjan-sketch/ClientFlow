@@ -6,7 +6,7 @@ export function Card({
 }: ComponentProps<"div">) {
   return (
     <div
-      className={`rounded-[14px] border border-border bg-surface shadow-xs transition-colors duration-150 ${className}`}
+      className={`rounded-[12px] border border-border bg-surface shadow-xs transition-colors duration-150 ${className}`}
       {...props}
     />
   );
@@ -18,7 +18,7 @@ export function CardHeader({
 }: ComponentProps<"div">) {
   return (
     <div
-      className={`flex flex-col gap-1 border-b border-border px-6 py-4 ${className}`}
+      className={`flex flex-col gap-1 border-b border-border px-5 py-4 sm:px-6 ${className}`}
       {...props}
     />
   );
@@ -40,17 +40,12 @@ export function CardDescription({
   className = "",
   ...props
 }: ComponentProps<"p">) {
-  return (
-    <p
-      className={`text-sm text-muted ${className}`}
-      {...props}
-    />
-  );
+  return <p className={`text-sm text-muted ${className}`} {...props} />;
 }
 
 export function CardContent({
   className = "",
   ...props
 }: ComponentProps<"div">) {
-  return <div className={`p-6 ${className}`} {...props} />;
+  return <div className={`p-5 sm:p-6 ${className}`} {...props} />;
 }

@@ -1,18 +1,15 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CalendarOff,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  X,
 } from "lucide-react";
 import { createScheduleOverrideAction } from "@/actions/availability";
-import {
-  formatYYYYMMDDToDDMMYYYY,
-} from "@/components/booking/SlotPicker";
+import { formatYYYYMMDDToDDMMYYYY } from "@/components/booking/SlotPicker";
 import {
   BookingDetailModal,
   type DashboardBookingDetail,
@@ -22,15 +19,24 @@ import {
   type ManualBookingServiceOption,
 } from "@/components/dashboard/NewBookingModal";
 import type { ScheduleOverrideItem } from "@/components/dashboard/ScheduleForm";
-import { Badge, type BadgeVariant } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { formatUtcTimeInZone } from "@/lib/slots";
 import {
   formatTime24To12,
   type ScheduleOverrideActionState,
+  timeToMinutes,
 } from "@/lib/validations/availability";
+
+export type CalendarAvailabilityInterval = {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+};
 
 export type CalendarBookingItem = DashboardBookingDetail & {
   dateStr: string;
@@ -42,12 +48,15 @@ type ProviderCalendarProps = {
   todayDateStr: string;
   nowMs: number;
   services: ManualBookingServiceOption[];
+  availabilities: CalendarAvailabilityInterval[];
   enabledDaysOfWeek: number[];
   bookings: CalendarBookingItem[];
   overrides: ScheduleOverrideItem[];
 };
 
 type CalendarViewMode = "day" | "week" | "month" | "agenda";
+
+const PIXELS_PER_HOUR = 56;
 
 const INITIAL_OVERRIDE_STATE: ScheduleOverrideActionState = {
   success: false,
@@ -61,14 +70,6 @@ const TIME_OPTIONS: readonly string[] = Array.from(
     return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
   }
 );
-
-const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
-  CONFIRMED: "success",
-  PENDING: "warning",
-  COMPLETED: "teal",
-  CANCELLED: "danger",
-  NO_SHOW: "default",
-};
 
 function parseDateStrToUtcNoon(dateStr: string): Date {
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -90,7 +91,7 @@ function addDaysToDateStr(dateStr: string, deltaDays: number): string {
 
 function getMondayOfWeek(dateStr: string): string {
   const dt = parseDateStrToUtcNoon(dateStr);
-  const dow = dt.getUTCDay(); // 0=Sun..6=Sat
+  const dow = dt.getUTCDay();
   const offsetToMonday = dow === 0 ? -6 : 1 - dow;
   return addDaysToDateStr(dateStr, offsetToMonday);
 }
@@ -110,12 +111,54 @@ function getMonthHeading(dateStr: string): string {
   }).format(parseDateStrToUtcNoon(dateStr));
 }
 
+function getLocalMinutesInZone(date: Date, timeZone: string): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(date);
+    const values: Record<string, number> = {};
+    for (const part of parts) {
+      if (part.type !== "literal") {
+        values[part.type] = Number(part.value);
+      }
+    }
+    const hour = values.hour === 24 ? 0 : values.hour;
+    return hour * 60 + values.minute;
+  } catch {
+    return date.getUTCHours() * 60 + date.getUTCMinutes();
+  }
+}
+
+function formatHourAxisLabel(hour24: number): string {
+  if (hour24 === 0 || hour24 === 24) return "12 AM";
+  if (hour24 === 12) return "12 PM";
+  return hour24 < 12 ? `${hour24} AM` : `${hour24 - 12} PM`;
+}
+
+type DayStatus = {
+  isOpen: boolean;
+  isClosedOverride: boolean;
+  label: string;
+  shortHours: string | null;
+  intervals: Array<{ startMin: number; endMin: number }>;
+  partialBlocks: Array<{
+    id: string;
+    startMin: number;
+    endMin: number;
+    reason: string | null;
+  }>;
+};
+
 export function ProviderCalendar({
   providerId,
   providerTimezone,
   todayDateStr,
   nowMs,
   services,
+  availabilities,
   enabledDaysOfWeek,
   bookings,
   overrides,
@@ -125,6 +168,16 @@ export function ProviderCalendar({
   const [activeBooking, setActiveBooking] =
     useState<CalendarBookingItem | null>(null);
   const [blockModalOpen, setBlockModalOpen] = useState(false);
+
+  const availabilitiesByDay = useMemo(() => {
+    const map = new Map<number, CalendarAvailabilityInterval[]>();
+    for (const item of availabilities) {
+      const list = map.get(item.dayOfWeek) ?? [];
+      list.push(item);
+      map.set(item.dayOfWeek, list);
+    }
+    return map;
+  }, [availabilities]);
 
   const bookingsByDate = useMemo(() => {
     const map = new Map<string, CalendarBookingItem[]>();
@@ -146,6 +199,77 @@ export function ProviderCalendar({
     return map;
   }, [overrides]);
 
+  function getDayStatus(dateStr: string): DayStatus {
+    const dow = parseDateStrToUtcNoon(dateStr).getUTCDay();
+    const rawIntervals = availabilitiesByDay.get(dow) ?? [];
+    const dayOverrides = overridesByDate.get(dateStr) ?? [];
+    const closedOverride = dayOverrides.find((ov) => ov.isClosed);
+
+    const partialBlocks = dayOverrides
+      .filter((ov) => !ov.isClosed && ov.startTime && ov.endTime)
+      .map((ov) => ({
+        id: ov.id,
+        startMin: timeToMinutes(ov.startTime!),
+        endMin: timeToMinutes(ov.endTime!),
+        reason: ov.reason,
+      }))
+      .filter((b) => b.endMin > b.startMin);
+
+    if (closedOverride) {
+      const reasonText = closedOverride.reason?.trim() || "";
+      const isHoliday = reasonText.toLowerCase().includes("holiday") ||
+        reasonText.toLowerCase().includes("poya");
+      return {
+        isOpen: false,
+        isClosedOverride: true,
+        label: reasonText || (isHoliday ? "Holiday" : "Closed"),
+        shortHours: null,
+        intervals: [],
+        partialBlocks: [],
+      };
+    }
+
+    if (rawIntervals.length === 0) {
+      return {
+        isOpen: false,
+        isClosedOverride: false,
+        label: "Closed",
+        shortHours: null,
+        intervals: [],
+        partialBlocks,
+      };
+    }
+
+    const sortedIntervals = [...rawIntervals]
+      .map((iv) => ({
+        startTime: iv.startTime,
+        endTime: iv.endTime,
+        startMin: timeToMinutes(iv.startTime),
+        endMin: timeToMinutes(iv.endTime),
+      }))
+      .filter((iv) => iv.endMin > iv.startMin)
+      .sort((a, b) => a.startMin - b.startMin);
+
+    const summary = sortedIntervals
+      .map(
+        (iv) =>
+          `${formatTime24To12(iv.startTime)} – ${formatTime24To12(iv.endTime)}`
+      )
+      .join(", ");
+
+    return {
+      isOpen: sortedIntervals.length > 0,
+      isClosedOverride: false,
+      label: summary || "Closed",
+      shortHours: summary || null,
+      intervals: sortedIntervals.map(({ startMin, endMin }) => ({
+        startMin,
+        endMin,
+      })),
+      partialBlocks,
+    };
+  }
+
   const weekDays = useMemo(() => {
     const monday = getMondayOfWeek(selectedDate);
     return Array.from({ length: 7 }, (_, i) => addDaysToDateStr(monday, i));
@@ -155,11 +279,13 @@ export function ProviderCalendar({
     const [y, m] = selectedDate.split("-").map(Number);
     const firstOfMonthStr = `${y}-${String(m).padStart(2, "0")}-01`;
     const gridStart = getMondayOfWeek(firstOfMonthStr);
-    return Array.from({ length: 42 }, (_, i) => ({
-      dateStr: addDaysToDateStr(gridStart, i),
-      inMonth:
-        Number(addDaysToDateStr(gridStart, i).split("-")[1]) === m,
-    }));
+    return Array.from({ length: 42 }, (_, i) => {
+      const dateStr = addDaysToDateStr(gridStart, i);
+      return {
+        dateStr,
+        inMonth: Number(dateStr.split("-")[1]) === m,
+      };
+    });
   }, [selectedDate]);
 
   const agendaDays = useMemo(() => {
@@ -177,6 +303,41 @@ export function ProviderCalendar({
       );
   }, [selectedDate, bookingsByDate, overridesByDate]);
 
+  const gridBounds = useMemo(() => {
+    let minHour = 8;
+    let maxHour = 20;
+
+    const relevantDays = viewMode === "day" ? [selectedDate] : weekDays;
+    for (const iv of availabilities) {
+      const sH = Math.floor(timeToMinutes(iv.startTime) / 60);
+      const eH = Math.ceil(timeToMinutes(iv.endTime) / 60);
+      minHour = Math.min(minHour, sH);
+      maxHour = Math.max(maxHour, eH);
+    }
+    for (const dateStr of relevantDays) {
+      for (const b of bookingsByDate.get(dateStr) ?? []) {
+        const sMin = getLocalMinutesInZone(
+          new Date(b.startTimeIso),
+          providerTimezone
+        );
+        const eMin = Math.max(
+          sMin + 30,
+          getLocalMinutesInZone(new Date(b.endTimeIso), providerTimezone)
+        );
+        minHour = Math.min(minHour, Math.floor(sMin / 60));
+        maxHour = Math.max(maxHour, Math.ceil(eMin / 60));
+      }
+    }
+
+    minHour = Math.max(0, minHour);
+    maxHour = Math.min(24, Math.max(minHour + 4, maxHour));
+    const hours = Array.from(
+      { length: maxHour - minHour },
+      (_, idx) => minHour + idx
+    );
+    return { minHour, maxHour, hours };
+  }, [availabilities, bookingsByDate, providerTimezone, selectedDate, viewMode, weekDays]);
+
   function stepDate(direction: -1 | 1) {
     if (viewMode === "day") {
       setSelectedDate((prev) => addDaysToDateStr(prev, direction));
@@ -191,10 +352,7 @@ export function ProviderCalendar({
     setSelectedDate((prev) => addDaysToDateStr(prev, direction * 7));
   }
 
-  const selectedDayBookings = bookingsByDate.get(selectedDate) ?? [];
-  const selectedDayOverrides = overridesByDate.get(selectedDate) ?? [];
-
-  function renderBookingChip(booking: CalendarBookingItem, compact = false) {
+  function renderBookingChip(booking: CalendarBookingItem) {
     const startLabel = formatUtcTimeInZone(
       new Date(booking.startTimeIso),
       providerTimezone
@@ -204,23 +362,280 @@ export function ProviderCalendar({
         key={booking.id}
         type="button"
         onClick={() => setActiveBooking(booking)}
-        className={`w-full rounded-[8px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+        className={`w-full rounded-[8px] border px-3 py-2 text-left transition-colors cursor-pointer ${
           booking.status === "PENDING"
-            ? "border-warning-border bg-warning-soft/70 text-heading hover:bg-warning-soft"
+            ? "border-warning-border bg-warning-soft text-heading hover:opacity-90"
             : booking.status === "COMPLETED"
               ? "border-border bg-surface-elevated text-muted hover:text-heading"
-              : "border-primary-border bg-primary-soft/70 text-heading hover:bg-primary-soft"
+              : "border-primary-border bg-primary-soft text-heading hover:opacity-90"
         }`}
       >
-        <p className="truncate text-xs font-semibold">
+        <p className="truncate text-xs font-semibold tabular-nums">
           {startLabel} &middot; {booking.clientName}
         </p>
-        {!compact ? (
-          <p className="truncate text-[11px] text-muted">
-            {booking.serviceTitle}
-          </p>
-        ) : null}
+        <p className="truncate text-[11px] text-muted">{booking.serviceTitle}</p>
       </button>
+    );
+  }
+
+  function renderHourlyColumns(columns: string[]) {
+    const gridStartMin = gridBounds.minHour * 60;
+    const gridEndMin = gridBounds.maxHour * 60;
+    const totalHeightPx = gridBounds.hours.length * PIXELS_PER_HOUR;
+
+    return (
+      <Card className="hidden overflow-hidden md:block">
+        <div className="overflow-x-auto">
+          <div className="min-w-[680px]">
+            {/* Column Headers */}
+            <div
+              className="grid border-b border-border bg-surface-elevated/50"
+              style={{
+                gridTemplateColumns: `68px repeat(${columns.length}, minmax(0, 1fr))`,
+              }}
+            >
+              <div className="border-r border-border px-2 py-3 text-center text-[11px] font-semibold uppercase tracking-wider text-muted">
+                Time
+              </div>
+              {columns.map((dateStr) => {
+                const status = getDayStatus(dateStr);
+                const isToday = dateStr === todayDateStr;
+                const isSelected = dateStr === selectedDate;
+                const dayNum = Number(dateStr.split("-")[2]);
+
+                return (
+                  <button
+                    key={dateStr}
+                    type="button"
+                    onClick={() => setSelectedDate(dateStr)}
+                    className={`flex flex-col items-start gap-0.5 border-r border-border px-3 py-2.5 text-left transition-colors last:border-r-0 cursor-pointer ${
+                      isToday
+                        ? "bg-primary-soft/60"
+                        : isSelected
+                          ? "bg-surface-elevated"
+                          : "hover:bg-surface-elevated/70"
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                        {getWeekdayShort(dateStr)}
+                      </span>
+                      <span
+                        className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
+                          isToday
+                            ? "bg-primary text-primary-foreground"
+                            : "text-heading"
+                        }`}
+                      >
+                        {dayNum}
+                      </span>
+                    </div>
+                    <p
+                      className={`w-full truncate text-[11px] font-medium ${
+                        status.isClosedOverride
+                          ? "text-danger"
+                          : !status.isOpen
+                            ? "text-muted"
+                            : "text-primary"
+                      }`}
+                      title={status.label}
+                    >
+                      {status.isOpen ? status.label : status.label}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Hourly Body */}
+            <div
+              className="grid"
+              style={{
+                gridTemplateColumns: `68px repeat(${columns.length}, minmax(0, 1fr))`,
+              }}
+            >
+              {/* Time axis */}
+              <div
+                className="relative border-r border-border bg-surface-elevated/30"
+                style={{ height: `${totalHeightPx}px` }}
+              >
+                {gridBounds.hours.map((hour, index) => (
+                  <div
+                    key={hour}
+                    className="absolute inset-x-0 border-t border-border/60 pr-2 pt-1 text-right text-[11px] font-medium text-muted tabular-nums first:border-t-0"
+                    style={{
+                      top: `${index * PIXELS_PER_HOUR}px`,
+                      height: `${PIXELS_PER_HOUR}px`,
+                    }}
+                  >
+                    {formatHourAxisLabel(hour)}
+                  </div>
+                ))}
+              </div>
+
+              {/* Day Columns */}
+              {columns.map((dateStr) => {
+                const status = getDayStatus(dateStr);
+                const dayBookings = bookingsByDate.get(dateStr) ?? [];
+
+                // Compute shaded closed/break intervals within [gridStartMin, gridEndMin]
+                const closedBands: Array<{
+                  startMin: number;
+                  endMin: number;
+                  kind: "off" | "blocked";
+                  label?: string;
+                }> = [];
+
+                if (!status.isOpen) {
+                  closedBands.push({
+                    startMin: gridStartMin,
+                    endMin: gridEndMin,
+                    kind: status.isClosedOverride ? "blocked" : "off",
+                    label: status.isClosedOverride ? status.label : undefined,
+                  });
+                } else {
+                  let cursor = gridStartMin;
+                  for (const iv of status.intervals) {
+                    const clampedStart = Math.max(gridStartMin, iv.startMin);
+                    const clampedEnd = Math.min(gridEndMin, iv.endMin);
+                    if (clampedStart > cursor) {
+                      closedBands.push({
+                        startMin: cursor,
+                        endMin: clampedStart,
+                        kind: "off",
+                      });
+                    }
+                    cursor = Math.max(cursor, clampedEnd);
+                  }
+                  if (cursor < gridEndMin) {
+                    closedBands.push({
+                      startMin: cursor,
+                      endMin: gridEndMin,
+                      kind: "off",
+                    });
+                  }
+                  for (const blk of status.partialBlocks) {
+                    const bStart = Math.max(gridStartMin, blk.startMin);
+                    const bEnd = Math.min(gridEndMin, blk.endMin);
+                    if (bEnd > bStart) {
+                      closedBands.push({
+                        startMin: bStart,
+                        endMin: bEnd,
+                        kind: "blocked",
+                        label: blk.reason || "Blocked",
+                      });
+                    }
+                  }
+                }
+
+                return (
+                  <div
+                    key={dateStr}
+                    className="relative border-r border-border bg-surface last:border-r-0"
+                    style={{ height: `${totalHeightPx}px` }}
+                  >
+                    {/* Hour horizontal grid lines */}
+                    {gridBounds.hours.map((hour, index) => (
+                      <div
+                        key={hour}
+                        className="pointer-events-none absolute inset-x-0 border-t border-border/50 first:border-t-0"
+                        style={{
+                          top: `${index * PIXELS_PER_HOUR}px`,
+                          height: `${PIXELS_PER_HOUR}px`,
+                        }}
+                      />
+                    ))}
+
+                    {/* Non-working / closed / blocked bands */}
+                    {closedBands.map((band, idx) => {
+                      const topPx =
+                        ((band.startMin - gridStartMin) / 60) * PIXELS_PER_HOUR;
+                      const heightPx = Math.max(
+                        12,
+                        ((band.endMin - band.startMin) / 60) * PIXELS_PER_HOUR
+                      );
+                      return (
+                        <div
+                          key={`${dateStr}-band-${idx}`}
+                          className={`pointer-events-none absolute inset-x-0 px-2 py-1 ${
+                            band.kind === "blocked"
+                              ? "border-y border-warning-border/60 bg-warning-soft/50 text-[10px] font-semibold text-warning"
+                              : "bg-surface-elevated/70"
+                          }`}
+                          style={{
+                            top: `${topPx}px`,
+                            height: `${heightPx}px`,
+                          }}
+                        >
+                          {band.label ? (
+                            <span className="truncate block">{band.label}</span>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+
+                    {/* Positioned Booking Blocks */}
+                    {dayBookings.map((booking) => {
+                      const sMin = getLocalMinutesInZone(
+                        new Date(booking.startTimeIso),
+                        providerTimezone
+                      );
+                      const eMin = getLocalMinutesInZone(
+                        new Date(booking.endTimeIso),
+                        providerTimezone
+                      );
+                      const durationMin = Math.max(
+                        25,
+                        eMin > sMin ? eMin - sMin : booking.durationInMinutes
+                      );
+                      const topPx =
+                        ((Math.max(gridStartMin, sMin) - gridStartMin) / 60) *
+                        PIXELS_PER_HOUR;
+                      const heightPx = Math.max(
+                        34,
+                        (durationMin / 60) * PIXELS_PER_HOUR - 2
+                      );
+                      const startLabel = formatUtcTimeInZone(
+                        new Date(booking.startTimeIso),
+                        providerTimezone
+                      );
+
+                      const colorClasses =
+                        booking.status === "PENDING"
+                          ? "border-warning-border border-l-warning bg-warning-soft text-heading"
+                          : booking.status === "COMPLETED"
+                            ? "border-border border-l-muted bg-surface-elevated text-heading"
+                            : "border-primary-border border-l-primary bg-primary-soft text-heading";
+
+                      return (
+                        <button
+                          key={booking.id}
+                          type="button"
+                          onClick={() => setActiveBooking(booking)}
+                          style={{
+                            top: `${topPx + 1}px`,
+                            height: `${heightPx}px`,
+                          }}
+                          className={`absolute inset-x-1 z-10 flex flex-col justify-start overflow-hidden rounded-[6px] border border-l-[3px] px-2 py-1 text-left shadow-xs transition-opacity hover:opacity-90 cursor-pointer ${colorClasses}`}
+                        >
+                          <p className="truncate text-[11px] font-semibold leading-tight tabular-nums">
+                            {startLabel} &middot; {booking.clientName}
+                          </p>
+                          {heightPx >= 46 ? (
+                            <p className="truncate text-[10px] text-muted leading-tight">
+                              {booking.serviceTitle}
+                            </p>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </Card>
     );
   }
 
@@ -228,7 +643,7 @@ export function ProviderCalendar({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-heading">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-heading sm:text-[30px]">
             Calendar
           </h1>
           <p className="mt-1 text-sm text-muted">
@@ -238,7 +653,7 @@ export function ProviderCalendar({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => setBlockModalOpen(true)}
           >
@@ -252,262 +667,154 @@ export function ProviderCalendar({
             services={services}
             enabledDaysOfWeek={enabledDaysOfWeek}
             defaultDate={selectedDate}
-            buttonLabel="New Booking"
+            buttonLabel="New booking"
           />
         </div>
       </div>
 
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label="Previous period"
-              onClick={() => stepDate(-1)}
+      {availabilities.length === 0 ? (
+        <Alert
+          variant="warning"
+          title="Weekly working hours are not set"
+          action={
+            <Link
+              href="/dashboard/schedule"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSelectedDate(todayDateStr)}
-            >
-              Today
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label="Next period"
-              onClick={() => stepDate(1)}
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <span className="ml-2 text-sm font-semibold text-heading">
-              {formatYYYYMMDDToDDMMYYYY(selectedDate)}
-            </span>
-          </div>
+              Configure Availability
+            </Link>
+          }
+        >
+          Every day on your calendar is currently marked Closed. Add at least
+          one working interval in Availability to accept online bookings.
+        </Alert>
+      ) : null}
 
-          <div
-            role="group"
-            aria-label="Calendar view mode"
-            className="hidden md:inline-grid md:grid-cols-4 md:gap-1 md:rounded-[10px] md:border md:border-border md:bg-surface-elevated md:p-1"
+      <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-surface p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label="Previous period"
+            onClick={() => stepDate(-1)}
           >
-            {(["day", "week", "month", "agenda"] as const).map((mode) => {
-              const active = viewMode === mode;
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setViewMode(mode)}
-                  aria-pressed={active}
-                  className={`min-h-[36px] rounded-[8px] px-3 text-xs font-semibold capitalize transition-colors cursor-pointer ${
-                    active
-                      ? "bg-surface text-primary shadow-xs"
-                      : "text-muted hover:text-heading"
-                  }`}
-                >
-                  {mode}
-                </button>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setSelectedDate(todayDateStr)}
+          >
+            Today
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label="Next period"
+            onClick={() => stepDate(1)}
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <span className="ml-2 text-sm font-semibold text-heading tabular-nums">
+            {formatYYYYMMDDToDDMMYYYY(selectedDate)}
+          </span>
+        </div>
 
-      {/* Mobile always uses readable Agenda view (< 768px) */}
-      <div className={viewMode === "agenda" ? "block" : "block md:hidden"}>
-        <div className="space-y-4">
-          {agendaDays.map(({ dateStr, dayBookings, dayOverrides }) => (
-            <Card key={dateStr}>
-              <CardContent className="space-y-3 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-heading">
-                      {getWeekdayShort(dateStr)},{" "}
-                      {formatYYYYMMDDToDDMMYYYY(dateStr)}
-                    </span>
-                    {dateStr === todayDateStr ? (
-                      <Badge variant="teal">Today</Badge>
-                    ) : null}
-                  </div>
-                  <span className="text-xs text-muted">
-                    {dayBookings.length}{" "}
-                    {dayBookings.length === 1 ? "booking" : "bookings"}
-                  </span>
-                </div>
-
-                {dayOverrides.map((ov) => (
-                  <div
-                    key={ov.id}
-                    className="rounded-[8px] border border-warning-border bg-warning-soft px-3 py-2 text-xs font-medium text-warning"
-                  >
-                    {ov.isClosed
-                      ? "Closed All Day"
-                      : `Blocked ${formatTime24To12(ov.startTime ?? "")} – ${formatTime24To12(ov.endTime ?? "")}`}
-                    {ov.reason ? ` · ${ov.reason}` : ""}
-                  </div>
-                ))}
-
-                {dayBookings.length === 0 ? (
-                  <p className="text-xs text-muted">
-                    No appointments scheduled.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {dayBookings.map((booking) => renderBookingChip(booking))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+        <div
+          role="group"
+          aria-label="Calendar view mode"
+          className="hidden md:inline-grid md:grid-cols-4 md:gap-1 md:rounded-[8px] md:border md:border-border md:bg-surface-elevated md:p-1"
+        >
+          {(["day", "week", "month", "agenda"] as const).map((mode) => {
+            const active = viewMode === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setViewMode(mode)}
+                aria-pressed={active}
+                className={`min-h-[34px] rounded-[6px] px-3 text-xs font-semibold capitalize transition-colors cursor-pointer ${
+                  active
+                    ? "bg-primary-soft text-primary-soft-foreground"
+                    : "text-muted hover:text-heading"
+                }`}
+              >
+                {mode}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Desktop Day View */}
-      {viewMode === "day" ? (
-        <Card className="hidden md:block">
-          <CardContent className="space-y-4 p-6">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="text-base font-semibold text-heading">
-                {getWeekdayShort(selectedDate)},{" "}
-                {formatYYYYMMDDToDDMMYYYY(selectedDate)}
-              </h2>
-              <Badge variant="outline">
-                {selectedDayBookings.length}{" "}
-                {selectedDayBookings.length === 1
-                  ? "appointment"
-                  : "appointments"}
-              </Badge>
-            </div>
-
-            {selectedDayOverrides.map((ov) => (
-              <div
-                key={ov.id}
-                className="rounded-[10px] border border-warning-border bg-warning-soft px-4 py-2.5 text-xs font-semibold text-warning"
-              >
-                {ov.isClosed
-                  ? "Closed All Day"
-                  : `Blocked Window: ${formatTime24To12(ov.startTime ?? "")} – ${formatTime24To12(ov.endTime ?? "")}`}
-                {ov.reason ? ` — ${ov.reason}` : ""}
-              </div>
-            ))}
-
-            {selectedDayBookings.length === 0 ? (
-              <p className="py-10 text-center text-sm text-muted">
-                No appointments scheduled for this day.
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {selectedDayBookings.map((booking) => {
-                  const startLabel = formatUtcTimeInZone(
-                    new Date(booking.startTimeIso),
-                    providerTimezone
-                  );
-                  const endLabel = formatUtcTimeInZone(
-                    new Date(booking.endTimeIso),
-                    providerTimezone
-                  );
-                  return (
-                    <button
-                      key={booking.id}
-                      type="button"
-                      onClick={() => setActiveBooking(booking)}
-                      className="flex w-full items-center justify-between rounded-[12px] border border-border bg-surface p-4 text-left transition-colors hover:border-primary/60 hover:bg-primary-soft/20 cursor-pointer"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-                          <span className="text-sm font-semibold text-heading">
-                            {startLabel} &ndash; {endLabel}
-                          </span>
-                          <Badge
-                            variant={
-                              STATUS_BADGE_VARIANT[booking.status] ?? "default"
-                            }
-                          >
-                            {booking.status.replace("_", "-")}
-                          </Badge>
-                        </div>
-                        <p className="text-sm font-medium text-heading">
-                          {booking.clientName} &middot; {booking.serviceTitle}
-                        </p>
-                      </div>
-                      <span className="text-xs font-semibold text-primary">
-                        Open Details &rarr;
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {/* Desktop Week View */}
-      {viewMode === "week" ? (
-        <div className="hidden md:grid md:grid-cols-7 md:gap-2.5">
-          {weekDays.map((dateStr) => {
-            const dayBookings = bookingsByDate.get(dateStr) ?? [];
-            const dayOverrides = overridesByDate.get(dateStr) ?? [];
-            const isToday = dateStr === todayDateStr;
-            const isSelected = dateStr === selectedDate;
-            const dayNumber = dateStr.split("-")[2];
-
+      {/* Mobile (< 768px) always uses clean Agenda view */}
+      <div className={viewMode === "agenda" ? "block" : "block md:hidden"}>
+        <div className="space-y-3">
+          {agendaDays.map(({ dateStr, dayBookings, dayOverrides }) => {
+            const status = getDayStatus(dateStr);
             return (
-              <Card
-                key={dateStr}
-                className={`flex min-h-[260px] flex-col ${
-                  isSelected ? "ring-2 ring-primary/40" : ""
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setSelectedDate(dateStr)}
-                  className="flex items-center justify-between border-b border-border px-3 py-2.5 text-left hover:bg-surface-elevated/40 cursor-pointer"
-                >
-                  <span className="text-xs font-semibold uppercase text-muted">
-                    {getWeekdayShort(dateStr)}
-                  </span>
-                  <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
-                      isToday
-                        ? "bg-primary text-primary-foreground"
-                        : "text-heading"
-                    }`}
-                  >
-                    {dayNumber}
-                  </span>
-                </button>
-
-                <CardContent className="flex flex-1 flex-col gap-2 p-2.5">
-                  {dayOverrides.map((ov) => (
-                    <div
-                      key={ov.id}
-                      className="rounded-[6px] border border-warning-border bg-warning-soft px-2 py-1 text-[11px] font-semibold text-warning"
-                    >
-                      {ov.isClosed
-                        ? ov.reason || "Closed"
-                        : `Blocked ${ov.startTime}–${ov.endTime}`}
+              <Card key={dateStr}>
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-heading">
+                        {getWeekdayShort(dateStr)},{" "}
+                        {formatYYYYMMDDToDDMMYYYY(dateStr)}
+                      </span>
+                      {dateStr === todayDateStr ? (
+                        <Badge variant="teal">Today</Badge>
+                      ) : null}
+                      <Badge
+                        variant={
+                          status.isClosedOverride
+                            ? "danger"
+                            : status.isOpen
+                              ? "outline"
+                              : "default"
+                        }
+                      >
+                        {status.isOpen ? status.label : status.label}
+                      </Badge>
                     </div>
-                  ))}
+                    <span className="text-xs text-muted tabular-nums">
+                      {dayBookings.length}{" "}
+                      {dayBookings.length === 1 ? "booking" : "bookings"}
+                    </span>
+                  </div>
 
-                  {dayBookings.length === 0 && dayOverrides.length === 0 ? (
-                    <p className="mt-4 text-center text-[11px] text-muted/70">
-                      Open
+                  {dayOverrides
+                    .filter((ov) => !ov.isClosed)
+                    .map((ov) => (
+                      <div
+                        key={ov.id}
+                        className="rounded-[8px] border border-warning-border bg-warning-soft px-3 py-2 text-xs font-medium text-warning"
+                      >
+                        Blocked {formatTime24To12(ov.startTime ?? "")} –{" "}
+                        {formatTime24To12(ov.endTime ?? "")}
+                        {ov.reason ? ` · ${ov.reason}` : ""}
+                      </div>
+                    ))}
+
+                  {dayBookings.length === 0 ? (
+                    <p className="text-xs text-muted">
+                      {status.isOpen
+                        ? "No appointments scheduled."
+                        : "Day closed — no appointments."}
                     </p>
                   ) : (
-                    dayBookings.map((booking) =>
-                      renderBookingChip(booking, true)
-                    )
+                    <div className="space-y-2">
+                      {dayBookings.map((booking) => renderBookingChip(booking))}
+                    </div>
                   )}
                 </CardContent>
               </Card>
             );
           })}
         </div>
-      ) : null}
+      </div>
+
+      {/* Desktop Day & Week Hourly Time-Grids */}
+      {viewMode === "day" ? renderHourlyColumns([selectedDate]) : null}
+      {viewMode === "week" ? renderHourlyColumns(weekDays) : null}
 
       {/* Desktop Month View */}
       {viewMode === "month" ? (
@@ -526,7 +833,7 @@ export function ProviderCalendar({
             <div className="grid grid-cols-7 gap-2">
               {monthGridDays.map(({ dateStr, inMonth }) => {
                 const dayBookings = bookingsByDate.get(dateStr) ?? [];
-                const dayOverrides = overridesByDate.get(dateStr) ?? [];
+                const status = getDayStatus(dateStr);
                 const isToday = dateStr === todayDateStr;
                 const dayNum = Number(dateStr.split("-")[2]);
 
@@ -535,18 +842,20 @@ export function ProviderCalendar({
                     key={dateStr}
                     className={`min-h-[112px] rounded-[10px] border p-2 transition-colors ${
                       dateStr === selectedDate
-                        ? "border-primary bg-primary-soft/15"
-                        : "border-border bg-surface"
+                        ? "border-primary bg-primary-soft/20"
+                        : !status.isOpen
+                          ? "border-border bg-surface-elevated/60"
+                          : "border-border bg-surface"
                     } ${!inMonth ? "opacity-45" : ""}`}
                   >
-                    <div className="mb-1.5 flex items-center justify-between">
+                    <div className="mb-1.5 flex items-center justify-between gap-1">
                       <button
                         type="button"
                         onClick={() => {
                           setSelectedDate(dateStr);
                           setViewMode("day");
                         }}
-                        className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold cursor-pointer ${
+                        className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold tabular-nums cursor-pointer ${
                           isToday
                             ? "bg-primary text-primary-foreground"
                             : "text-heading hover:bg-surface-elevated"
@@ -554,8 +863,13 @@ export function ProviderCalendar({
                       >
                         {dayNum}
                       </button>
-                      {dayOverrides.some((o) => o.isClosed) ? (
-                        <span className="rounded bg-danger-soft px-1.5 py-0.5 text-[10px] font-semibold text-danger">
+
+                      {status.isClosedOverride ? (
+                        <span className="truncate rounded bg-danger-soft px-1.5 py-0.5 text-[10px] font-semibold text-danger">
+                          {status.label}
+                        </span>
+                      ) : !status.isOpen ? (
+                        <span className="truncate rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted">
                           Closed
                         </span>
                       ) : null}
@@ -567,7 +881,7 @@ export function ProviderCalendar({
                           key={booking.id}
                           type="button"
                           onClick={() => setActiveBooking(booking)}
-                          className="block w-full truncate rounded bg-primary-soft px-1.5 py-0.5 text-left text-[11px] font-medium text-primary hover:opacity-85 cursor-pointer"
+                          className="block w-full truncate rounded-[6px] bg-primary-soft px-1.5 py-0.5 text-left text-[11px] font-medium text-primary-soft-foreground hover:opacity-85 cursor-pointer"
                         >
                           {formatUtcTimeInZone(
                             new Date(booking.startTimeIso),
@@ -608,18 +922,24 @@ export function ProviderCalendar({
         />
       ) : null}
 
-      {blockModalOpen ? (
-        <BlockTimeModal
+      <Dialog
+        open={blockModalOpen}
+        onClose={() => setBlockModalOpen(false)}
+        title="Block Date or Time Window"
+        subtitle="Schedule Override"
+        maxWidthClass="max-w-md"
+      >
+        <BlockTimeForm
           defaultDate={selectedDate}
           todayDateStr={todayDateStr}
           onClose={() => setBlockModalOpen(false)}
         />
-      ) : null}
+      </Dialog>
     </div>
   );
 }
 
-function BlockTimeModal({
+function BlockTimeForm({
   defaultDate,
   todayDateStr,
   onClose,
@@ -642,161 +962,119 @@ function BlockTimeModal({
   }, [state.success, router]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button
-        type="button"
-        aria-label="Close block time dialog"
-        onClick={onClose}
-        className="fixed inset-0 bg-heading/45 backdrop-blur-xs"
+    <form action={formAction} className="space-y-4" noValidate>
+      <input
+        type="hidden"
+        name="isClosed"
+        value={mode === "CLOSED" ? "true" : "false"}
       />
 
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Block date or time window"
-        className="relative z-10 w-full max-w-md rounded-[16px] border border-border bg-surface p-6 shadow-xl"
-      >
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <h2 className="text-base font-semibold text-heading">
-            Block Date or Time Window
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] text-muted hover:bg-surface-elevated hover:text-heading cursor-pointer"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
+      {state.message ? (
+        <Alert variant={state.success ? "success" : "danger"}>
+          {state.message}
+        </Alert>
+      ) : null}
 
-        <form action={formAction} className="mt-4 space-y-4" noValidate>
-          <input
-            type="hidden"
-            name="isClosed"
-            value={mode === "CLOSED" ? "true" : "false"}
-          />
-
-          {state.message ? (
-            <div
-              role={state.success ? "status" : "alert"}
-              className={`rounded-[10px] border px-3.5 py-2.5 text-xs font-medium ${
-                state.success
-                  ? "border-success-border bg-success-soft text-success"
-                  : "border-danger-border bg-danger-soft text-danger"
-              }`}
-            >
-              {state.message}
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setMode("PARTIAL")}
-              className={`min-h-[40px] rounded-[10px] border px-3 text-xs font-semibold cursor-pointer ${
-                mode === "PARTIAL"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-surface text-heading"
-              }`}
-            >
-              Time Range
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("CLOSED")}
-              className={`min-h-[40px] rounded-[10px] border px-3 text-xs font-semibold cursor-pointer ${
-                mode === "CLOSED"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-surface text-heading"
-              }`}
-            >
-              Full Day Closed
-            </button>
-          </div>
-
-          <Input
-            id="cal-override-date"
-            name="date"
-            type="date"
-            label="Date"
-            min={todayDateStr}
-            defaultValue={defaultDate}
-            required
-            error={state.fieldErrors?.date}
-          />
-
-          {mode === "PARTIAL" ? (
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="cal-override-start"
-                  className="mb-1.5 block text-xs font-medium text-heading"
-                >
-                  From
-                </label>
-                <select
-                  id="cal-override-start"
-                  name="startTime"
-                  defaultValue="12:00"
-                  className="min-h-[44px] w-full rounded-[10px] border border-border bg-surface px-3 py-2 text-sm text-heading"
-                >
-                  {TIME_OPTIONS.map((t) => (
-                    <option key={t} value={t}>
-                      {formatTime24To12(t)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor="cal-override-end"
-                  className="mb-1.5 block text-xs font-medium text-heading"
-                >
-                  To
-                </label>
-                <select
-                  id="cal-override-end"
-                  name="endTime"
-                  defaultValue="14:00"
-                  className="min-h-[44px] w-full rounded-[10px] border border-border bg-surface px-3 py-2 text-sm text-heading"
-                >
-                  {TIME_OPTIONS.map((t) => (
-                    <option key={t} value={t}>
-                      {formatTime24To12(t)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          ) : null}
-
-          <Input
-            id="cal-override-reason"
-            name="reason"
-            type="text"
-            label="Reason"
-            optional
-            maxLength={160}
-            placeholder="e.g., Team lunch, Out of clinic"
-            error={state.fieldErrors?.reason}
-          />
-
-          <div className="flex justify-end gap-2 border-t border-border pt-3">
-            <Button variant="outline" size="sm" onClick={onClose}>
-              Done
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              isLoading={isPending}
-            >
-              {isPending ? "Saving..." : "Save Block"}
-            </Button>
-          </div>
-        </form>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => setMode("PARTIAL")}
+          className={`min-h-[40px] rounded-[8px] border px-3 text-xs font-semibold cursor-pointer ${
+            mode === "PARTIAL"
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-surface text-heading"
+          }`}
+        >
+          Time Range
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("CLOSED")}
+          className={`min-h-[40px] rounded-[8px] border px-3 text-xs font-semibold cursor-pointer ${
+            mode === "CLOSED"
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-surface text-heading"
+          }`}
+        >
+          Full Day Closed
+        </button>
       </div>
-    </div>
+
+      <Input
+        id="cal-override-date"
+        name="date"
+        type="date"
+        label="Date"
+        min={todayDateStr}
+        defaultValue={defaultDate}
+        required
+        error={state.fieldErrors?.date}
+      />
+
+      {mode === "PARTIAL" ? (
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label
+              htmlFor="cal-override-start"
+              className="mb-1.5 block text-xs font-medium text-heading"
+            >
+              From
+            </label>
+            <select
+              id="cal-override-start"
+              name="startTime"
+              defaultValue="12:00"
+              className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading"
+            >
+              {TIME_OPTIONS.map((t) => (
+                <option key={t} value={t}>
+                  {formatTime24To12(t)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label
+              htmlFor="cal-override-end"
+              className="mb-1.5 block text-xs font-medium text-heading"
+            >
+              To
+            </label>
+            <select
+              id="cal-override-end"
+              name="endTime"
+              defaultValue="14:00"
+              className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading"
+            >
+              {TIME_OPTIONS.map((t) => (
+                <option key={t} value={t}>
+                  {formatTime24To12(t)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      ) : null}
+
+      <Input
+        id="cal-override-reason"
+        name="reason"
+        type="text"
+        label="Reason"
+        optional
+        maxLength={160}
+        placeholder="e.g., Team lunch, Out of clinic"
+        error={state.fieldErrors?.reason}
+      />
+
+      <div className="flex justify-end gap-2 border-t border-border pt-3">
+        <Button variant="secondary" size="sm" onClick={onClose}>
+          Done
+        </Button>
+        <Button type="submit" variant="primary" size="sm" isLoading={isPending}>
+          {isPending ? "Saving..." : "Save Block"}
+        </Button>
+      </div>
+    </form>
   );
 }
