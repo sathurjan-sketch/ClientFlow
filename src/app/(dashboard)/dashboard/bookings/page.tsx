@@ -1,6 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { CalendarCheck, Clock, Mail, StickyNote } from "lucide-react";
 import { BookingRowActions } from "@/components/dashboard/BookingRowActions";
+import { Badge, type BadgeVariant } from "@/components/ui/Badge";
+import { Card, CardContent } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireCurrentUser } from "@/lib/auth";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
@@ -30,13 +35,10 @@ function formatDateInZone(date: Date, timeZone: string): string {
   }
 }
 
-const STATUS_BADGE_CLASSES: Record<string, string> = {
-  CONFIRMED:
-    "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-500/30",
-  PENDING:
-    "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-500/30",
-  CANCELLED:
-    "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-950/50 dark:text-red-300 dark:ring-red-500/30",
+const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
+  CONFIRMED: "success",
+  PENDING: "warning",
+  CANCELLED: "danger",
 };
 
 const EMPTY_STATE_COPY: Record<
@@ -127,7 +129,7 @@ async function BookingsContent({
     <div className="space-y-6">
       <nav
         aria-label="Booking status filters"
-        className="flex flex-wrap gap-2 border-b border-zinc-200 pb-4 dark:border-zinc-800"
+        className="flex flex-wrap gap-2 border-b border-border pb-4"
       >
         {tabs.map((tab) => {
           const isActive = filter === tab.key;
@@ -135,18 +137,18 @@ async function BookingsContent({
             <Link
               key={tab.key}
               href={`/dashboard/bookings?filter=${tab.key}`}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] px-4 py-2 text-sm font-semibold transition-all duration-150 ${
                 isActive
-                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "border border-border bg-surface text-heading hover:bg-surface-elevated"
               }`}
             >
               <span>{tab.label}</span>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs ${
                   isActive
-                    ? "bg-white/20 text-white dark:bg-zinc-900/15 dark:text-zinc-900"
-                    : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+                    ? "bg-black/15 text-primary-foreground"
+                    : "bg-surface-elevated text-muted"
                 }`}
               >
                 {tab.count}
@@ -157,14 +159,11 @@ async function BookingsContent({
       </nav>
 
       {bookings.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-            {emptyState.title}
-          </h2>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            {emptyState.description}
-          </p>
-        </div>
+        <EmptyState
+          icon={<CalendarCheck className="h-6 w-6" aria-hidden="true" />}
+          title={emptyState.title}
+          description={emptyState.description}
+        />
       ) : (
         <div className="space-y-4">
           {bookings.map((booking) => {
@@ -180,69 +179,71 @@ async function BookingsContent({
               booking.endTime,
               user.timezone
             );
-            const badgeClasses =
-              STATUS_BADGE_CLASSES[booking.status] ??
-              STATUS_BADGE_CLASSES.CONFIRMED;
+            const statusVariant =
+              STATUS_BADGE_VARIANT[booking.status] ?? "success";
 
             return (
-              <article
-                key={booking.id}
-                className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900"
-              >
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${badgeClasses}`}
-                      >
-                        {booking.status}
-                      </span>
-                      <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                        {formattedDate} &middot; {startLabel} &ndash; {endLabel}
-                      </span>
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                        ({user.timezone})
-                      </span>
+              <Card key={booking.id}>
+                <CardContent className="p-5">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 space-y-2.5">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <Badge variant={statusVariant}>{booking.status}</Badge>
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-heading">
+                          <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
+                          <span>
+                            {formattedDate} &middot; {startLabel} &ndash;{" "}
+                            {endLabel}
+                          </span>
+                        </span>
+                        <span className="text-xs text-muted">
+                          ({user.timezone})
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="teal">{booking.service.title}</Badge>
+                        <span className="text-xs font-medium text-muted">
+                          {formatDuration(booking.service.durationInMinutes)}{" "}
+                          &middot; {formatPriceFromCents(booking.service.price)}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                        <span className="font-semibold text-heading">
+                          {booking.clientName}
+                        </span>
+                        <a
+                          href={`mailto:${booking.clientEmail}`}
+                          className="inline-flex items-center gap-1.5 text-primary transition-colors hover:underline"
+                        >
+                          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{booking.clientEmail}</span>
+                        </a>
+                      </div>
+
+                      {booking.clientNotes ? (
+                        <div className="flex items-start gap-2 rounded-[10px] border border-border bg-surface-elevated/60 px-3.5 py-2.5 text-xs text-heading">
+                          <StickyNote
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted"
+                            aria-hidden="true"
+                          />
+                          <p className="leading-relaxed">{booking.clientNotes}</p>
+                        </div>
+                      ) : null}
                     </div>
 
-                    <div className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                      {booking.service.title}{" "}
-                      <span className="font-normal text-zinc-500 dark:text-zinc-400">
-                        ({formatDuration(booking.service.durationInMinutes)} &middot;{" "}
-                        {formatPriceFromCents(booking.service.price)})
-                      </span>
-                    </div>
-
-                    <div className="text-sm text-zinc-600 dark:text-zinc-400">
-                      <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                        {booking.clientName}
-                      </span>{" "}
-                      &middot;{" "}
-                      <a
-                        href={`mailto:${booking.clientEmail}`}
-                        className="hover:underline"
-                      >
-                        {booking.clientEmail}
-                      </a>
-                    </div>
-
-                    {booking.clientNotes ? (
-                      <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300">
-                        {booking.clientNotes}
-                      </p>
+                    {filter === "upcoming" ? (
+                      <div className="shrink-0">
+                        <BookingRowActions
+                          bookingId={booking.id}
+                          clientName={booking.clientName}
+                        />
+                      </div>
                     ) : null}
                   </div>
-
-                  {filter === "upcoming" ? (
-                    <div className="shrink-0">
-                      <BookingRowActions
-                        bookingId={booking.id}
-                        clientName={booking.clientName}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              </article>
+                </CardContent>
+              </Card>
             );
           })}
         </div>
@@ -253,15 +254,15 @@ async function BookingsContent({
 
 function BookingsSkeleton() {
   return (
-    <div className="animate-pulse space-y-6">
-      <div className="flex gap-2 border-b border-zinc-200 pb-4 dark:border-zinc-800">
-        <div className="h-9 w-28 rounded-lg bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-9 w-24 rounded-lg bg-zinc-100 dark:bg-zinc-800/70" />
-        <div className="h-9 w-28 rounded-lg bg-zinc-100 dark:bg-zinc-800/70" />
+    <div className="space-y-6">
+      <div className="flex gap-2 border-b border-border pb-4">
+        <Skeleton className="h-11 w-32" />
+        <Skeleton className="h-11 w-24" />
+        <Skeleton className="h-11 w-28" />
       </div>
       <div className="space-y-4">
-        <div className="h-32 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
-        <div className="h-32 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
+        <Skeleton className="h-36" />
+        <Skeleton className="h-36" />
       </div>
     </div>
   );
@@ -275,10 +276,10 @@ export default function BookingsPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-heading">
           Bookings
         </h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-1 text-sm text-muted">
           Review upcoming appointments, past sessions, and cancelled bookings.
         </p>
       </div>

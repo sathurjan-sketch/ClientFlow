@@ -1,0 +1,96 @@
+import { useId, type ComponentProps, type ReactNode } from "react";
+
+export type InputProps = ComponentProps<"input"> & {
+  label?: string;
+  optional?: boolean;
+  hint?: string;
+  error?: string;
+  leadingAddon?: ReactNode;
+  containerClassName?: string;
+};
+
+export function Input({
+  id,
+  label,
+  optional = false,
+  hint,
+  error,
+  leadingAddon,
+  containerClassName = "",
+  className = "",
+  ...props
+}: InputProps) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const errorId = `${inputId}-error`;
+  const hintId = `${inputId}-hint`;
+
+  const describedBy =
+    [props["aria-describedby"], error ? errorId : null, hint ? hintId : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
+  const baseControl =
+    "min-h-[44px] w-full bg-surface text-sm text-heading placeholder:text-muted/80 transition-colors duration-150 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60";
+
+  return (
+    <div className={containerClassName}>
+      {label ? (
+        <label
+          htmlFor={inputId}
+          className="mb-1.5 block text-sm font-medium text-heading"
+        >
+          {label}
+          {optional ? (
+            <span className="ml-1 font-normal text-muted">(optional)</span>
+          ) : null}
+        </label>
+      ) : null}
+
+      {leadingAddon ? (
+        <div
+          className={`flex overflow-hidden rounded-[10px] border bg-surface shadow-xs transition-all duration-150 focus-within:ring-2 ${
+            error
+              ? "border-danger focus-within:border-danger focus-within:ring-danger/20"
+              : "border-border focus-within:border-primary focus-within:ring-primary/20"
+          }`}
+        >
+          <span className="inline-flex select-none items-center border-r border-border bg-surface-elevated px-3.5 text-sm font-medium text-muted">
+            {leadingAddon}
+          </span>
+          <input
+            id={inputId}
+            aria-invalid={Boolean(error) || props["aria-invalid"]}
+            aria-describedby={describedBy}
+            className={`${baseControl} rounded-r-[10px] px-3.5 py-2 ${className}`}
+            {...props}
+          />
+        </div>
+      ) : (
+        <input
+          id={inputId}
+          aria-invalid={Boolean(error) || props["aria-invalid"]}
+          aria-describedby={describedBy}
+          className={`${baseControl} rounded-[10px] border px-3.5 py-2 shadow-xs focus:ring-2 ${
+            error
+              ? "border-danger focus:border-danger focus:ring-danger/20"
+              : "border-border focus:border-primary focus:ring-primary/20"
+          } ${className}`}
+          {...props}
+        />
+      )}
+
+      {hint ? (
+        <p id={hintId} className="mt-1.5 text-xs text-muted">
+          {hint}
+        </p>
+      ) : null}
+
+      {error ? (
+        <p id={errorId} role="alert" className="mt-1.5 text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

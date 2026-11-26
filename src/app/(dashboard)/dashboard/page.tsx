@@ -1,19 +1,73 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import {
+  ArrowRight,
+  Calendar,
+  CalendarCheck,
+  CheckCircle2,
+  Circle,
+  Clock,
+  ExternalLink,
+  Layers,
+  Plus,
+} from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { buttonVariants } from "@/components/ui/Button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { requireCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { formatUtcTimeInZone, zonedWallTimeToUtc } from "@/lib/slots";
 
-function formatBookingDateTime(date: Date, timezone: string): string {
+function getTodayDateStringInZone(timeZone: string, now: Date): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+  } catch {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "UTC",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+  }
+}
+
+function getTimeGreeting(timeZone: string, now: Date): string {
+  try {
+    const hourStr = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "numeric",
+      hour12: false,
+    }).format(now);
+    const hour = Number(hourStr) % 24;
+    if (hour < 12) return "Good morning";
+    if (hour < 17) return "Good afternoon";
+    return "Good evening";
+  } catch {
+    return "Welcome back";
+  }
+}
+
+function formatBookingDate(date: Date, timezone: string): string {
   try {
     return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "medium",
-      timeStyle: "short",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
       timeZone: timezone,
     }).format(date);
   } catch {
     return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "medium",
-      timeStyle: "short",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
       timeZone: "UTC",
     }).format(date);
   }
@@ -22,31 +76,48 @@ function formatBookingDateTime(date: Date, timezone: string): string {
 async function DashboardOverviewContent() {
   const user = await requireCurrentUser();
   const now = new Date();
+  const todayStr = getTodayDateStringInZone(user.timezone, now);
+  const todayStartUtc = zonedWallTimeToUtc(todayStr, "00:00", user.timezone);
+  const todayEndUtc = new Date(
+    zonedWallTimeToUtc(todayStr, "23:59", user.timezone).getTime() + 60_000
+  );
 
   const [
-    activeServicesCount,
+    todayBookingsCount,
     upcomingBookingsCount,
+    activeServicesCount,
     totalBookingsCount,
+    availabilityCount,
     upcomingBookings,
   ] = await Promise.all([
-    prisma.service.count({
-      where: { userId: user.id, isActive: true },
+    prisma.booking.count({
+      where: {
+        userId: user.id,
+        status: { in: ["CONFIRMED", "PENDING"] },
+        startTime: { gte: todayStartUtc, lt: todayEndUtc },
+      },
     }),
     prisma.booking.count({
       where: {
         userId: user.id,
-        status: "CONFIRMED",
+        status: { in: ["CONFIRMED", "PENDING"] },
         startTime: { gte: now },
       },
     }),
+    prisma.service.count({
+      where: { userId: user.id, isActive: true },
+    }),
     prisma.booking.count({
+      where: { userId: user.id },
+    }),
+    prisma.availability.count({
       where: { userId: user.id },
     }),
     prisma.booking.findMany({
       where: {
         userId: user.id,
-        status: "CONFIRMED",
-        startTime: { gte: now },
+        status: { in: ["CONFIRMED", "PENDING"] },
+        startTime: { gte: todayStartUtc },
       },
       include: {
         service: {
@@ -57,164 +128,359 @@ async function DashboardOverviewContent() {
         },
       },
       orderBy: { startTime: "asc" },
-      take: 5,
+      take: 6,
     }),
   ]);
 
+  const greeting = getTimeGreeting(user.timezone, now);
+  const displayName = user.name?.trim() || "Provider";
+
+  const onboardingSteps = [
+    {
+      title: "Create your ClientFlow account",
+      description: "Your provider workspace is initialized.",
+      done: true,
+      href: "/dashboard/settings",
+      cta: "Profile",
+    },
+    {
+      title: "Claim your public booking slug",
+      description: user.slug
+        ? `Active at /${user.slug}`
+        : "Pick a custom URL clients can visit anytime.",
+      done: Boolean(user.slug),
+      href: "/dashboard/settings",
+      cta: "Set Slug",
+    },
+    {
+      title: "Publish at least one active service",
+      description:
+        activeServicesCount > 0
+          ? `${activeServicesCount} active ${activeServicesCount === 1 ? "service" : "services"} live`
+          : "Add a session type with duration and price.",
+      done: activeServicesCount > 0,
+      href: "/dashboard/services/new",
+      cta: "Add Service",
+    },
+    {
+      title: "Set your weekly availability",
+      description:
+        availabilityCount > 0
+          ? `${availabilityCount} ${availabilityCount === 1 ? "day" : "days"} open for bookings`
+          : "Choose working days and hours in your timezone.",
+      done: availabilityCount > 0,
+      href: "/dashboard/schedule",
+      cta: "Set Hours",
+    },
+    {
+      title: "Accept your first client booking",
+      description:
+        totalBookingsCount > 0
+          ? `${totalBookingsCount} ${totalBookingsCount === 1 ? "booking" : "bookings"} recorded`
+          : "Share your storefront link to receive bookings.",
+      done: totalBookingsCount > 0,
+      href: user.slug ? `/${user.slug}` : "/dashboard/settings",
+      cta: user.slug ? "Open Storefront" : "Finish Setup",
+    },
+  ];
+
+  const completedSteps = onboardingSteps.filter((step) => step.done).length;
+  const progressPercent = Math.round(
+    (completedSteps / onboardingSteps.length) * 100
+  );
+
+  const stats = [
+    {
+      label: "Today",
+      value: todayBookingsCount,
+      icon: Calendar,
+      hint: "Scheduled today",
+    },
+    {
+      label: "Upcoming",
+      value: upcomingBookingsCount,
+      icon: Clock,
+      hint: "From right now",
+    },
+    {
+      label: "Active Services",
+      value: activeServicesCount,
+      icon: Layers,
+      hint: "Visible to clients",
+    },
+    {
+      label: "Total Bookings",
+      value: totalBookingsCount,
+      icon: CalendarCheck,
+      hint: "All time",
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-zinc-200 bg-white p-6 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <Card>
+        <CardContent className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-              Welcome{user.name ? `, ${user.name}` : ""}
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="teal">Overview</Badge>
+              <span className="text-xs text-muted">{user.timezone}</span>
+            </div>
+            <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight text-heading">
+              {greeting}, {displayName}
             </h1>
-            <p className="mt-1 truncate text-sm text-zinc-500 dark:text-zinc-400">
-              {user.email} &middot; {user.timezone}
-            </p>
+            <p className="mt-1 truncate text-sm text-muted">{user.email}</p>
           </div>
-          <Link
-            href="/dashboard/settings"
-            className="inline-flex shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-          >
-            Edit Profile
-          </Link>
-        </div>
-      </section>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {user.slug ? (
+              <CopyLinkButton
+                path={`/${user.slug}`}
+                label="Copy Share Link"
+                copiedLabel="Link Copied"
+                variant="outline"
+                size="sm"
+              />
+            ) : null}
+
+            <Link
+              href={user.slug ? `/${user.slug}` : "/dashboard/settings"}
+              className={buttonVariants({ variant: "primary", size: "sm" })}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>{user.slug ? "New Booking" : "Set Booking Link"}</span>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
 
       {user.slug ? (
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Card className="border-primary-border bg-primary-soft/50">
+          <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                Public Booking Link
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                Public Booking Storefront
               </p>
-              <p className="mt-1 truncate font-mono text-sm text-zinc-900 dark:text-zinc-100">
+              <p className="mt-0.5 truncate font-mono text-sm font-medium text-heading">
                 /{user.slug}
               </p>
             </div>
-            <Link
-              href={`/${user.slug}`}
-              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-zinc-900 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-            >
-              View Public Page
-            </Link>
-          </div>
-        </section>
-      ) : (
-        <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-900/60 dark:bg-amber-950/30">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-                Complete your public booking profile
-              </h2>
-              <p className="mt-1 text-sm text-amber-800 dark:text-amber-300/90">
-                Set your unique booking URL slug so clients can browse your
-                services and book appointments.
-              </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <CopyLinkButton
+                path={`/${user.slug}`}
+                label="Copy Link"
+                copiedLabel="Copied"
+                variant="outline"
+                size="sm"
+              />
+              <Link
+                href={`/${user.slug}`}
+                className={buttonVariants({ variant: "primary", size: "sm" })}
+              >
+                <span>Open Storefront</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             </div>
-            <Link
-              href="/dashboard/settings"
-              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-amber-900 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-800 dark:bg-amber-400 dark:text-zinc-950 dark:hover:bg-amber-300"
-            >
-              Set Booking URL
-            </Link>
-          </div>
-        </section>
-      )}
+          </CardContent>
+        </Card>
+      ) : null}
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-            Active Services
-          </p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-            {activeServicesCount}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-            Upcoming Bookings
-          </p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-            {upcomingBookingsCount}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-            Total Bookings
-          </p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-            {totalBookingsCount}
-          </p>
-        </div>
+      <section
+        aria-label="Workspace metrics"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+      >
+        {stats.map(({ label, value, icon: Icon, hint }) => (
+          <Card key={label}>
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  {label}
+                </span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary-soft text-primary">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-3 text-3xl font-semibold tracking-tight text-heading">
+                {value}
+              </p>
+              <p className="mt-1 text-xs text-muted">{hint}</p>
+            </CardContent>
+          </Card>
+        ))}
       </section>
 
-      <section className="rounded-xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-zinc-800">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-            Upcoming Bookings
-          </h2>
-          <Link
-            href="/dashboard/bookings"
-            className="text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-          >
-            View all
-          </Link>
-        </div>
-
-        {upcomingBookings.length === 0 ? (
-          <div className="px-6 py-10 text-center">
-            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-              No upcoming bookings yet
-            </p>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Confirmed appointments will appear here once clients book a slot.
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-4">
+          <div>
+            <CardTitle>First-Time Setup Checklist</CardTitle>
+            <p className="mt-0.5 text-xs text-muted">
+              {completedSteps} of {onboardingSteps.length} milestones completed
             </p>
           </div>
-        ) : (
-          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-            {upcomingBookings.map((booking) => (
+          <Badge variant={completedSteps === onboardingSteps.length ? "success" : "teal"}>
+            {progressPercent}% Ready
+          </Badge>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
+            <div
+              className="h-full rounded-full bg-primary transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+
+          <ul className="divide-y divide-border">
+            {onboardingSteps.map((step) => (
               <li
-                key={booking.id}
-                className="flex flex-col gap-2 px-6 py-4 sm:flex-row sm:items-center sm:justify-between"
+                key={step.title}
+                className="flex flex-col gap-3 py-3 first:pt-1 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                    {booking.clientName}
-                  </p>
-                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                    {booking.clientEmail} &middot; {booking.service.title} (
-                    {booking.service.durationInMinutes} min)
-                  </p>
+                <div className="flex items-start gap-3">
+                  {step.done ? (
+                    <CheckCircle2
+                      className="mt-0.5 h-5 w-5 shrink-0 text-success"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Circle
+                      className="mt-0.5 h-5 w-5 shrink-0 text-muted"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div>
+                    <p
+                      className={`text-sm font-medium ${
+                        step.done ? "text-muted line-through" : "text-heading"
+                      }`}
+                    >
+                      {step.title}
+                    </p>
+                    <p className="text-xs text-muted">{step.description}</p>
+                  </div>
                 </div>
-                <p className="shrink-0 text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  {formatBookingDateTime(booking.startTime, user.timezone)}
-                </p>
+
+                {!step.done ? (
+                  <Link
+                    href={step.href}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                      className: "w-full shrink-0 sm:w-auto",
+                    })}
+                  >
+                    <span>{step.cta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <Badge variant="success" className="w-fit shrink-0">
+                    Done
+                  </Badge>
+                )}
               </li>
             ))}
           </ul>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex-row items-center justify-between">
+          <div>
+            <CardTitle>Today&apos;s &amp; Upcoming Appointments</CardTitle>
+            <p className="mt-0.5 text-xs text-muted">
+              Times shown in {user.timezone}
+            </p>
+          </div>
+          <Link
+            href="/dashboard/bookings"
+            className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-primary-hover"
+          >
+            <span>View all</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </CardHeader>
+
+        {upcomingBookings.length === 0 ? (
+          <CardContent>
+            <EmptyState
+              icon={<CalendarCheck className="h-6 w-6" aria-hidden="true" />}
+              title="No upcoming appointments"
+              description="Confirmed client bookings for today and upcoming days will appear here automatically."
+              className="border-0 py-8"
+            />
+          </CardContent>
+        ) : (
+          <ul className="divide-y divide-border">
+            {upcomingBookings.map((booking) => {
+              const dateLabel = formatBookingDate(
+                booking.startTime,
+                user.timezone
+              );
+              const startLabel = formatUtcTimeInZone(
+                booking.startTime,
+                user.timezone
+              );
+              const endLabel = formatUtcTimeInZone(
+                booking.endTime,
+                user.timezone
+              );
+              return (
+                <li
+                  key={booking.id}
+                  className="flex flex-col gap-2 px-6 py-4 transition-colors hover:bg-surface-elevated/40 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-heading">
+                        {booking.clientName}
+                      </p>
+                      <Badge
+                        variant={
+                          booking.status === "CONFIRMED" ? "success" : "warning"
+                        }
+                      >
+                        {booking.status}
+                      </Badge>
+                    </div>
+                    <p className="truncate text-xs text-muted">
+                      {booking.service.title} ({booking.service.durationInMinutes}{" "}
+                      min) &middot; {booking.clientEmail}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-left sm:text-right">
+                    <p className="text-sm font-semibold text-heading">
+                      {dateLabel}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {startLabel} &ndash; {endLabel}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </section>
+      </Card>
     </div>
   );
 }
 
 function DashboardOverviewSkeleton() {
   return (
-    <div className="animate-pulse space-y-6">
-      <div className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="h-7 w-56 rounded bg-zinc-200 dark:bg-zinc-800" />
-        <div className="mt-2 h-4 w-72 rounded bg-zinc-100 dark:bg-zinc-800/70" />
+    <div className="space-y-6">
+      <Card>
+        <CardContent className="space-y-3">
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-4 w-48" />
+        </CardContent>
+      </Card>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="h-24 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
-        <div className="h-24 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
-        <div className="h-24 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
-      </div>
-      <div className="h-48 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
+      <Skeleton className="h-64" />
+      <Skeleton className="h-56" />
     </div>
   );
 }

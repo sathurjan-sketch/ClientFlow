@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { XCircle } from "lucide-react";
 import { cancelBookingAction } from "@/actions/booking";
+import { Button } from "@/components/ui/Button";
 
 type BookingRowActionsProps = {
   bookingId: string;
@@ -12,43 +14,62 @@ export function BookingRowActions({
   bookingId,
   clientName,
 }: BookingRowActionsProps) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  function handleCancel() {
-    if (
-      !window.confirm(
-        `Cancel the appointment with ${clientName}? This action cannot be undone.`
-      )
-    ) {
-      return;
-    }
-
+  function handleConfirmCancel() {
     setErrorMessage(null);
     startTransition(async () => {
       const result = await cancelBookingAction(bookingId);
       if (!result.success) {
         setErrorMessage(result.message);
+        setConfirmOpen(false);
       }
     });
   }
 
   return (
-    <div className="flex flex-col items-start gap-1.5 sm:items-end">
-      <button
-        type="button"
-        onClick={handleCancel}
-        disabled={isPending}
-        className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900/60 dark:bg-zinc-900 dark:text-red-400 dark:hover:bg-red-950/40"
-      >
-        {isPending ? "Cancelling..." : "Cancel Booking"}
-      </button>
+    <div className="flex flex-col items-start gap-2 sm:items-end">
+      {confirmOpen ? (
+        <div className="flex flex-col items-start gap-2 rounded-[10px] border border-danger-border bg-danger-soft p-2.5 sm:items-end">
+          <p className="text-xs font-medium text-danger">
+            Cancel appointment with {clientName}?
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="danger"
+              size="sm"
+              isLoading={isPending}
+              onClick={handleConfirmCancel}
+              className="bg-danger text-white hover:opacity-90"
+            >
+              {isPending ? "Cancelling..." : "Confirm Cancel"}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isPending}
+              onClick={() => setConfirmOpen(false)}
+            >
+              Keep
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          variant="danger"
+          size="sm"
+          onClick={() => setConfirmOpen(true)}
+          disabled={isPending}
+        >
+          <XCircle className="h-4 w-4" aria-hidden="true" />
+          <span>Cancel Booking</span>
+        </Button>
+      )}
 
       {errorMessage ? (
-        <p
-          role="alert"
-          className="text-xs text-red-600 dark:text-red-400"
-        >
+        <p role="alert" className="text-xs font-medium text-danger">
           {errorMessage}
         </p>
       ) : null}

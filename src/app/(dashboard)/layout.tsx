@@ -1,7 +1,67 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import Link from "next/link";
+import { auth } from "@clerk/nextjs/server";
 import { UserButton } from "@clerk/nextjs";
+import { ExternalLink } from "lucide-react";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { prisma } from "@/lib/prisma";
+
+const getOptionalBookingSlug = cache(async (): Promise<string | null> => {
+  const { userId } = await auth();
+  if (!userId) {
+    return null;
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { clerkId: userId },
+    select: { slug: true },
+  });
+
+  return user?.slug ?? null;
+});
+
+async function SidebarNavWithSlug() {
+  const bookingSlug = await getOptionalBookingSlug();
+  return <DashboardNav variant="sidebar" bookingSlug={bookingSlug} />;
+}
+
+async function MobileNavWithSlug() {
+  const bookingSlug = await getOptionalBookingSlug();
+  return <DashboardNav variant="mobile" bookingSlug={bookingSlug} />;
+}
+
+async function HeaderPublicLink() {
+  const bookingSlug = await getOptionalBookingSlug();
+  if (!bookingSlug) {
+    return null;
+  }
+
+  return (
+    <Link
+      href={`/${bookingSlug}`}
+      className="hidden items-center gap-1.5 rounded-[10px] border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-heading transition-colors hover:border-primary/40 hover:text-primary sm:inline-flex"
+    >
+      <span className="truncate font-mono">/{bookingSlug}</span>
+      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    </Link>
+  );
+}
+
+function SidebarFallback() {
+  return (
+    <div className="flex flex-1 flex-col justify-between gap-6">
+      <div className="space-y-2">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+      <Skeleton className="h-11 w-full" />
+    </div>
+  );
+}
 
 export default function DashboardLayout({
   children,
@@ -9,46 +69,59 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-zinc-50 dark:bg-zinc-950 md:flex">
-      <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-zinc-200 md:bg-white dark:md:border-zinc-800 dark:md:bg-zinc-900">
-        <div className="flex h-16 items-center border-b border-zinc-200 px-6 dark:border-zinc-800">
+    <div className="min-h-screen overflow-x-hidden bg-background md:flex">
+      <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:border-r md:border-border md:bg-surface lg:w-[240px] print:hidden">
+        <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
           <Link
             href="/dashboard"
-            className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
+            className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-heading"
           >
-            ClientFlow
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary text-xs font-bold text-primary-foreground shadow-xs">
+              CF
+            </span>
+            <span>ClientFlow</span>
           </Link>
         </div>
-        <div className="flex-1 p-4">
-          <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />}>
-            <DashboardNav variant="sidebar" />
+        <div className="flex flex-1 flex-col p-4">
+          <Suspense fallback={<SidebarFallback />}>
+            <SidebarNavWithSlug />
           </Suspense>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-zinc-200 bg-white px-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex items-center gap-3 md:hidden">
-            <Suspense fallback={<div className="h-9 w-9 rounded-lg bg-zinc-100 dark:bg-zinc-800" />}>
-              <DashboardNav variant="mobile" />
-            </Suspense>
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface/95 px-4 backdrop-blur-md sm:px-6 print:hidden">
+          <div className="flex items-center gap-2.5 md:hidden">
             <Link
               href="/dashboard"
-              className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
+              className="flex items-center gap-2 text-base font-semibold tracking-tight text-heading"
             >
-              ClientFlow
+              <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary text-xs font-bold text-primary-foreground">
+                CF
+              </span>
+              <span>ClientFlow</span>
             </Link>
           </div>
-          <p className="hidden text-sm font-medium text-zinc-500 dark:text-zinc-400 md:block">
+          <p className="hidden text-sm font-medium text-muted md:block">
             Provider Workspace
           </p>
-          <UserButton />
+
+          <div className="flex items-center gap-3">
+            <Suspense fallback={null}>
+              <HeaderPublicLink />
+            </Suspense>
+            <UserButton />
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 sm:px-6 md:pb-10 lg:px-8">
           {children}
         </main>
       </div>
+
+      <Suspense fallback={null}>
+        <MobileNavWithSlug />
+      </Suspense>
     </div>
   );
 }

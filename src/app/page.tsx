@@ -1,67 +1,84 @@
 import Link from "next/link";
+import {
+  ArrowRight,
+  CalendarCheck,
+  Clock,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { buttonVariants } from "@/components/ui/Button";
+import { Card, CardContent } from "@/components/ui/Card";
 
 const FEATURES = [
   {
-    title: "Custom Booking Page",
+    icon: Sparkles,
+    title: "Personal Booking Storefront",
     description:
-      "Publish a clean personal booking link with your active services, pricing, and session durations in minutes.",
+      "Share a clean, mobile-first booking link displaying your active services, transparent pricing, and durations.",
   },
   {
+    icon: Clock,
     title: "Timezone-Smart Availability",
     description:
-      "Set recurring weekly hours once and let ClientFlow compute accurate, conflict-free slots in your timezone.",
+      "Configure recurring weekly hours once and let ClientFlow compute accurate, conflict-free slots automatically.",
   },
   {
-    title: "Automated Confirmations & Dashboard",
+    icon: ShieldCheck,
+    title: "Zero Double-Bookings",
     description:
-      "Prevent double-bookings with serializable database checks, instant email receipts, and a unified bookings dashboard.",
+      "Serializable transaction checks, instant confirmation emails, and a unified provider dashboard keep every slot accurate.",
   },
 ] as const;
 
 const STEPS = [
   {
     step: "01",
-    title: "Create your profile & services",
+    title: "Claim your booking link",
     description:
-      "Claim your unique booking slug, pick your timezone, and define the services you offer.",
+      "Set your display name, unique URL slug, timezone, and the services clients can book.",
   },
   {
     step: "02",
-    title: "Set your weekly availability",
+    title: "Set your weekly hours",
     description:
-      "Choose the days and hours clients can book, with one-click weekday copying.",
+      "Toggle available days, customize your schedule, and copy weekdays in a single click.",
   },
   {
     step: "03",
-    title: "Share your link & manage bookings",
+    title: "Share and accept bookings",
     description:
-      "Clients pick open slots and receive instant confirmations while you track everything in one workspace.",
+      "Clients pick an open slot in seconds and receive instant receipts while you manage everything in one place.",
   },
 ] as const;
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-      <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
-            className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
+            className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-heading"
           >
-            ClientFlow
+            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary text-xs font-bold text-primary-foreground shadow-xs">
+              CF
+            </span>
+            <span>ClientFlow</span>
           </Link>
-          <nav aria-label="Primary" className="flex items-center gap-3">
+
+          <nav aria-label="Primary" className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/sign-in"
-              className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
             >
               Sign In
             </a>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/sign-up"
-              className="inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+              className={buttonVariants({ variant: "primary", size: "sm" })}
             >
               Get Started
             </a>
@@ -70,32 +87,49 @@ export default function HomePage() {
       </header>
 
       <main className="flex-1">
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-              Built for solo consultants, coaches, and service providers
-            </span>
-            <h1 className="mt-6 text-4xl font-semibold tracking-tight text-zinc-900 sm:text-5xl dark:text-zinc-100">
-              Hassle-Free Service Booking &amp; Client Management
+        <section className="relative overflow-hidden border-b border-border bg-surface">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(20,184,166,0.14),transparent_70%)]"
+          />
+          <div className="relative mx-auto max-w-5xl px-4 py-16 text-center sm:px-6 sm:py-24">
+            <Badge variant="teal" className="px-3 py-1 text-xs">
+              Built for consultants, coaches, salons &amp; service teams
+            </Badge>
+
+            <h1 className="mt-6 text-3xl font-semibold tracking-tight text-heading sm:text-5xl">
+              ClientFlow &mdash; Your business. Your schedule. Simplified.
             </h1>
-            <p className="mt-5 text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-400">
-              Share your personalized booking storefront, eliminate scheduling
-              back-and-forth, and manage every client appointment from one clean
-              dashboard.
+
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+              Publish your personalized booking storefront, eliminate scheduling
+              back-and-forth, and manage every client appointment from one calm,
+              fast workspace.
             </p>
+
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
               <a
                 href="/sign-up"
-                className="inline-flex w-full items-center justify-center rounded-lg bg-zinc-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800 sm:w-auto dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+                className={buttonVariants({
+                  variant: "primary",
+                  size: "lg",
+                  className: "w-full sm:w-auto",
+                })}
               >
-                Start Free
+                <span>Start Free</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
               <Link
                 href="/sarah-jenkins"
-                className="inline-flex w-full items-center justify-center rounded-lg border border-zinc-300 bg-white px-6 py-3 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-50 sm:w-auto dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "lg",
+                  className: "w-full sm:w-auto",
+                })}
               >
-                Preview Demo Storefront
+                <CalendarCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>Preview Demo Storefront</span>
               </Link>
             </div>
           </div>
@@ -103,89 +137,100 @@ export default function HomePage() {
 
         <section
           aria-labelledby="features-heading"
-          className="border-t border-zinc-200 bg-white py-16 sm:py-20 dark:border-zinc-800 dark:bg-zinc-900/50"
+          className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20"
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <h2 id="features-heading" className="sr-only">
-              Core Features
+          <div className="mx-auto max-w-2xl text-center">
+            <h2
+              id="features-heading"
+              className="text-2xl font-semibold tracking-tight text-heading sm:text-3xl"
+            >
+              Everything needed to run your schedule cleanly
             </h2>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {FEATURES.map((feature) => (
-                <article
-                  key={feature.title}
-                  className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                    {feature.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                    {feature.description}
-                  </p>
-                </article>
-              ))}
-            </div>
+            <p className="mt-2 text-sm text-muted sm:text-base">
+              Designed for speed on both desktop and mobile devices.
+            </p>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+            {FEATURES.map(({ icon: Icon, title, description }) => (
+              <Card key={title} className="h-full">
+                <CardContent className="flex h-full flex-col gap-4">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-primary-soft text-primary">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="text-base font-semibold text-heading">
+                      {title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                      {description}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </section>
 
         <section
           aria-labelledby="how-it-works-heading"
-          className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20"
+          className="border-t border-border bg-surface py-16 sm:py-20"
         >
-          <div className="mx-auto max-w-2xl text-center">
-            <h2
-              id="how-it-works-heading"
-              className="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl dark:text-zinc-100"
-            >
-              How ClientFlow Works
-            </h2>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-              Go from setup to accepting client appointments in three simple
-              steps.
-            </p>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {STEPS.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900"
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2
+                id="how-it-works-heading"
+                className="text-2xl font-semibold tracking-tight text-heading sm:text-3xl"
               >
-                <span className="font-mono text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  STEP {item.step}
-                </span>
-                <h3 className="mt-2 text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                  {item.description}
-                </p>
-              </div>
-            ))}
+                How ClientFlow works
+              </h2>
+              <p className="mt-2 text-sm text-muted sm:text-base">
+                Go from setup to accepting confirmed appointments in three steps.
+              </p>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+              {STEPS.map((item) => (
+                <Card key={item.step} className="bg-background/60">
+                  <CardContent>
+                    <span className="inline-flex rounded-full bg-primary-soft px-2.5 py-1 font-mono text-xs font-semibold text-primary">
+                      STEP {item.step}
+                    </span>
+                    <h3 className="mt-3 text-base font-semibold text-heading">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                      {item.description}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-zinc-200 bg-white py-8 dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-zinc-500 sm:flex-row sm:px-6 dark:text-zinc-400">
+      <footer className="border-t border-border bg-surface py-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-muted sm:flex-row sm:px-6">
           <p>ClientFlow &mdash; Service Booking &amp; Client Management</p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-5">
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/sign-in"
-              className="hover:text-zinc-900 dark:hover:text-zinc-100"
+              className="py-1 font-medium transition-colors hover:text-heading"
             >
               Sign In
             </a>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/sign-up"
-              className="hover:text-zinc-900 dark:hover:text-zinc-100"
+              className="py-1 font-medium transition-colors hover:text-heading"
             >
               Get Started
             </a>
             <Link
               href="/sarah-jenkins"
-              className="hover:text-zinc-900 dark:hover:text-zinc-100"
+              className="py-1 font-medium transition-colors hover:text-heading"
             >
               Demo Storefront
             </Link>

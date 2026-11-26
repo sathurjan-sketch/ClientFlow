@@ -1,7 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { AlertTriangle, CheckCircle2, Copy } from "lucide-react";
 import { saveWeeklyAvailabilityAction } from "@/actions/availability";
+import { Button } from "@/components/ui/Button";
+import { Card, CardContent } from "@/components/ui/Card";
 import {
   type AvailabilityActionState,
   DAYS_OF_WEEK,
@@ -71,6 +74,7 @@ export function ScheduleForm({ initialAvailabilities }: ScheduleFormProps) {
 
   const mondayRow = rows.find((row) => row.dayOfWeek === 1);
   const canCopyMonday = Boolean(mondayRow?.isEnabled);
+  const allDaysDisabled = rows.every((row) => !row.isEnabled);
 
   function updateRow(dayOfWeek: number, patch: Partial<ScheduleRow>) {
     setRows((prev) =>
@@ -100,135 +104,166 @@ export function ScheduleForm({ initialAvailabilities }: ScheduleFormProps) {
   }
 
   return (
-    <form action={formAction} className="space-y-6" noValidate>
+    <form action={formAction} className="space-y-5" noValidate>
       {state.message ? (
         <div
           role={state.success ? "status" : "alert"}
-          className={`rounded-lg border px-4 py-3 text-sm ${
+          className={`flex items-start gap-2.5 rounded-[12px] border px-4 py-3 text-sm font-medium ${
             state.success
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+              ? "border-success-border bg-success-soft text-success"
+              : "border-danger-border bg-danger-soft text-danger"
           }`}
         >
-          {state.message}
+          {state.success ? (
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          )}
+          <span>{state.message}</span>
+        </div>
+      ) : null}
+
+      {allDaysDisabled ? (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-[12px] border border-warning-border bg-warning-soft px-4 py-3 text-sm text-warning"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">All 7 days are marked unavailable</p>
+            <p className="mt-0.5 text-xs opacity-90">
+              Clients cannot book appointments until at least one day of the week
+              is turned on.
+            </p>
+          </div>
         </div>
       ) : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Set your recurring weekly hours for client bookings.
+        <p className="text-sm text-muted">
+          Set recurring weekly working hours for incoming client bookings.
         </p>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={handleCopyMonday}
           disabled={!canCopyMonday}
-          className="inline-flex shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
         >
-          Copy Monday to Tue&ndash;Fri
-        </button>
+          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Copy Monday to Tue&ndash;Fri</span>
+        </Button>
       </div>
 
-      <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
-        {rows.map((row) => {
-          const dayError = state.dayErrors?.[row.dayOfWeek];
-          return (
-            <div key={row.dayOfWeek} className="px-4 py-4 sm:px-6">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-3 sm:w-40">
-                  <input
-                    type="hidden"
-                    name={`day_${row.dayOfWeek}_enabled`}
-                    value={row.isEnabled ? "true" : "false"}
-                  />
-                  <input
-                    id={`day-${row.dayOfWeek}-enabled`}
-                    type="checkbox"
-                    checked={row.isEnabled}
-                    onChange={(e) =>
-                      updateRow(row.dayOfWeek, { isEnabled: e.target.checked })
-                    }
-                    className="h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900"
-                  />
-                  <label
-                    htmlFor={`day-${row.dayOfWeek}-enabled`}
-                    className="cursor-pointer text-sm font-medium text-zinc-900 dark:text-zinc-100"
-                  >
-                    {row.label}
-                  </label>
+      <Card>
+        <CardContent className="divide-y divide-border p-0">
+          {rows.map((row) => {
+            const dayError = state.dayErrors?.[row.dayOfWeek];
+            return (
+              <div key={row.dayOfWeek} className="px-4 py-4 sm:px-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3.5 sm:w-48">
+                    <input
+                      type="hidden"
+                      name={`day_${row.dayOfWeek}_enabled`}
+                      value={row.isEnabled ? "true" : "false"}
+                    />
+                    <button
+                      id={`day-${row.dayOfWeek}-enabled`}
+                      type="button"
+                      role="switch"
+                      aria-checked={row.isEnabled}
+                      aria-label={`Toggle ${row.label} availability`}
+                      onClick={() =>
+                        updateRow(row.dayOfWeek, { isEnabled: !row.isEnabled })
+                      }
+                      className="inline-flex min-h-[44px] items-center gap-3 cursor-pointer focus-visible:outline-none"
+                    >
+                      <span
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 ${
+                          row.isEnabled ? "bg-primary" : "bg-surface-elevated ring-1 ring-border"
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-150 ${
+                            row.isEnabled ? "translate-x-6" : "translate-x-1"
+                          }`}
+                        />
+                      </span>
+                      <span className="text-sm font-semibold text-heading">
+                        {row.label}
+                      </span>
+                    </button>
+                  </div>
+
+                  {row.isEnabled ? (
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                      <select
+                        aria-label={`${row.label} start time`}
+                        name={`day_${row.dayOfWeek}_start`}
+                        value={row.startTime}
+                        onChange={(e) =>
+                          updateRow(row.dayOfWeek, { startTime: e.target.value })
+                        }
+                        className="min-h-[44px] rounded-[10px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      >
+                        {TIME_OPTIONS.map((option) => (
+                          <option key={option} value={option}>
+                            {formatTime24To12(option)}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted">
+                        to
+                      </span>
+                      <select
+                        aria-label={`${row.label} end time`}
+                        name={`day_${row.dayOfWeek}_end`}
+                        value={row.endTime}
+                        onChange={(e) =>
+                          updateRow(row.dayOfWeek, { endTime: e.target.value })
+                        }
+                        className="min-h-[44px] rounded-[10px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      >
+                        {TIME_OPTIONS.map((option) => (
+                          <option key={option} value={option}>
+                            {formatTime24To12(option)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="min-h-[44px] flex items-center text-sm font-medium text-muted">
+                      <input
+                        type="hidden"
+                        name={`day_${row.dayOfWeek}_start`}
+                        value={row.startTime}
+                      />
+                      <input
+                        type="hidden"
+                        name={`day_${row.dayOfWeek}_end`}
+                        value={row.endTime}
+                      />
+                      Unavailable
+                    </div>
+                  )}
                 </div>
 
-                {row.isEnabled ? (
-                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <select
-                      aria-label={`${row.label} start time`}
-                      name={`day_${row.dayOfWeek}_start`}
-                      value={row.startTime}
-                      onChange={(e) =>
-                        updateRow(row.dayOfWeek, { startTime: e.target.value })
-                      }
-                      className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 shadow-xs focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-300 dark:focus:ring-zinc-300"
-                    >
-                      {TIME_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {formatTime24To12(option)}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="text-sm text-zinc-400">to</span>
-                    <select
-                      aria-label={`${row.label} end time`}
-                      name={`day_${row.dayOfWeek}_end`}
-                      value={row.endTime}
-                      onChange={(e) =>
-                        updateRow(row.dayOfWeek, { endTime: e.target.value })
-                      }
-                      className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 shadow-xs focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-300 dark:focus:ring-zinc-300"
-                    >
-                      {TIME_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {formatTime24To12(option)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : (
-                  <div className="text-sm text-zinc-400 dark:text-zinc-500">
-                    <input
-                      type="hidden"
-                      name={`day_${row.dayOfWeek}_start`}
-                      value={row.startTime}
-                    />
-                    <input
-                      type="hidden"
-                      name={`day_${row.dayOfWeek}_end`}
-                      value={row.endTime}
-                    />
-                    Unavailable
-                  </div>
-                )}
+                {dayError ? (
+                  <p role="alert" className="mt-2 text-xs font-medium text-danger">
+                    {dayError}
+                  </p>
+                ) : null}
               </div>
-
-              {dayError ? (
-                <p
-                  role="alert"
-                  className="mt-2 text-xs font-medium text-red-600 dark:text-red-400"
-                >
-                  {dayError}
-                </p>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </CardContent>
+      </Card>
 
       <div className="flex items-center justify-end">
-        <button
-          type="submit"
-          disabled={isPending}
-          className="inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-        >
+        <Button type="submit" variant="primary" isLoading={isPending}>
           {isPending ? "Saving..." : "Save Schedule"}
-        </button>
+        </Button>
       </div>
     </form>
   );
