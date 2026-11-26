@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
@@ -19,14 +20,18 @@ export default function DashboardLayout({
           </Link>
         </div>
         <div className="flex-1 p-4">
-          <DashboardNav variant="sidebar" />
+          <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />}>
+            <DashboardNav variant="sidebar" />
+          </Suspense>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 items-center justify-between border-b border-zinc-200 bg-white px-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center gap-3 md:hidden">
-            <DashboardNav variant="mobile" />
+            <Suspense fallback={<div className="h-9 w-9 rounded-lg bg-zinc-100 dark:bg-zinc-800" />}>
+              <DashboardNav variant="mobile" />
+            </Suspense>
             <Link
               href="/dashboard"
               className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"

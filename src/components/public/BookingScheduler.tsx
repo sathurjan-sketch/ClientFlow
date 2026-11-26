@@ -114,9 +114,21 @@ export function BookingScheduler({
     () => calendarDays.find((day) => day.isEnabled)?.dateStr ?? ""
   );
   const [slots, setSlots] = useState<TimeSlot[]>([]);
-  const [isLoadingSlots, setIsLoadingSlots] = useState<boolean>(false);
+  const [isLoadingSlots, setIsLoadingSlots] = useState<boolean>(() =>
+    calendarDays.some((day) => day.isEnabled)
+  );
   const [slotsError, setSlotsError] = useState<string | null>(null);
   const [selectedSlotIso, setSelectedSlotIso] = useState<string>("");
+
+  function handleSelectDate(dateStr: string) {
+    if (dateStr === selectedDate) {
+      return;
+    }
+    setSelectedDate(dateStr);
+    setSelectedSlotIso("");
+    setSlotsError(null);
+    setIsLoadingSlots(true);
+  }
 
   useEffect(() => {
     if (state.success && state.bookingId) {
@@ -126,15 +138,10 @@ export function BookingScheduler({
 
   useEffect(() => {
     if (!selectedDate) {
-      setSlots([]);
-      setIsLoadingSlots(false);
       return;
     }
 
     const controller = new AbortController();
-    setSelectedSlotIso("");
-    setSlotsError(null);
-    setIsLoadingSlots(true);
 
     const params = new URLSearchParams({
       providerId,
@@ -153,6 +160,7 @@ export function BookingScheduler({
         if (!response.ok) {
           throw new Error(data.error || "Unable to load available slots.");
         }
+        setSlotsError(null);
         setSlots(data.slots ?? []);
       })
       .catch((error: unknown) => {
@@ -218,7 +226,7 @@ export function BookingScheduler({
                 key={day.dateStr}
                 type="button"
                 disabled={!day.isEnabled}
-                onClick={() => setSelectedDate(day.dateStr)}
+                onClick={() => handleSelectDate(day.dateStr)}
                 aria-pressed={isSelected}
                 className={`flex flex-col items-center rounded-xl border px-2 py-2.5 text-center transition-colors ${
                   isSelected
