@@ -51,6 +51,38 @@ export const serviceSchema = z
       .optional()
       .nullable()
       .transform((val) => (val && val.length > 0 ? val : null)),
+    bufferBeforeMinutes: z.preprocess(
+      rejectBlankNumber,
+      z.coerce
+        .number({ error: "Buffer before must be a valid number." })
+        .int("Buffer before must be a whole number of minutes.")
+        .min(0, "Buffer before cannot be negative.")
+        .max(180, "Buffer before must be at most 180 minutes.")
+    ),
+    bufferAfterMinutes: z.preprocess(
+      rejectBlankNumber,
+      z.coerce
+        .number({ error: "Buffer after must be a valid number." })
+        .int("Buffer after must be a whole number of minutes.")
+        .min(0, "Buffer after cannot be negative.")
+        .max(180, "Buffer after must be at most 180 minutes.")
+    ),
+    minNoticeMinutes: z.preprocess(
+      rejectBlankNumber,
+      z.coerce
+        .number({ error: "Minimum notice must be a valid number." })
+        .int("Minimum notice must be a whole number of minutes.")
+        .min(0, "Minimum notice cannot be negative.")
+        .max(10_080, "Minimum notice must be at most 10,080 minutes (7 days).")
+    ),
+    maxHorizonDays: z.preprocess(
+      rejectBlankNumber,
+      z.coerce
+        .number({ error: "Booking horizon must be a valid number." })
+        .int("Booking horizon must be a whole number of days.")
+        .min(1, "Booking horizon must be at least 1 day.")
+        .max(365, "Booking horizon must be at most 365 days.")
+    ),
     isActive: z.boolean().default(true),
   })
   .transform(({ priceInDollars, ...rest }) => ({
@@ -68,6 +100,10 @@ export type ServiceField =
   | "priceInDollars"
   | "locationType"
   | "locationDetails"
+  | "bufferBeforeMinutes"
+  | "bufferAfterMinutes"
+  | "minNoticeMinutes"
+  | "maxHorizonDays"
   | "isActive";
 
 export type ServiceActionState = {

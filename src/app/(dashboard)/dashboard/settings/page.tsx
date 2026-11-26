@@ -20,6 +20,7 @@ async function SettingsContent() {
       initialSlug={user.slug}
       initialTimezone={user.timezone}
       initialCurrency={user.currency}
+      initialCancellationNoticeHours={user.cancellationNoticeHours}
       initialPhone={user.phone}
       initialBio={user.bio}
       initialBusinessAddress={user.businessAddress}

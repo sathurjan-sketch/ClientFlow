@@ -38,6 +38,7 @@ async function ServiceBookingContent({
       currency: true,
       locationType: true,
       locationDetails: true,
+      maxHorizonDays: true,
       user: {
         select: {
           id: true,
@@ -57,8 +58,8 @@ async function ServiceBookingContent({
   }
 
   const providerName = service.user.name || service.user.slug;
-  const enabledDaysOfWeek = service.user.availabilities.map(
-    (item) => item.dayOfWeek
+  const enabledDaysOfWeek = Array.from(
+    new Set(service.user.availabilities.map((item) => item.dayOfWeek))
   );
 
   return (
@@ -122,6 +123,7 @@ async function ServiceBookingContent({
           durationInMinutes: service.durationInMinutes,
           price: service.price,
           currency: service.currency,
+          maxHorizonDays: service.maxHorizonDays,
         }}
         enabledDaysOfWeek={enabledDaysOfWeek}
       />

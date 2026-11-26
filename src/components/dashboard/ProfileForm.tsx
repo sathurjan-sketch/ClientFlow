@@ -28,6 +28,7 @@ type ProfileFormProps = {
   initialSlug: string | null;
   initialTimezone: string;
   initialCurrency: string;
+  initialCancellationNoticeHours: number;
   initialPhone: string | null;
   initialBio: string | null;
   initialBusinessAddress: string | null;
@@ -79,6 +80,7 @@ export function ProfileForm({
   initialSlug,
   initialTimezone,
   initialCurrency,
+  initialCancellationNoticeHours,
   initialPhone,
   initialBio,
   initialBusinessAddress,
@@ -277,30 +279,45 @@ export function ProfileForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Regional Preferences</CardTitle>
+          <CardTitle>Regional Preferences &amp; Policy</CardTitle>
           <CardDescription>
-            Choose your default currency and timezone for new services and
-            appointment scheduling.
+            Choose your default currency, timezone, and guest self-service
+            cancellation notice period.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Select
-            id="currency"
-            name="currency"
-            label="Default Currency"
-            value={selectedCurrency}
-            onChange={(e) => setSelectedCurrency(e.target.value)}
-            hint="Existing services keep their saved currency until edited."
-            error={state.fieldErrors?.currency}
-          >
-            {SUPPORTED_CURRENCIES.map((code) => (
-              <option key={code} value={code}>
-                {code === "LKR"
-                  ? "LKR — Sri Lankan Rupee (Rs.)"
-                  : "USD — US Dollar ($)"}
-              </option>
-            ))}
-          </Select>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select
+              id="currency"
+              name="currency"
+              label="Default Currency"
+              value={selectedCurrency}
+              onChange={(e) => setSelectedCurrency(e.target.value)}
+              hint="Existing services keep their saved currency."
+              error={state.fieldErrors?.currency}
+            >
+              {SUPPORTED_CURRENCIES.map((code) => (
+                <option key={code} value={code}>
+                  {code === "LKR"
+                    ? "LKR — Sri Lankan Rupee (Rs.)"
+                    : "USD — US Dollar ($)"}
+                </option>
+              ))}
+            </Select>
+
+            <Input
+              id="cancellationNoticeHours"
+              name="cancellationNoticeHours"
+              type="number"
+              label="Cancellation Notice (hours)"
+              min={0}
+              max={168}
+              step={1}
+              defaultValue={String(initialCancellationNoticeHours)}
+              hint="Minimum notice for guest self-reschedule/cancel."
+              error={state.fieldErrors?.cancellationNoticeHours}
+            />
+          </div>
 
           <Input
             type="search"

@@ -29,6 +29,10 @@ async function EditServiceContent({
       currency: true,
       locationType: true,
       locationDetails: true,
+      bufferBeforeMinutes: true,
+      bufferAfterMinutes: true,
+      minNoticeMinutes: true,
+      maxHorizonDays: true,
       isActive: true,
     },
   });
@@ -75,7 +79,7 @@ export default function EditServicePage({
           Edit Service
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Update service details, pricing, location, or booking status.
+          Update service details, pricing, location, and scheduling rules.
         </p>
       </div>
 

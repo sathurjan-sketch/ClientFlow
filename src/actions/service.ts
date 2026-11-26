@@ -19,6 +19,10 @@ const SERVICE_FIELDS = new Set<ServiceField>([
   "priceInDollars",
   "locationType",
   "locationDetails",
+  "bufferBeforeMinutes",
+  "bufferAfterMinutes",
+  "minNoticeMinutes",
+  "maxHorizonDays",
   "isActive",
 ]);
 
@@ -72,6 +76,10 @@ function parseServiceFormData(
     priceInDollars: getStringField(formData, "priceInDollars"),
     locationType: rawLocationType || "IN_PERSON",
     locationDetails: getStringField(formData, "locationDetails"),
+    bufferBeforeMinutes: getStringField(formData, "bufferBeforeMinutes") || "0",
+    bufferAfterMinutes: getStringField(formData, "bufferAfterMinutes") || "0",
+    minNoticeMinutes: getStringField(formData, "minNoticeMinutes") || "60",
+    maxHorizonDays: getStringField(formData, "maxHorizonDays") || "60",
     isActive: getOptionalBooleanField(formData, "isActive"),
   });
 
@@ -128,6 +136,10 @@ export async function createServiceAction(
     priceInCents,
     locationType,
     locationDetails,
+    bufferBeforeMinutes,
+    bufferAfterMinutes,
+    minNoticeMinutes,
+    maxHorizonDays,
     isActive,
   } = result.data;
 
@@ -141,6 +153,10 @@ export async function createServiceAction(
       price: priceInCents,
       locationType,
       locationDetails,
+      bufferBeforeMinutes,
+      bufferAfterMinutes,
+      minNoticeMinutes,
+      maxHorizonDays,
       isActive,
     },
   });
@@ -185,6 +201,10 @@ export async function updateServiceAction(
     priceInCents,
     locationType,
     locationDetails,
+    bufferBeforeMinutes,
+    bufferAfterMinutes,
+    minNoticeMinutes,
+    maxHorizonDays,
     isActive,
   } = result.data;
 
@@ -198,6 +218,10 @@ export async function updateServiceAction(
       price: priceInCents,
       locationType,
       locationDetails,
+      bufferBeforeMinutes,
+      bufferAfterMinutes,
+      minNoticeMinutes,
+      maxHorizonDays,
       isActive,
     },
   });

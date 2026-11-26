@@ -8,6 +8,7 @@ export async function GET(request: Request) {
     const providerId = searchParams.get("providerId")?.trim() ?? "";
     const serviceId = searchParams.get("serviceId")?.trim() ?? "";
     const date = searchParams.get("date")?.trim() ?? "";
+    const manageToken = searchParams.get("manageToken")?.trim() || undefined;
 
     if (!providerId || !serviceId || !parseDateString(date)) {
       return NextResponse.json(
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
       providerId,
       serviceId,
       dateStr: date,
+      manageToken,
     });
 
     if (!result) {

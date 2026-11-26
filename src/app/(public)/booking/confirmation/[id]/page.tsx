@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
+  CalendarCog,
   CheckCircle2,
   Clock,
   MapPin,
@@ -28,7 +29,9 @@ import {
 const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   CONFIRMED: "success",
   PENDING: "warning",
+  COMPLETED: "teal",
   CANCELLED: "danger",
+  NO_SHOW: "default",
 };
 
 async function ConfirmationContent({
@@ -42,6 +45,7 @@ async function ConfirmationContent({
     where: { id },
     select: {
       id: true,
+      manageToken: true,
       clientName: true,
       clientPhone: true,
       clientEmail: true,
@@ -91,16 +95,15 @@ async function ConfirmationContent({
   const statusVariant = STATUS_BADGE_VARIANT[booking.status] ?? "success";
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
-  const confirmationUrl = appUrl
-    ? `${appUrl}/booking/confirmation/${booking.id}`
-    : `/booking/confirmation/${booking.id}`;
+  const managePath = `/booking/manage/${booking.manageToken}`;
+  const manageFullUrl = appUrl ? `${appUrl}${managePath}` : managePath;
 
   const whatsAppMessage = buildBookingWhatsAppConfirmation({
     serviceTitle: booking.service.title,
     dateLabel: formattedDate,
     timeLabel: `${startLabel} - ${endLabel}`,
     formattedPrice,
-    confirmationUrl,
+    confirmationUrl: manageFullUrl,
   });
 
   const StatusIcon =
@@ -134,7 +137,9 @@ async function ConfirmationContent({
               <h1 className="mt-1 text-2xl font-semibold tracking-tight text-heading">
                 {booking.status === "CANCELLED"
                   ? "Booking Cancelled"
-                  : "Your Appointment is Confirmed"}
+                  : booking.status === "COMPLETED"
+                    ? "Appointment Completed"
+                    : "Your Appointment is Confirmed"}
               </h1>
               <p className="mt-1 font-mono text-xs text-muted">
                 Ref: {booking.id}
@@ -143,7 +148,7 @@ async function ConfirmationContent({
           </div>
 
           <Badge variant={statusVariant} className="w-fit shrink-0 px-3 py-1">
-            {booking.status}
+            {booking.status.replace("_", "-")}
           </Badge>
         </div>
 
@@ -270,6 +275,14 @@ async function ConfirmationContent({
                 <span>Back to {providerName}&apos;s Page</span>
               </Link>
             ) : null}
+
+            <Link
+              href={managePath}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              <CalendarCog className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>Reschedule or Cancel</span>
+            </Link>
 
             {booking.user.phone ? (
               <a

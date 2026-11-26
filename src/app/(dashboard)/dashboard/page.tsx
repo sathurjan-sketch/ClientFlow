@@ -9,8 +9,8 @@ import {
   Clock,
   ExternalLink,
   Layers,
-  Plus,
 } from "lucide-react";
+import { NewBookingModal } from "@/components/dashboard/NewBookingModal";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -21,28 +21,11 @@ import { requireCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   formatDateWithDayDDMMYYYY,
+  formatDateYYYYMMDDInZone,
   formatUtcTimeInZone,
   zonedWallTimeToUtc,
 } from "@/lib/slots";
 import { formatSriLankanPhone } from "@/lib/sri-lanka";
-
-function getTodayDateStringInZone(timeZone: string, now: Date): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(now);
-  } catch {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: "UTC",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(now);
-  }
-}
 
 function getTimeGreeting(timeZone: string, now: Date): string {
   try {
@@ -63,7 +46,7 @@ function getTimeGreeting(timeZone: string, now: Date): string {
 async function DashboardOverviewContent() {
   const user = await requireCurrentUser();
   const now = new Date();
-  const todayStr = getTodayDateStringInZone(user.timezone, now);
+  const todayStr = formatDateYYYYMMDDInZone(now, user.timezone);
   const todayStartUtc = zonedWallTimeToUtc(todayStr, "00:00", user.timezone);
   const todayEndUtc = new Date(
     zonedWallTimeToUtc(todayStr, "23:59", user.timezone).getTime() + 60_000
@@ -72,9 +55,9 @@ async function DashboardOverviewContent() {
   const [
     todayBookingsCount,
     upcomingBookingsCount,
-    activeServicesCount,
+    activeServices,
     totalBookingsCount,
-    availabilityCount,
+    availabilities,
     upcomingBookings,
   ] = await Promise.all([
     prisma.booking.count({
@@ -91,14 +74,24 @@ async function DashboardOverviewContent() {
         startTime: { gte: now },
       },
     }),
-    prisma.service.count({
+    prisma.service.findMany({
       where: { userId: user.id, isActive: true },
+      select: {
+        id: true,
+        title: true,
+        durationInMinutes: true,
+        price: true,
+        currency: true,
+        maxHorizonDays: true,
+      },
+      orderBy: { createdAt: "asc" },
     }),
     prisma.booking.count({
       where: { userId: user.id },
     }),
-    prisma.availability.count({
+    prisma.availability.findMany({
       where: { userId: user.id },
+      select: { dayOfWeek: true },
     }),
     prisma.booking.findMany({
       where: {
@@ -118,6 +111,12 @@ async function DashboardOverviewContent() {
       take: 6,
     }),
   ]);
+
+  const activeServicesCount = activeServices.length;
+  const enabledDays = Array.from(
+    new Set(availabilities.map((item) => item.dayOfWeek))
+  );
+  const availabilityCount = enabledDays.length;
 
   const greeting = getTimeGreeting(user.timezone, now);
   const displayName = user.name?.trim() || "Provider";
@@ -231,13 +230,13 @@ async function DashboardOverviewContent() {
               </Link>
             ) : null}
 
-            <Link
-              href={user.slug ? `/${user.slug}` : "/dashboard/settings"}
-              className={buttonVariants({ variant: "primary", size: "sm" })}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{user.slug ? "New Booking" : "Set Booking Link"}</span>
-            </Link>
+            <NewBookingModal
+              providerId={user.id}
+              providerTimezone={user.timezone}
+              services={activeServices}
+              enabledDaysOfWeek={enabledDays}
+              buttonLabel="New Booking"
+            />
           </div>
         </CardContent>
       </Card>

@@ -31,6 +31,7 @@ function getEmailClient(): { resend: Resend; from: string } | null {
 
 export async function sendBookingConfirmationEmails(params: {
   bookingId: string;
+  manageToken: string;
   clientName: string;
   clientPhone: string | null;
   clientEmail: string | null;
@@ -44,6 +45,7 @@ export async function sendBookingConfirmationEmails(params: {
   providerName: string;
   providerEmail: string;
   providerTimezone: string;
+  eventType?: "BOOKED" | "RESCHEDULED";
 }): Promise<void> {
   const client = getEmailClient();
   if (!client) {
@@ -52,6 +54,7 @@ export async function sendBookingConfirmationEmails(params: {
 
   const {
     bookingId,
+    manageToken,
     clientName,
     clientPhone,
     clientEmail,
@@ -65,8 +68,10 @@ export async function sendBookingConfirmationEmails(params: {
     providerName,
     providerEmail,
     providerTimezone,
+    eventType = "BOOKED",
   } = params;
 
+  const isRescheduled = eventType === "RESCHEDULED";
   const dateLabel = formatDateWithDayDDMMYYYY(startTime, providerTimezone);
   const startLabel = formatUtcTimeInZone(startTime, providerTimezone);
   const endLabel = formatUtcTimeInZone(endTime, providerTimezone);
@@ -96,12 +101,22 @@ export async function sendBookingConfirmationEmails(params: {
   const confirmationUrl = appUrl
     ? `${appUrl}/booking/confirmation/${encodeURIComponent(bookingId)}`
     : null;
+  const manageUrl = appUrl
+    ? `${appUrl}/booking/manage/${encodeURIComponent(manageToken)}`
+    : null;
+
+  const clientHeading = isRescheduled
+    ? "Appointment Rescheduled"
+    : "Booking Confirmed";
+  const clientLead = isRescheduled
+    ? `Your appointment with <strong>${safeProviderName}</strong> has been updated to a new date and time.`
+    : `Your appointment with <strong>${safeProviderName}</strong> is confirmed.`;
 
   const clientHtml = `
     <div style="font-family: Arial, sans-serif; color: #101828; line-height: 1.5; max-width: 560px; margin: 0 auto;">
-      <h2 style="margin-bottom: 8px; color: #0F766E;">Booking Confirmed</h2>
+      <h2 style="margin-bottom: 8px; color: #0F766E;">${clientHeading}</h2>
       <p>Hi ${safeClientName},</p>
-      <p>Your appointment with <strong>${safeProviderName}</strong> is confirmed.</p>
+      <p>${clientLead}</p>
       <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px; margin: 16px 0; background: #F6F8FA;">
         <p style="margin: 4px 0;"><strong>Service:</strong> ${safeServiceTitle} (${safeDuration} &middot; ${safePrice})</p>
         <p style="margin: 4px 0;"><strong>Date:</strong> ${safeDateLabel}</p>
@@ -110,18 +125,25 @@ export async function sendBookingConfirmationEmails(params: {
         ${safeNotes ? `<p style="margin: 8px 0 0;"><strong>Notes:</strong> ${safeNotes}</p>` : ""}
       </div>
       ${
-        confirmationUrl
-          ? `<p><a href="${escapeHtml(confirmationUrl)}" style="color: #0F766E; font-weight: 600;">View Booking Receipt</a></p>`
+        confirmationUrl || manageUrl
+          ? `<p style="margin-top: 12px;">
+              ${confirmationUrl ? `<a href="${escapeHtml(confirmationUrl)}" style="color: #0F766E; font-weight: 600; margin-right: 16px;">View Receipt</a>` : ""}
+              ${manageUrl ? `<a href="${escapeHtml(manageUrl)}" style="color: #0F766E; font-weight: 600;">Reschedule or Cancel</a>` : ""}
+            </p>`
           : ""
       }
     </div>
   `;
 
+  const providerHeading = isRescheduled
+    ? "Booking Rescheduled"
+    : "New Booking Received";
+
   const providerHtml = `
     <div style="font-family: Arial, sans-serif; color: #101828; line-height: 1.5; max-width: 560px; margin: 0 auto;">
-      <h2 style="margin-bottom: 8px; color: #0F766E;">New Booking Received</h2>
+      <h2 style="margin-bottom: 8px; color: #0F766E;">${providerHeading}</h2>
       <p>Hi ${safeProviderName},</p>
-      <p><strong>${safeClientName}</strong> (${safeContactSummary}) booked <strong>${safeServiceTitle}</strong>.</p>
+      <p><strong>${safeClientName}</strong> (${safeContactSummary}) ${isRescheduled ? "rescheduled" : "booked"} <strong>${safeServiceTitle}</strong>.</p>
       <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px; margin: 16px 0; background: #F6F8FA;">
         <p style="margin: 4px 0;"><strong>Date:</strong> ${safeDateLabel}</p>
         <p style="margin: 4px 0;"><strong>Time:</strong> ${safeTimeRange} (${safeTimezone})</p>
@@ -137,7 +159,9 @@ export async function sendBookingConfirmationEmails(params: {
       client.resend.emails.send({
         from: client.from,
         to: providerEmail,
-        subject: `New Booking: ${serviceTitle} with ${clientName}`,
+        subject: isRescheduled
+          ? `Booking Rescheduled: ${serviceTitle} with ${clientName}`
+          : `New Booking: ${serviceTitle} with ${clientName}`,
         html: providerHtml,
       }),
     ];
@@ -147,7 +171,9 @@ export async function sendBookingConfirmationEmails(params: {
         client.resend.emails.send({
           from: client.from,
           to: clientEmail,
-          subject: `Booking Confirmed: ${serviceTitle} with ${providerName}`,
+          subject: isRescheduled
+            ? `Appointment Rescheduled: ${serviceTitle} with ${providerName}`
+            : `Booking Confirmed: ${serviceTitle} with ${providerName}`,
           html: clientHtml,
         })
       );

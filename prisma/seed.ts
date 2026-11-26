@@ -68,26 +68,18 @@ async function main() {
     });
   }
 
-  for (const dayOfWeek of [1, 2, 3, 4, 5]) {
-    await prisma.availability.upsert({
-      where: {
-        userId_dayOfWeek: {
-          userId: provider.id,
-          dayOfWeek,
-        },
-      },
-      update: {
-        startTime: "09:00",
-        endTime: "17:00",
-      },
-      create: {
-        userId: provider.id,
-        dayOfWeek,
-        startTime: "09:00",
-        endTime: "17:00",
-      },
-    });
-  }
+  await prisma.availability.deleteMany({
+    where: { userId: provider.id },
+  });
+
+  await prisma.availability.createMany({
+    data: [1, 2, 3, 4, 5].map((dayOfWeek) => ({
+      userId: provider.id,
+      dayOfWeek,
+      startTime: "09:00",
+      endTime: "17:00",
+    })),
+  });
 
   console.log(`Seeded provider ${provider.slug} (${provider.id}) with 2 services and Mon-Fri availability.`);
 }

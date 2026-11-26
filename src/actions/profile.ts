@@ -15,6 +15,7 @@ const PROFILE_FIELDS = new Set<ProfileField>([
   "slug",
   "timezone",
   "currency",
+  "cancellationNoticeHours",
   "phone",
   "bio",
   "businessAddress",
@@ -37,6 +38,9 @@ export async function updateProfileAction(
     slug: getStringField(formData, "slug"),
     timezone: getStringField(formData, "timezone"),
     currency: getStringField(formData, "currency") || user.currency || "LKR",
+    cancellationNoticeHours:
+      getStringField(formData, "cancellationNoticeHours") ||
+      String(user.cancellationNoticeHours),
     phone: getStringField(formData, "phone"),
     bio: getStringField(formData, "bio"),
     businessAddress: getStringField(formData, "businessAddress"),
@@ -68,6 +72,7 @@ export async function updateProfileAction(
     slug,
     timezone,
     currency,
+    cancellationNoticeHours,
     phone,
     bio,
     businessAddress,
@@ -99,6 +104,7 @@ export async function updateProfileAction(
         slug,
         timezone,
         currency,
+        cancellationNoticeHours,
         phone,
         bio,
         businessAddress,

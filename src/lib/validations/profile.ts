@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { normalizeSriLankanPhone, SUPPORTED_CURRENCIES } from "@/lib/sri-lanka";
 
+function rejectBlankNumber(value: unknown): unknown {
+  if (typeof value === "string" && value.trim() === "") {
+    return NaN;
+  }
+  return value;
+}
+
 export const RESERVED_SLUGS = [
   "dashboard",
   "sign-in",
@@ -58,6 +65,14 @@ export const profileSchema = z.object({
   currency: z.enum(SUPPORTED_CURRENCIES, {
     error: "Please select a supported currency (LKR or USD).",
   }),
+  cancellationNoticeHours: z.preprocess(
+    rejectBlankNumber,
+    z.coerce
+      .number({ error: "Cancellation notice hours must be a valid number." })
+      .int("Cancellation notice must be a whole number of hours.")
+      .min(0, "Cancellation notice cannot be negative.")
+      .max(168, "Cancellation notice must be at most 168 hours (7 days).")
+  ),
   phone: z
     .string()
     .trim()
@@ -129,6 +144,7 @@ export type ProfileField =
   | "slug"
   | "timezone"
   | "currency"
+  | "cancellationNoticeHours"
   | "phone"
   | "bio"
   | "businessAddress"
