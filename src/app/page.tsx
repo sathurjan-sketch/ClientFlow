@@ -51,20 +51,20 @@ export default function HomePage() {
             ClientFlow
           </Link>
           <nav aria-label="Primary" className="flex items-center gap-3">
-            <Link
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a
               href="/sign-in"
-              prefetch={false}
               className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
             >
               Sign In
-            </Link>
-            <Link
+            </a>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a
               href="/sign-up"
-              prefetch={false}
               className="inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
             >
               Get Started
-            </Link>
+            </a>
           </nav>
         </div>
       </header>
@@ -84,13 +84,13 @@ export default function HomePage() {
               dashboard.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a
                 href="/sign-up"
-                prefetch={false}
                 className="inline-flex w-full items-center justify-center rounded-lg bg-zinc-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800 sm:w-auto dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
               >
                 Start Free
-              </Link>
+              </a>
               <Link
                 href="/sarah-jenkins"
                 className="inline-flex w-full items-center justify-center rounded-lg border border-zinc-300 bg-white px-6 py-3 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-50 sm:w-auto dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
@@ -169,20 +169,20 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-zinc-500 sm:flex-row sm:px-6 dark:text-zinc-400">
           <p>ClientFlow &mdash; Service Booking &amp; Client Management</p>
           <div className="flex items-center gap-4">
-            <Link
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a
               href="/sign-in"
-              prefetch={false}
               className="hover:text-zinc-900 dark:hover:text-zinc-100"
             >
               Sign In
-            </Link>
-            <Link
+            </a>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a
               href="/sign-up"
-              prefetch={false}
               className="hover:text-zinc-900 dark:hover:text-zinc-100"
             >
               Get Started
-            </Link>
+            </a>
             <Link
               href="/sarah-jenkins"
               className="hover:text-zinc-900 dark:hover:text-zinc-100"
