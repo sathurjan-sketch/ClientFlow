@@ -1,31 +1,48 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  ArrowLeft,
+  CalendarCog,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  XCircle,
+} from "lucide-react";
+import { PrintReceiptButton } from "@/components/public/PrintReceiptButton";
+import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
+import { Badge, type BadgeVariant } from "@/components/ui/Badge";
+import { buttonVariants } from "@/components/ui/Button";
+import { Card, CardContent } from "@/components/ui/Card";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { formatUtcTimeInZone } from "@/lib/slots";
+import { formatDateWithDayDDMMYYYY, formatUtcTimeInZone } from "@/lib/slots";
+import {
+  buildBookingWhatsAppConfirmation,
+  buildWhatsAppUrl,
+  formatSriLankanPhone,
+  getPaymentStatusLabel,
+  getServiceLocationLabel,
+  getServicePaymentPolicyShortLabel,
+} from "@/lib/sri-lanka";
 
-function formatDateInZone(date: Date, timeZone: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "full",
-      timeZone,
-    }).format(date);
-  } catch {
-    return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "full",
-      timeZone: "UTC",
-    }).format(date);
-  }
-}
+const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
+  CONFIRMED: "success",
+  PENDING: "warning",
+  COMPLETED: "teal",
+  CANCELLED: "danger",
+  NO_SHOW: "default",
+};
 
-const STATUS_BADGE_CLASSES: Record<string, string> = {
-  CONFIRMED:
-    "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-500/30",
-  PENDING:
-    "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-500/30",
-  CANCELLED:
-    "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-950/50 dark:text-red-300 dark:ring-red-500/30",
+const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
+  PAID: "success",
+  DEPOSIT_PAID: "teal",
+  UNPAID: "warning",
+  REFUND_PENDING: "danger",
+  REFUNDED: "default",
 };
 
 async function ConfirmationContent({
@@ -39,17 +56,25 @@ async function ConfirmationContent({
     where: { id },
     select: {
       id: true,
+      manageToken: true,
       clientName: true,
+      clientPhone: true,
       clientEmail: true,
       clientNotes: true,
+      currency: true,
+      priceSnapshot: true,
       startTime: true,
       endTime: true,
       status: true,
+      paymentStatus: true,
       service: {
         select: {
           title: true,
           durationInMinutes: true,
-          price: true,
+          locationType: true,
+          locationDetails: true,
+          paymentPolicy: true,
+          depositAmount: true,
         },
       },
       user: {
@@ -57,6 +82,9 @@ async function ConfirmationContent({
           name: true,
           slug: true,
           timezone: true,
+          phone: true,
+          businessAddress: true,
+          mapUrl: true,
         },
       },
     },
@@ -68,133 +96,263 @@ async function ConfirmationContent({
 
   const providerName = booking.user.name || booking.user.slug || "Provider";
   const providerTimezone = booking.user.timezone;
-  const formattedDate = formatDateInZone(booking.startTime, providerTimezone);
+  const formattedDate = formatDateWithDayDDMMYYYY(
+    booking.startTime,
+    providerTimezone
+  );
   const startLabel = formatUtcTimeInZone(booking.startTime, providerTimezone);
   const endLabel = formatUtcTimeInZone(booking.endTime, providerTimezone);
-  const statusClasses =
-    STATUS_BADGE_CLASSES[booking.status] ?? STATUS_BADGE_CLASSES.CONFIRMED;
+  const formattedPrice = formatPriceFromCents(
+    booking.priceSnapshot,
+    booking.currency
+  );
+  const statusVariant = STATUS_BADGE_VARIANT[booking.status] ?? "success";
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  const managePath = `/booking/manage/${booking.manageToken}`;
+  const manageFullUrl = appUrl ? `${appUrl}${managePath}` : managePath;
+
+  const whatsAppMessage = buildBookingWhatsAppConfirmation({
+    serviceTitle: booking.service.title,
+    dateLabel: formattedDate,
+    timeLabel: `${startLabel} - ${endLabel}`,
+    formattedPrice,
+    confirmationUrl: manageFullUrl,
+  });
+
+  const StatusIcon =
+    booking.status === "CANCELLED"
+      ? XCircle
+      : booking.status === "PENDING"
+        ? Clock
+        : CheckCircle2;
 
   return (
-    <article className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-8 dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="flex flex-col gap-3 border-b border-zinc-200 pb-6 sm:flex-row sm:items-start sm:justify-between dark:border-zinc-800">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Booking Receipt
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-            {booking.status === "CANCELLED"
-              ? "Booking Cancelled"
-              : "Your Appointment is Confirmed"}
-          </h1>
-          <p className="mt-1 text-xs font-mono text-zinc-500 dark:text-zinc-400">
-            Ref: {booking.id}
-          </p>
-        </div>
-
-        <span
-          className={`inline-flex w-fit shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${statusClasses}`}
-        >
-          {booking.status}
-        </span>
-      </div>
-
-      <dl className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            Provider
-          </dt>
-          <dd className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            {providerName}
-          </dd>
-        </div>
-
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            Service
-          </dt>
-          <dd className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            {booking.service.title} (
-            {formatDuration(booking.service.durationInMinutes)} &middot;{" "}
-            {formatPriceFromCents(booking.service.price)})
-          </dd>
-        </div>
-
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            Date
-          </dt>
-          <dd className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            {formattedDate}
-          </dd>
-        </div>
-
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            Time
-          </dt>
-          <dd className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            {startLabel} &ndash; {endLabel}{" "}
-            <span className="font-normal text-zinc-500 dark:text-zinc-400">
-              ({providerTimezone})
+    <Card className="overflow-hidden print:border-zinc-300 print:shadow-none">
+      <div className="h-1.5 w-full bg-primary print:hidden" />
+      <CardContent className="p-6 sm:p-8">
+        <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-3.5">
+            <span
+              className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                booking.status === "CANCELLED"
+                  ? "bg-danger-soft text-danger"
+                  : booking.status === "PENDING"
+                    ? "bg-warning-soft text-warning"
+                    : "bg-success-soft text-success"
+              }`}
+            >
+              <StatusIcon className="h-5 w-5" aria-hidden="true" />
             </span>
-          </dd>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                Booking Receipt
+              </p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-heading">
+                {booking.status === "CANCELLED"
+                  ? "Booking Cancelled"
+                  : booking.status === "COMPLETED"
+                    ? "Appointment Completed"
+                    : "Your Appointment is Confirmed"}
+              </h1>
+              <p className="mt-1 font-mono text-xs text-muted">
+                Ref: {booking.id}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={statusVariant} className="w-fit shrink-0 px-3 py-1">
+              {booking.status.replace("_", "-")}
+            </Badge>
+            <Badge
+              variant={
+                PAYMENT_STATUS_BADGE_VARIANT[booking.paymentStatus] ?? "outline"
+              }
+              className="w-fit shrink-0 px-3 py-1"
+            >
+              {getPaymentStatusLabel(booking.paymentStatus)}
+            </Badge>
+          </div>
         </div>
 
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            Client Name
-          </dt>
-          <dd className="mt-1 text-sm text-zinc-900 dark:text-zinc-100">
-            {booking.clientName}
-          </dd>
-        </div>
-
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            Client Email
-          </dt>
-          <dd className="mt-1 text-sm text-zinc-900 dark:text-zinc-100">
-            {booking.clientEmail}
-          </dd>
-        </div>
-
-        {booking.clientNotes ? (
-          <div className="sm:col-span-2">
-            <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-              Notes
+        <dl className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Provider
             </dt>
-            <dd className="mt-1 whitespace-pre-wrap rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300">
-              {booking.clientNotes}
+            <dd className="mt-1 text-sm font-medium text-heading">
+              {providerName}
             </dd>
           </div>
-        ) : null}
-      </dl>
 
-      {booking.user.slug ? (
-        <div className="mt-8 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-          <Link
-            href={`/${booking.user.slug}`}
-            className="inline-flex items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-          >
-            &larr; Back to {providerName}&apos;s Booking Page
-          </Link>
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Service
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-heading">
+              {booking.service.title} (
+              {formatDuration(booking.service.durationInMinutes)} &middot;{" "}
+              {formattedPrice})
+            </dd>
+            <dd className="mt-0.5 text-xs text-muted">
+              {booking.service.paymentPolicy === "DEPOSIT_REQUIRED" &&
+              booking.service.depositAmount > 0
+                ? `Deposit required: ${formatPriceFromCents(
+                    booking.service.depositAmount,
+                    booking.currency
+                  )}`
+                : getServicePaymentPolicyShortLabel(
+                    booking.service.paymentPolicy
+                  )}{" "}
+              &middot; Payment: {getPaymentStatusLabel(booking.paymentStatus)}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Date
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-heading">
+              {formattedDate}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Time
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-heading">
+              {startLabel} &ndash; {endLabel}{" "}
+              <span className="font-normal text-muted">
+                ({providerTimezone})
+              </span>
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Client Name
+            </dt>
+            <dd className="mt-1 text-sm text-heading">{booking.clientName}</dd>
+          </div>
+
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Client Contact
+            </dt>
+            <dd className="mt-1 space-y-0.5 text-sm text-heading">
+              {booking.clientPhone ? (
+                <p>{formatSriLankanPhone(booking.clientPhone)}</p>
+              ) : null}
+              {booking.clientEmail ? <p>{booking.clientEmail}</p> : null}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Location Type
+            </dt>
+            <dd className="mt-1 flex items-center gap-1.5 text-sm text-heading">
+              <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>{getServiceLocationLabel(booking.service.locationType)}</span>
+            </dd>
+            {booking.service.locationDetails ? (
+              <p className="mt-1 text-xs text-muted">
+                {booking.service.locationDetails}
+              </p>
+            ) : null}
+          </div>
+
+          {booking.user.businessAddress || booking.user.mapUrl ? (
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Address &amp; Directions
+              </dt>
+              <dd className="mt-1 space-y-1.5 text-sm text-heading">
+                {booking.user.businessAddress ? (
+                  <p>{booking.user.businessAddress}</p>
+                ) : null}
+                {booking.user.mapUrl ? (
+                  <a
+                    href={booking.user.mapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline print:hidden"
+                  >
+                    <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Open in Google Maps</span>
+                  </a>
+                ) : null}
+              </dd>
+            </div>
+          ) : null}
+
+          {booking.clientNotes ? (
+            <div className="sm:col-span-2">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Notes
+              </dt>
+              <dd className="mt-1.5 whitespace-pre-wrap rounded-[10px] border border-border bg-surface-elevated/60 p-3.5 text-sm text-heading">
+                {booking.clientNotes}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 print:hidden">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {booking.user.slug ? (
+              <Link
+                href={`/${booking.user.slug}`}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Back to {providerName}&apos;s Page</span>
+              </Link>
+            ) : null}
+
+            <Link
+              href={managePath}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              <CalendarCog className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>Reschedule or Cancel</span>
+            </Link>
+
+            {booking.user.phone ? (
+              <a
+                href={buildWhatsAppUrl(booking.user.phone, whatsAppMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ variant: "primary" })}
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <span>Message Provider on WhatsApp</span>
+              </a>
+            ) : null}
+          </div>
+
+          <PrintReceiptButton />
         </div>
-      ) : null}
-    </article>
+      </CardContent>
+    </Card>
   );
 }
 
 function ConfirmationSkeleton() {
   return (
-    <div className="animate-pulse rounded-2xl border border-zinc-200 bg-white p-8 dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="h-7 w-64 rounded bg-zinc-200 dark:bg-zinc-800" />
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="h-12 rounded bg-zinc-100 dark:bg-zinc-800" />
-        <div className="h-12 rounded bg-zinc-100 dark:bg-zinc-800" />
-        <div className="h-12 rounded bg-zinc-100 dark:bg-zinc-800" />
-        <div className="h-12 rounded bg-zinc-100 dark:bg-zinc-800" />
-      </div>
-    </div>
+    <Card>
+      <CardContent className="space-y-6 p-8">
+        <Skeleton className="h-8 w-64" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -204,11 +362,12 @@ export default function BookingConfirmationPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <main className="min-h-screen bg-zinc-50 px-4 py-10 sm:px-6 lg:py-14 dark:bg-zinc-950">
+    <main className="min-h-screen bg-background px-4 py-10 sm:px-6 lg:py-14 print:bg-white print:py-4">
       <div className="mx-auto max-w-2xl">
         <Suspense fallback={<ConfirmationSkeleton />}>
           <ConfirmationContent params={params} />
         </Suspense>
+        <PublicLegalFooter />
       </div>
     </main>
   );

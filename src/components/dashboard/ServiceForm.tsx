@@ -3,7 +3,27 @@
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { createServiceAction, updateServiceAction } from "@/actions/service";
+import { Button, buttonVariants } from "@/components/ui/Button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { Textarea } from "@/components/ui/Textarea";
+import {
+  getServiceLocationLabel,
+  getServicePaymentPolicyShortLabel,
+  normalizeCurrency,
+  SERVICE_LOCATION_TYPES,
+  SERVICE_PAYMENT_POLICIES,
+  SUPPORTED_CURRENCIES,
+} from "@/lib/sri-lanka";
 import type { ServiceActionState } from "@/lib/validations/service";
 
 export type ServiceInitialData = {
@@ -12,11 +32,21 @@ export type ServiceInitialData = {
   description: string | null;
   durationInMinutes: number;
   price: number;
+  currency: string;
+  locationType: string;
+  locationDetails: string | null;
+  paymentPolicy: string;
+  depositAmount: number;
+  bufferBeforeMinutes: number;
+  bufferAfterMinutes: number;
+  minNoticeMinutes: number;
+  maxHorizonDays: number;
   isActive: boolean;
 };
 
 type ServiceFormProps = {
   mode: "create" | "edit";
+  defaultCurrency?: string;
   initialData?: ServiceInitialData;
 };
 
@@ -26,7 +56,24 @@ const INITIAL_STATE: ServiceActionState = {
   success: false,
 };
 
-export function ServiceForm({ mode, initialData }: ServiceFormProps) {
+function formatInitialPriceInput(
+  price: number | undefined,
+  currency: string
+): string {
+  if (price === undefined) {
+    return "0";
+  }
+  if (currency === "LKR" && price % 100 === 0) {
+    return String(price / 100);
+  }
+  return (price / 100).toFixed(2);
+}
+
+export function ServiceForm({
+  mode,
+  defaultCurrency = "LKR",
+  initialData,
+}: ServiceFormProps) {
   const router = useRouter();
 
   const action =
@@ -38,6 +85,24 @@ export function ServiceForm({ mode, initialData }: ServiceFormProps) {
   const [duration, setDuration] = useState<string>(
     String(initialData?.durationInMinutes ?? 30)
   );
+  const [currency, setCurrency] = useState<string>(
+    normalizeCurrency(initialData?.currency ?? defaultCurrency)
+  );
+  const [locationType, setLocationType] = useState<string>(
+    initialData?.locationType ?? "IN_PERSON"
+  );
+  const [paymentPolicy, setPaymentPolicy] = useState<string>(
+    initialData?.paymentPolicy ?? "PAY_LATER"
+  );
+  const [advancedOpen, setAdvancedOpen] = useState<boolean>(() =>
+    Boolean(
+      initialData &&
+        (initialData.bufferBeforeMinutes > 0 ||
+          initialData.bufferAfterMinutes > 0 ||
+          initialData.minNoticeMinutes !== 60 ||
+          initialData.maxHorizonDays !== 60)
+    )
+  );
 
   useEffect(() => {
     if (state.success) {
@@ -45,226 +110,383 @@ export function ServiceForm({ mode, initialData }: ServiceFormProps) {
     }
   }, [state.success, router]);
 
-  const defaultPriceDollars = initialData
-    ? (initialData.price / 100).toFixed(2)
-    : "0";
+  const initialCurrencyCode = normalizeCurrency(
+    initialData?.currency ?? defaultCurrency
+  );
+  const defaultPriceValue = formatInitialPriceInput(
+    initialData?.price,
+    initialCurrencyCode
+  );
+  const currencyPrefix = currency === "USD" ? "$" : "Rs.";
+
+  const hasAdvancedError = Boolean(
+    state.fieldErrors?.bufferBeforeMinutes ||
+      state.fieldErrors?.bufferAfterMinutes ||
+      state.fieldErrors?.minNoticeMinutes ||
+      state.fieldErrors?.maxHorizonDays
+  );
+
+  const showAdvanced = advancedOpen || hasAdvancedError;
 
   return (
     <form action={formAction} className="space-y-6" noValidate>
       {state.message && !state.success ? (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+          className="rounded-[10px] border border-danger-border bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
         >
           {state.message}
         </div>
       ) : null}
 
-      <div>
-        <label
-          htmlFor="title"
-          className="block text-sm font-medium text-zinc-900 dark:text-zinc-100"
-        >
-          Service Title
-        </label>
-        <input
-          id="title"
-          name="title"
-          type="text"
-          defaultValue={initialData?.title ?? ""}
-          required
-          minLength={2}
-          maxLength={100}
-          placeholder="30-Min Discovery Call"
-          aria-invalid={Boolean(state.fieldErrors?.title)}
-          aria-describedby={
-            state.fieldErrors?.title ? "title-error" : undefined
-          }
-          className="mt-1.5 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-xs placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-300 dark:focus:ring-zinc-300"
-        />
-        {state.fieldErrors?.title ? (
-          <p
-            id="title-error"
-            className="mt-1.5 text-sm text-red-600 dark:text-red-400"
-          >
-            {state.fieldErrors.title}
-          </p>
-        ) : null}
-      </div>
-
-      <div>
-        <label
-          htmlFor="description"
-          className="block text-sm font-medium text-zinc-900 dark:text-zinc-100"
-        >
-          Description{" "}
-          <span className="font-normal text-zinc-500 dark:text-zinc-400">
-            (optional)
-          </span>
-        </label>
-        <textarea
-          id="description"
-          name="description"
-          rows={3}
-          defaultValue={initialData?.description ?? ""}
-          maxLength={500}
-          placeholder="Brief overview of what clients can expect during this session."
-          aria-invalid={Boolean(state.fieldErrors?.description)}
-          aria-describedby={
-            state.fieldErrors?.description ? "description-error" : undefined
-          }
-          className="mt-1.5 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-xs placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-300 dark:focus:ring-zinc-300"
-        />
-        {state.fieldErrors?.description ? (
-          <p
-            id="description-error"
-            className="mt-1.5 text-sm text-red-600 dark:text-red-400"
-          >
-            {state.fieldErrors.description}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="durationInMinutes"
-            className="block text-sm font-medium text-zinc-900 dark:text-zinc-100"
-          >
-            Duration (minutes)
-          </label>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            {DURATION_PRESETS.map((preset) => {
-              const selected = Number(duration) === preset;
-              return (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setDuration(String(preset))}
-                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
-                    selected
-                      ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
-                      : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-                  }`}
-                >
-                  {preset}m
-                </button>
-              );
-            })}
-          </div>
-          <input
-            id="durationInMinutes"
-            name="durationInMinutes"
-            type="number"
-            min={5}
-            max={480}
-            step={1}
+      <Card>
+        <CardHeader>
+          <CardTitle>Basic Details</CardTitle>
+          <CardDescription>
+            Describe the session name and what clients can expect.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <Input
+            id="title"
+            name="title"
+            type="text"
+            label="Service Title"
+            defaultValue={initialData?.title ?? ""}
             required
-            value={duration}
-            onChange={(e) => setDuration(e.target.value)}
-            aria-invalid={Boolean(state.fieldErrors?.durationInMinutes)}
-            aria-describedby={
-              state.fieldErrors?.durationInMinutes
-                ? "duration-error"
-                : undefined
-            }
-            className="mt-2 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-xs focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-300 dark:focus:ring-zinc-300"
+            minLength={2}
+            maxLength={100}
+            placeholder="30-Min Consultation"
+            error={state.fieldErrors?.title}
           />
-          {state.fieldErrors?.durationInMinutes ? (
-            <p
-              id="duration-error"
-              className="mt-1.5 text-sm text-red-600 dark:text-red-400"
-            >
-              {state.fieldErrors.durationInMinutes}
-            </p>
-          ) : null}
-        </div>
 
-        <div>
-          <label
-            htmlFor="priceInDollars"
-            className="block text-sm font-medium text-zinc-900 dark:text-zinc-100"
-          >
-            Price (USD)
-          </label>
-          <div className="mt-1.5 flex rounded-lg border border-zinc-300 bg-white shadow-xs focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus-within:border-zinc-300 dark:focus-within:ring-zinc-300">
-            <span className="inline-flex select-none items-center rounded-l-lg border-r border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-400">
-              $
-            </span>
-            <input
+          <Textarea
+            id="description"
+            name="description"
+            label="Description"
+            optional
+            rows={3}
+            defaultValue={initialData?.description ?? ""}
+            maxLength={500}
+            placeholder="Brief overview of what clients can expect during this session."
+            error={state.fieldErrors?.description}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Duration &amp; Pricing</CardTitle>
+          <CardDescription>
+            Pick a session length preset, currency ({currency}), and fee.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="space-y-2.5">
+            <label
+              htmlFor="durationInMinutes"
+              className="block text-sm font-medium text-heading"
+            >
+              Duration (minutes)
+            </label>
+            <div className="grid grid-cols-4 gap-2">
+              {DURATION_PRESETS.map((preset) => {
+                const selected = Number(duration) === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setDuration(String(preset))}
+                    aria-pressed={selected}
+                    className={`min-h-[44px] rounded-[10px] border px-2 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                      selected
+                        ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                        : "border-border bg-surface-elevated text-heading hover:border-primary/40"
+                    }`}
+                  >
+                    {preset}m
+                  </button>
+                );
+              })}
+            </div>
+            <Input
+              id="durationInMinutes"
+              name="durationInMinutes"
+              type="number"
+              min={5}
+              max={480}
+              step={1}
+              required
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+              error={state.fieldErrors?.durationInMinutes}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Select
+              id="currency"
+              name="currency"
+              label="Currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              error={state.fieldErrors?.currency}
+            >
+              {SUPPORTED_CURRENCIES.map((code) => (
+                <option key={code} value={code}>
+                  {code === "LKR" ? "LKR (Rs.)" : "USD ($)"}
+                </option>
+              ))}
+            </Select>
+
+            <Input
               id="priceInDollars"
               name="priceInDollars"
               type="number"
-              step="0.01"
+              label={`Price (${currency})`}
+              leadingAddon={currencyPrefix}
+              step={currency === "LKR" ? "1" : "0.01"}
               min="0"
-              max="100000"
+              max="1000000"
               required
-              defaultValue={defaultPriceDollars}
-              aria-invalid={Boolean(state.fieldErrors?.priceInDollars)}
-              aria-describedby={
-                state.fieldErrors?.priceInDollars
-                  ? "price-error price-hint"
-                  : "price-hint"
-              }
-              className="block w-full rounded-r-lg bg-transparent px-3 py-2 text-sm text-zinc-900 focus:outline-none dark:text-zinc-100"
+              defaultValue={defaultPriceValue}
+              hint="Enter 0 for a free consultation."
+              error={state.fieldErrors?.priceInDollars}
             />
           </div>
-          <p
-            id="price-hint"
-            className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400"
-          >
-            Enter 0 for a free service.
-          </p>
-          {state.fieldErrors?.priceInDollars ? (
-            <p
-              id="price-error"
-              className="mt-1.5 text-sm text-red-600 dark:text-red-400"
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Select
+              id="paymentPolicy"
+              name="paymentPolicy"
+              label="Payment Policy"
+              value={paymentPolicy}
+              onChange={(e) => setPaymentPolicy(e.target.value)}
+              error={state.fieldErrors?.paymentPolicy}
             >
-              {state.fieldErrors.priceInDollars}
+              {SERVICE_PAYMENT_POLICIES.map((policy) => (
+                <option key={policy} value={policy}>
+                  {getServicePaymentPolicyShortLabel(policy)}
+                </option>
+              ))}
+            </Select>
+
+            {paymentPolicy === "DEPOSIT_REQUIRED" ? (
+              <Input
+                id="depositAmount"
+                name="depositAmount"
+                type="number"
+                label={`Deposit Amount (${currency})`}
+                leadingAddon={currencyPrefix}
+                step={currency === "LKR" ? "1" : "0.01"}
+                min="0"
+                max="1000000"
+                required
+                defaultValue={formatInitialPriceInput(
+                  initialData?.depositAmount,
+                  initialCurrencyCode
+                )}
+                hint="Required advance deposit; must not exceed service price."
+                error={state.fieldErrors?.depositAmount}
+              />
+            ) : (
+              <>
+                <input type="hidden" name="depositAmount" value="0" />
+                <div className="flex items-center rounded-[10px] border border-border bg-surface-elevated/40 px-3.5 py-2.5 text-xs text-muted">
+                  {paymentPolicy === "FULL_PAYMENT"
+                    ? "Clients see that full payment is expected at the session."
+                    : "Clients reserve without paying online and settle in cash or via bank transfer."}
+                </div>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Session Location</CardTitle>
+          <CardDescription>
+            Let clients know where this appointment takes place.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <Select
+            id="locationType"
+            name="locationType"
+            label="Location Mode"
+            value={locationType}
+            onChange={(e) => setLocationType(e.target.value)}
+            error={state.fieldErrors?.locationType}
+          >
+            {SERVICE_LOCATION_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {getServiceLocationLabel(type)}
+              </option>
+            ))}
+          </Select>
+
+          <Input
+            id="locationDetails"
+            name="locationDetails"
+            type="text"
+            label="Location Note / Meeting Info"
+            optional
+            maxLength={240}
+            defaultValue={initialData?.locationDetails ?? ""}
+            placeholder={
+              locationType === "ONLINE"
+                ? "Google Meet or Zoom link sent before session"
+                : locationType === "CLIENT_LOCATION"
+                  ? "Within Colombo 1–7 limits"
+                  : "Main studio, Floor 2"
+            }
+            error={state.fieldErrors?.locationDetails}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <button
+          type="button"
+          onClick={() => setAdvancedOpen((prev) => !prev)}
+          aria-expanded={showAdvanced}
+          className="flex min-h-[56px] w-full items-center justify-between px-6 py-4 text-left transition-colors hover:bg-surface-elevated/40 cursor-pointer"
+        >
+          <div>
+            <p className="text-base font-semibold text-heading">
+              Advanced Scheduling Rules
+            </p>
+            <p className="text-xs text-muted">
+              Optional buffer times, minimum lead notice, and booking horizon.
+            </p>
+          </div>
+          <ChevronDown
+            className={`h-5 w-5 shrink-0 text-muted transition-transform duration-150 ${
+              showAdvanced ? "rotate-180" : ""
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {showAdvanced ? (
+          <CardContent className="grid grid-cols-1 gap-5 border-t border-border sm:grid-cols-2">
+            <Input
+              id="bufferBeforeMinutes"
+              name="bufferBeforeMinutes"
+              type="number"
+              label="Buffer Before (mins)"
+              min={0}
+              max={180}
+              step={5}
+              defaultValue={String(initialData?.bufferBeforeMinutes ?? 0)}
+              hint="Prep time reserved before each session."
+              error={state.fieldErrors?.bufferBeforeMinutes}
+            />
+
+            <Input
+              id="bufferAfterMinutes"
+              name="bufferAfterMinutes"
+              type="number"
+              label="Buffer After (mins)"
+              min={0}
+              max={180}
+              step={5}
+              defaultValue={String(initialData?.bufferAfterMinutes ?? 0)}
+              hint="Wrap-up/cleanup time reserved after each session."
+              error={state.fieldErrors?.bufferAfterMinutes}
+            />
+
+            <Input
+              id="minNoticeMinutes"
+              name="minNoticeMinutes"
+              type="number"
+              label="Minimum Notice (mins)"
+              min={0}
+              max={10080}
+              step={15}
+              defaultValue={String(initialData?.minNoticeMinutes ?? 60)}
+              hint="Prevent last-minute bookings (e.g., 60 = 1 hour lead)."
+              error={state.fieldErrors?.minNoticeMinutes}
+            />
+
+            <Input
+              id="maxHorizonDays"
+              name="maxHorizonDays"
+              type="number"
+              label="Booking Horizon (days)"
+              min={1}
+              max={365}
+              step={1}
+              defaultValue={String(initialData?.maxHorizonDays ?? 60)}
+              hint="How many days into the future clients can book."
+              error={state.fieldErrors?.maxHorizonDays}
+            />
+          </CardContent>
+        ) : (
+          <>
+            <input
+              type="hidden"
+              name="bufferBeforeMinutes"
+              value={String(initialData?.bufferBeforeMinutes ?? 0)}
+            />
+            <input
+              type="hidden"
+              name="bufferAfterMinutes"
+              value={String(initialData?.bufferAfterMinutes ?? 0)}
+            />
+            <input
+              type="hidden"
+              name="minNoticeMinutes"
+              value={String(initialData?.minNoticeMinutes ?? 60)}
+            />
+            <input
+              type="hidden"
+              name="maxHorizonDays"
+              value={String(initialData?.maxHorizonDays ?? 60)}
+            />
+          </>
+        )}
+      </Card>
+
+      <Card>
+        <CardContent className="p-5">
+          <input type="hidden" name="isActive" value="false" />
+          <label className="flex min-h-[44px] cursor-pointer items-start gap-3">
+            <input
+              id="isActive"
+              name="isActive"
+              type="checkbox"
+              value="true"
+              defaultChecked={initialData?.isActive ?? true}
+              className="mt-1 h-4 w-4 rounded border-border accent-primary focus:ring-primary"
+            />
+            <div>
+              <span className="block text-sm font-semibold text-heading">
+                Active and available for booking
+              </span>
+              <span className="mt-0.5 block text-xs text-muted">
+                Inactive services remain saved here but are hidden from your
+                public booking storefront.
+              </span>
+            </div>
+          </label>
+          {state.fieldErrors?.isActive ? (
+            <p role="alert" className="mt-1.5 text-sm text-danger">
+              {state.fieldErrors.isActive}
             </p>
           ) : null}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
-        <input type="hidden" name="isActive" value="false" />
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            id="isActive"
-            name="isActive"
-            type="checkbox"
-            value="true"
-            defaultChecked={initialData?.isActive ?? true}
-            className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900"
-          />
-          <div>
-            <span className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">
-              Active and available for booking
-            </span>
-            <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-              Inactive services are hidden from your public booking page.
-            </span>
-          </div>
-        </label>
-        {state.fieldErrors?.isActive ? (
-          <p className="mt-1.5 text-sm text-red-600 dark:text-red-400">
-            {state.fieldErrors.isActive}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="flex flex-col-reverse gap-3 border-t border-zinc-200 pt-4 sm:flex-row sm:items-center sm:justify-end dark:border-zinc-800">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
         <Link
           href="/dashboard/services"
-          className="inline-flex items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          className={buttonVariants({ variant: "outline" })}
         >
           Cancel
         </Link>
-        <button
-          type="submit"
-          disabled={isPending}
-          className="inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-        >
+        <Button type="submit" variant="primary" isLoading={isPending}>
           {isPending
             ? mode === "edit"
               ? "Saving..."
@@ -272,7 +494,7 @@ export function ServiceForm({ mode, initialData }: ServiceFormProps) {
             : mode === "edit"
               ? "Save Changes"
               : "Create Service"}
-        </button>
+        </Button>
       </div>
     </form>
   );

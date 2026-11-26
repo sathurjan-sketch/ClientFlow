@@ -1,9 +1,18 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, Clock, MapPin } from "lucide-react";
 import { BookingScheduler } from "@/components/public/BookingScheduler";
+import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
+import { Badge } from "@/components/ui/Badge";
+import { Card, CardContent } from "@/components/ui/Card";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import {
+  getServiceLocationLabel,
+  getServicePaymentPolicyShortLabel,
+} from "@/lib/sri-lanka";
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -30,6 +39,12 @@ async function ServiceBookingContent({
       description: true,
       durationInMinutes: true,
       price: true,
+      currency: true,
+      locationType: true,
+      locationDetails: true,
+      paymentPolicy: true,
+      depositAmount: true,
+      maxHorizonDays: true,
       user: {
         select: {
           id: true,
@@ -49,45 +64,74 @@ async function ServiceBookingContent({
   }
 
   const providerName = service.user.name || service.user.slug;
-  const enabledDaysOfWeek = service.user.availabilities.map(
-    (item) => item.dayOfWeek
+  const enabledDaysOfWeek = Array.from(
+    new Set(service.user.availabilities.map((item) => item.dayOfWeek))
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <Link
           href={`/${service.user.slug}`}
-          className="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-heading"
         >
-          &larr; Back to {providerName}
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>Back to {providerName}</span>
         </Link>
 
-        <section className="mt-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                {providerName}
-              </p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                {service.title}
-              </h1>
-              {service.description ? (
-                <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                  {service.description}
+        <Card className="mt-2 overflow-hidden">
+          <div className="h-1 w-full bg-primary" />
+          <CardContent className="p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                  {providerName}
                 </p>
-              ) : null}
+                <h1 className="mt-1 text-2xl font-semibold tracking-tight text-heading">
+                  {service.title}
+                </h1>
+                {service.description ? (
+                  <p className="mt-2 text-sm leading-relaxed text-muted">
+                    {service.description}
+                  </p>
+                ) : null}
+                {service.locationDetails ? (
+                  <p className="mt-2 text-xs text-muted">
+                    Location note: {service.locationDetails}
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Badge variant="outline">
+                  <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>{formatDuration(service.durationInMinutes)}</span>
+                </Badge>
+                <Badge variant="outline">
+                  <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>{getServiceLocationLabel(service.locationType)}</span>
+                </Badge>
+                <Badge variant="teal">
+                  {formatPriceFromCents(service.price, service.currency)}
+                </Badge>
+                <Badge
+                  variant={
+                    service.paymentPolicy === "DEPOSIT_REQUIRED"
+                      ? "warning"
+                      : "outline"
+                  }
+                >
+                  {service.paymentPolicy === "DEPOSIT_REQUIRED" &&
+                  service.depositAmount > 0
+                    ? `Deposit required: ${formatPriceFromCents(
+                        service.depositAmount,
+                        service.currency
+                      )}`
+                    : getServicePaymentPolicyShortLabel(service.paymentPolicy)}
+                </Badge>
+              </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs font-medium">
-              <span className="rounded-full bg-zinc-100 px-3 py-1 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
-                {formatDuration(service.durationInMinutes)}
-              </span>
-              <span className="rounded-full bg-zinc-900 px-3 py-1 text-white dark:bg-zinc-100 dark:text-zinc-900">
-                {formatPriceFromCents(service.price)}
-              </span>
-            </div>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
       </div>
 
       <BookingScheduler
@@ -99,6 +143,10 @@ async function ServiceBookingContent({
           title: service.title,
           durationInMinutes: service.durationInMinutes,
           price: service.price,
+          currency: service.currency,
+          paymentPolicy: service.paymentPolicy,
+          depositAmount: service.depositAmount,
+          maxHorizonDays: service.maxHorizonDays,
         }}
         enabledDaysOfWeek={enabledDaysOfWeek}
       />
@@ -108,10 +156,11 @@ async function ServiceBookingContent({
 
 function ServiceBookingSkeleton() {
   return (
-    <div className="animate-pulse space-y-6">
-      <div className="h-32 rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
-      <div className="h-64 rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
-      <div className="h-44 rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
+    <div className="space-y-6">
+      <Skeleton className="h-36" />
+      <Skeleton className="h-16" />
+      <Skeleton className="h-64" />
+      <Skeleton className="h-44" />
     </div>
   );
 }
@@ -122,11 +171,12 @@ export default function ServiceBookingPage({
   params: Promise<{ slug: string; serviceId: string }>;
 }) {
   return (
-    <main className="min-h-screen bg-zinc-50 px-4 py-10 sm:px-6 lg:py-12 dark:bg-zinc-950">
+    <main className="min-h-screen bg-background px-4 py-10 sm:px-6 lg:py-12">
       <div className="mx-auto max-w-4xl">
         <Suspense fallback={<ServiceBookingSkeleton />}>
           <ServiceBookingContent params={params} />
         </Suspense>
+        <PublicLegalFooter />
       </div>
     </main>
   );

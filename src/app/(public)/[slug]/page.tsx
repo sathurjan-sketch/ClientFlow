@@ -1,8 +1,29 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  ArrowRight,
+  CalendarX,
+  Clock,
+  Globe,
+  MapPin,
+  MessageCircle,
+  Navigation,
+} from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { buttonVariants } from "@/components/ui/Button";
+import { Card, CardContent } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import {
+  buildWhatsAppUrl,
+  formatSriLankanPhone,
+  getServiceLocationLabel,
+  getServicePaymentPolicyShortLabel,
+} from "@/lib/sri-lanka";
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -24,6 +45,10 @@ async function PublicProviderContent({
       name: true,
       slug: true,
       timezone: true,
+      phone: true,
+      bio: true,
+      businessAddress: true,
+      mapUrl: true,
       services: {
         where: { isActive: true },
         orderBy: { createdAt: "asc" },
@@ -33,6 +58,11 @@ async function PublicProviderContent({
           description: true,
           durationInMinutes: true,
           price: true,
+          currency: true,
+          locationType: true,
+          locationDetails: true,
+          paymentPolicy: true,
+          depositAmount: true,
         },
       },
     },
@@ -46,82 +76,161 @@ async function PublicProviderContent({
 
   return (
     <div className="space-y-8">
-      <header className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-8 dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              ClientFlow Booking
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl dark:text-zinc-100">
-              {displayName}
-            </h1>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-              Select a service below to view available times and book your
-              appointment.
-            </p>
+      <Card className="overflow-hidden">
+        <div className="h-1.5 w-full bg-primary" />
+        <CardContent className="space-y-5 p-6 sm:p-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-primary text-[10px] font-bold text-primary-foreground">
+                  CF
+                </span>
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                  ClientFlow Booking
+                </p>
+              </div>
+              <h1 className="text-2xl font-semibold tracking-tight text-heading sm:text-3xl">
+                {displayName}
+              </h1>
+              <p className="text-sm leading-relaxed text-muted">
+                {provider.bio ||
+                  "Choose a service below to view open times and reserve your appointment."}
+              </p>
+            </div>
+
+            <Badge variant="outline" className="w-fit shrink-0 px-3 py-1.5">
+              <Globe className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>{provider.timezone}</span>
+            </Badge>
           </div>
-          <span className="inline-flex w-fit shrink-0 items-center rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-            Timezone: {provider.timezone}
-          </span>
-        </div>
-      </header>
+
+          {provider.businessAddress || provider.mapUrl || provider.phone ? (
+            <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+              {provider.businessAddress ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>{provider.businessAddress}</span>
+                </span>
+              ) : null}
+
+              {provider.mapUrl ? (
+                <a
+                  href={provider.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  <Navigation className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Directions</span>
+                </a>
+              ) : null}
+
+              {provider.phone ? (
+                <a
+                  href={buildWhatsAppUrl(
+                    provider.phone,
+                    `Hi ${displayName}, I have a question about booking an appointment.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: "primary", size: "sm" })}
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    Contact on WhatsApp ({formatSriLankanPhone(provider.phone)})
+                  </span>
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
 
       {provider.services.length === 0 ? (
-        <section className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-            No services available right now
-          </h2>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            {displayName} hasn&apos;t published any active services yet. Please
-            check back later.
-          </p>
-        </section>
+        <EmptyState
+          icon={<CalendarX className="h-6 w-6" aria-hidden="true" />}
+          title="No services available right now"
+          description={`${displayName} hasn't published any active services yet. Please check back later.`}
+        />
       ) : (
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <section
+          aria-label="Available services"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        >
           {provider.services.map((service) => (
             <Link
               key={service.id}
               href={`/${provider.slug}/${service.id}`}
-              className="group flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs transition-all hover:border-zinc-400 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600"
+              className="group flex flex-col justify-between rounded-[14px] border border-border bg-surface p-6 shadow-xs transition-all duration-150 hover:border-primary/60 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-lg font-semibold text-zinc-900 group-hover:underline dark:text-zinc-100">
+                  <h2 className="text-lg font-semibold text-heading transition-colors group-hover:text-primary">
                     {service.title}
                   </h2>
-                  <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
-                    {formatPriceFromCents(service.price)}
-                  </span>
+                  <Badge variant="teal" className="shrink-0">
+                    {formatPriceFromCents(service.price, service.currency)}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">
+                    <MapPin className="h-3 w-3 text-primary" aria-hidden="true" />
+                    <span>{getServiceLocationLabel(service.locationType)}</span>
+                  </Badge>
+                  <Badge
+                    variant={
+                      service.paymentPolicy === "DEPOSIT_REQUIRED"
+                        ? "warning"
+                        : "outline"
+                    }
+                  >
+                    {service.paymentPolicy === "DEPOSIT_REQUIRED" &&
+                    service.depositAmount > 0
+                      ? `Deposit required: ${formatPriceFromCents(
+                          service.depositAmount,
+                          service.currency
+                        )}`
+                      : getServicePaymentPolicyShortLabel(
+                          service.paymentPolicy
+                        )}
+                  </Badge>
                 </div>
 
                 {service.description ? (
-                  <p className="line-clamp-3 text-sm text-zinc-600 dark:text-zinc-400">
+                  <p className="line-clamp-3 text-sm leading-relaxed text-muted">
                     {service.description}
                   </p>
                 ) : null}
               </div>
 
-              <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4 text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-                <span>{formatDuration(service.durationInMinutes)}</span>
-                <span className="text-zinc-900 transition-transform group-hover:translate-x-0.5 dark:text-zinc-100">
-                  Book now &rarr;
+              <div className="mt-6 flex min-h-[44px] items-center justify-between border-t border-border pt-3 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-muted">
+                  <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>{formatDuration(service.durationInMinutes)}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-primary transition-transform duration-150 group-hover:translate-x-0.5">
+                  <span>Book now</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               </div>
             </Link>
           ))}
         </section>
       )}
+
+      <PublicLegalFooter />
     </div>
   );
 }
 
 function PublicProviderSkeleton() {
   return (
-    <div className="animate-pulse space-y-8">
-      <div className="h-36 rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
+    <div className="space-y-8">
+      <Skeleton className="h-44" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="h-44 rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
-        <div className="h-44 rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
+        <Skeleton className="h-48" />
+        <Skeleton className="h-48" />
       </div>
     </div>
   );
@@ -133,7 +242,7 @@ export default function PublicProviderPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <main className="min-h-screen bg-zinc-50 px-4 py-10 sm:px-6 lg:py-14 dark:bg-zinc-950">
+    <main className="min-h-screen bg-background px-4 py-10 sm:px-6 lg:py-14">
       <div className="mx-auto max-w-4xl">
         <Suspense fallback={<PublicProviderSkeleton />}>
           <PublicProviderContent params={params} />

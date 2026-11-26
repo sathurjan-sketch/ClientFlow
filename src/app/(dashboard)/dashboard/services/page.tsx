@@ -1,8 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { Briefcase, Plus } from "lucide-react";
+import { ServiceCard } from "@/components/dashboard/ServiceCard";
+import { buttonVariants } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { requireCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { ServiceCard } from "@/components/dashboard/ServiceCard";
 
 async function ServicesList() {
   const user = await requireCurrentUser();
@@ -19,28 +23,31 @@ async function ServicesList() {
 
   if (services.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-          No services yet
-        </h2>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Create your first bookable service so clients can schedule time with
-          you.
-        </p>
-        <Link
-          href="/dashboard/services/new"
-          className="mt-5 inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-        >
-          Create First Service
-        </Link>
-      </div>
+      <EmptyState
+        icon={<Briefcase className="h-6 w-6" aria-hidden="true" />}
+        title="No services yet"
+        description="Create your first bookable service so clients can choose a duration, see transparent pricing, and book online."
+        action={
+          <Link
+            href="/dashboard/services/new"
+            className={buttonVariants({ variant: "primary" })}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Create First Service</span>
+          </Link>
+        }
+      />
     );
   }
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {services.map((service) => (
-        <ServiceCard key={service.id} service={service} />
+        <ServiceCard
+          key={service.id}
+          service={service}
+          providerSlug={user.slug}
+        />
       ))}
     </div>
   );
@@ -48,9 +55,9 @@ async function ServicesList() {
 
 function ServicesSkeleton() {
   return (
-    <div className="grid animate-pulse grid-cols-1 gap-4 md:grid-cols-2">
-      <div className="h-44 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
-      <div className="h-44 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <Skeleton className="h-48" />
+      <Skeleton className="h-48" />
     </div>
   );
 }
@@ -60,18 +67,19 @@ export default function ServicesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-heading">
             Services
           </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted">
             Manage the appointments and offerings clients can book with you.
           </p>
         </div>
         <Link
           href="/dashboard/services/new"
-          className="inline-flex shrink-0 items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className={buttonVariants({ variant: "primary", className: "shrink-0" })}
         >
-          New Service
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>New Service</span>
         </Link>
       </div>
 

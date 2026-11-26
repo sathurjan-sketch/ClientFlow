@@ -1,5 +1,24 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { ServiceForm } from "@/components/dashboard/ServiceForm";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { requireCurrentUser } from "@/lib/auth";
+
+async function NewServiceContent() {
+  const user = await requireCurrentUser();
+  return <ServiceForm mode="create" defaultCurrency={user.currency} />;
+}
+
+function NewServiceSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Skeleton className="h-52" />
+      <Skeleton className="h-52" />
+      <Skeleton className="h-44" />
+    </div>
+  );
+}
 
 export default function NewServicePage() {
   return (
@@ -7,21 +26,22 @@ export default function NewServicePage() {
       <div>
         <Link
           href="/dashboard/services"
-          className="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-heading"
         >
-          &larr; Back to Services
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>Back to Services</span>
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-heading">
           New Service
         </h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Define duration, pricing, and availability status for this offering.
+        <p className="mt-1 text-sm text-muted">
+          Define duration, pricing, session location, and visibility.
         </p>
       </div>
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-        <ServiceForm mode="create" />
-      </div>
+      <Suspense fallback={<NewServiceSkeleton />}>
+        <NewServiceContent />
+      </Suspense>
     </div>
   );
 }

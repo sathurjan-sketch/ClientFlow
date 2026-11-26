@@ -1,13 +1,38 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import Link from "next/link";
+import { AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
 import { updateProfileAction } from "@/actions/profile";
+import { Button, buttonVariants } from "@/components/ui/Button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { ShareBookingKit } from "@/components/ui/ShareBookingKit";
+import { Textarea } from "@/components/ui/Textarea";
+import {
+  formatSriLankanPhone,
+  normalizeCurrency,
+  SUPPORTED_CURRENCIES,
+} from "@/lib/sri-lanka";
 import type { ProfileActionState } from "@/lib/validations/profile";
 
 type ProfileFormProps = {
   initialName: string | null;
   initialSlug: string | null;
   initialTimezone: string;
+  initialCurrency: string;
+  initialCancellationNoticeHours: number;
+  initialPhone: string | null;
+  initialBio: string | null;
+  initialBusinessAddress: string | null;
+  initialMapUrl: string | null;
 };
 
 type TimezoneGroup = {
@@ -17,11 +42,7 @@ type TimezoneGroup = {
 
 const TIMEZONE_GROUPS: readonly TimezoneGroup[] = [
   {
-    label: "Universal",
-    zones: ["UTC"],
-  },
-  {
-    label: "Asia & Pacific",
+    label: "Sri Lanka & Asia",
     zones: [
       "Asia/Colombo",
       "Asia/Kolkata",
@@ -30,6 +51,10 @@ const TIMEZONE_GROUPS: readonly TimezoneGroup[] = [
       "Asia/Tokyo",
       "Australia/Sydney",
     ],
+  },
+  {
+    label: "Universal",
+    zones: ["UTC"],
   },
   {
     label: "Americas",
@@ -54,6 +79,12 @@ export function ProfileForm({
   initialName,
   initialSlug,
   initialTimezone,
+  initialCurrency,
+  initialCancellationNoticeHours,
+  initialPhone,
+  initialBio,
+  initialBusinessAddress,
+  initialMapUrl,
 }: ProfileFormProps) {
   const [state, formAction, isPending] = useActionState(
     updateProfileAction,
@@ -61,11 +92,15 @@ export function ProfileForm({
   );
   const [slugInput, setSlugInput] = useState(initialSlug ?? "");
   const [selectedTimezone, setSelectedTimezone] = useState(
-    initialTimezone || "UTC"
+    initialTimezone || "Asia/Colombo"
+  );
+  const [selectedCurrency, setSelectedCurrency] = useState<string>(
+    normalizeCurrency(initialCurrency)
   );
   const [timezoneSearch, setTimezoneSearch] = useState("");
 
   const previewSlug = slugInput.trim().toLowerCase() || "your-name";
+  const savedSlug = initialSlug?.trim() || null;
 
   const filteredGroups = useMemo(() => {
     const knownZones = new Set(TIMEZONE_GROUPS.flatMap((g) => g.zones));
@@ -99,147 +134,225 @@ export function ProfileForm({
       {state.message ? (
         <div
           role={state.success ? "status" : "alert"}
-          className={`rounded-lg border px-4 py-3 text-sm ${
+          className={`flex items-start gap-2.5 rounded-[12px] border px-4 py-3 text-sm font-medium ${
             state.success
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+              ? "border-success-border bg-success-soft text-success"
+              : "border-danger-border bg-danger-soft text-danger"
           }`}
         >
-          {state.message}
+          {state.success ? (
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          )}
+          <span>{state.message}</span>
         </div>
       ) : null}
 
-      <div>
-        <label
-          htmlFor="name"
-          className="block text-sm font-medium text-zinc-900 dark:text-zinc-100"
-        >
-          Display Name
-        </label>
-        <input
-          id="name"
-          name="name"
-          type="text"
-          defaultValue={initialName ?? ""}
-          required
-          minLength={2}
-          maxLength={80}
-          placeholder="Sarah Jenkins"
-          aria-invalid={Boolean(state.fieldErrors?.name)}
-          aria-describedby={state.fieldErrors?.name ? "name-error" : undefined}
-          className="mt-1.5 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-xs placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-300 dark:focus:ring-zinc-300"
-        />
-        {state.fieldErrors?.name ? (
-          <p
-            id="name-error"
-            className="mt-1.5 text-sm text-red-600 dark:text-red-400"
-          >
-            {state.fieldErrors.name}
-          </p>
-        ) : null}
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Business Profile</CardTitle>
+          <CardDescription>
+            Displayed on your public storefront, client booking confirmations,
+            and WhatsApp contact buttons.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <Input
+            id="name"
+            name="name"
+            type="text"
+            label="Business / Display Name"
+            defaultValue={initialName ?? ""}
+            required
+            minLength={2}
+            maxLength={80}
+            placeholder="Colombo Wellness Studio"
+            error={state.fieldErrors?.name}
+          />
 
-      <div>
-        <label
-          htmlFor="slug"
-          className="block text-sm font-medium text-zinc-900 dark:text-zinc-100"
-        >
-          Public Booking Slug
-        </label>
-        <div className="mt-1.5 flex rounded-lg border border-zinc-300 bg-white shadow-xs focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus-within:border-zinc-300 dark:focus-within:ring-zinc-300">
-          <span className="inline-flex select-none items-center border-r border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-500 rounded-l-lg dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-400">
-            /
-          </span>
-          <input
+          <Input
+            id="phone"
+            name="phone"
+            type="tel"
+            label="WhatsApp Mobile Number"
+            optional
+            defaultValue={formatSriLankanPhone(initialPhone)}
+            placeholder="077 123 4567"
+            hint="Sri Lankan mobile format accepted (e.g., 077 123 4567 or +94 77 123 4567)."
+            error={state.fieldErrors?.phone}
+          />
+
+          <Textarea
+            id="bio"
+            name="bio"
+            label="Short Bio / Tagline"
+            optional
+            rows={2}
+            maxLength={300}
+            defaultValue={initialBio ?? ""}
+            placeholder="Licensed physiotherapy & wellness consultations in Colombo."
+            error={state.fieldErrors?.bio}
+          />
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Input
+              id="businessAddress"
+              name="businessAddress"
+              type="text"
+              label="Business Address"
+              optional
+              maxLength={200}
+              defaultValue={initialBusinessAddress ?? ""}
+              placeholder="42 Galle Road, Colombo 03"
+              error={state.fieldErrors?.businessAddress}
+            />
+
+            <Input
+              id="mapUrl"
+              name="mapUrl"
+              type="url"
+              label="Google Maps Link"
+              optional
+              maxLength={500}
+              defaultValue={initialMapUrl ?? ""}
+              placeholder="https://maps.google.com/?q=..."
+              error={state.fieldErrors?.mapUrl}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Booking Page Link</CardTitle>
+          <CardDescription>
+            Claim a memorable URL slug and share it via WhatsApp or QR code.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Input
             id="slug"
             name="slug"
             type="text"
+            label="Public Booking Slug"
+            leadingAddon="/"
             value={slugInput}
             onChange={(e) => setSlugInput(e.target.value)}
             required
             minLength={3}
             maxLength={40}
-            placeholder="sarah-jenkins"
-            aria-invalid={Boolean(state.fieldErrors?.slug)}
-            aria-describedby={
-              state.fieldErrors?.slug ? "slug-error slug-preview" : "slug-preview"
-            }
-            className="block w-full rounded-r-lg bg-transparent px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-100"
+            placeholder="colombo-wellness"
+            error={state.fieldErrors?.slug}
           />
-        </div>
-        <p
-          id="slug-preview"
-          className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400"
-        >
-          Live booking link preview:{" "}
-          <span className="font-mono text-zinc-800 dark:text-zinc-200">
-            /{previewSlug}
-          </span>
-        </p>
-        {state.fieldErrors?.slug ? (
-          <p
-            id="slug-error"
-            className="mt-1.5 text-sm text-red-600 dark:text-red-400"
-          >
-            {state.fieldErrors.slug}
-          </p>
-        ) : null}
-      </div>
 
-      <div>
-        <label
-          htmlFor="timezone"
-          className="block text-sm font-medium text-zinc-900 dark:text-zinc-100"
-        >
-          Timezone
-        </label>
-        <input
-          type="search"
-          value={timezoneSearch}
-          onChange={(e) => setTimezoneSearch(e.target.value)}
-          placeholder="Filter timezones (e.g. Colombo, New_York, UTC)..."
-          aria-label="Filter timezones"
-          className="mt-1.5 block w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-100 dark:focus:border-zinc-300 dark:focus:ring-zinc-300"
-        />
-        <select
-          id="timezone"
-          name="timezone"
-          value={selectedTimezone}
-          onChange={(e) => setSelectedTimezone(e.target.value)}
-          aria-invalid={Boolean(state.fieldErrors?.timezone)}
-          aria-describedby={
-            state.fieldErrors?.timezone ? "timezone-error" : undefined
-          }
-          className="mt-2 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-xs focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-300 dark:focus:ring-zinc-300"
-        >
-          {filteredGroups.map((group) => (
-            <optgroup key={group.label} label={group.label}>
-              {group.zones.map((zone) => (
-                <option key={zone} value={zone}>
-                  {zone}
+          <div className="flex flex-col gap-3 rounded-[10px] border border-border bg-surface-elevated/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-muted">
+                Live booking URL preview
+              </p>
+              <p className="mt-0.5 truncate font-mono text-sm font-semibold text-primary">
+                /{previewSlug}
+              </p>
+            </div>
+            {savedSlug ? (
+              <Link
+                href={`/${savedSlug}`}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                <span>View Storefront</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            ) : null}
+          </div>
+
+          {savedSlug ? (
+            <ShareBookingKit
+              path={`/${savedSlug}`}
+              title={initialName || savedSlug}
+              filenameSlug={savedSlug}
+              compact
+            />
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Regional Preferences &amp; Policy</CardTitle>
+          <CardDescription>
+            Choose your default currency, timezone, and guest self-service
+            cancellation notice period.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select
+              id="currency"
+              name="currency"
+              label="Default Currency"
+              value={selectedCurrency}
+              onChange={(e) => setSelectedCurrency(e.target.value)}
+              hint="Existing services keep their saved currency."
+              error={state.fieldErrors?.currency}
+            >
+              {SUPPORTED_CURRENCIES.map((code) => (
+                <option key={code} value={code}>
+                  {code === "LKR"
+                    ? "LKR — Sri Lankan Rupee (Rs.)"
+                    : "USD — US Dollar ($)"}
                 </option>
               ))}
-            </optgroup>
-          ))}
-        </select>
-        {state.fieldErrors?.timezone ? (
-          <p
-            id="timezone-error"
-            className="mt-1.5 text-sm text-red-600 dark:text-red-400"
-          >
-            {state.fieldErrors.timezone}
-          </p>
-        ) : null}
-      </div>
+            </Select>
 
-      <div className="flex items-center justify-end border-t border-zinc-200 pt-4 dark:border-zinc-800">
-        <button
-          type="submit"
-          disabled={isPending}
-          className="inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-        >
-          {isPending ? "Saving..." : "Save Profile"}
-        </button>
+            <Input
+              id="cancellationNoticeHours"
+              name="cancellationNoticeHours"
+              type="number"
+              label="Cancellation Notice (hours)"
+              min={0}
+              max={168}
+              step={1}
+              defaultValue={String(initialCancellationNoticeHours)}
+              hint="Minimum notice for guest self-reschedule/cancel."
+              error={state.fieldErrors?.cancellationNoticeHours}
+            />
+          </div>
+
+          <Input
+            type="search"
+            label="Filter Timezones"
+            value={timezoneSearch}
+            onChange={(e) => setTimezoneSearch(e.target.value)}
+            placeholder="Search (e.g. Colombo, New_York, UTC)..."
+            aria-label="Filter timezones"
+          />
+
+          <Select
+            id="timezone"
+            name="timezone"
+            label="Active Timezone"
+            value={selectedTimezone}
+            onChange={(e) => setSelectedTimezone(e.target.value)}
+            error={state.fieldErrors?.timezone}
+          >
+            {filteredGroups.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.zones.map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </Select>
+        </CardContent>
+      </Card>
+
+      <div className="flex items-center justify-end">
+        <Button type="submit" variant="primary" isLoading={isPending}>
+          {isPending ? "Saving..." : "Save Settings"}
+        </Button>
       </div>
     </form>
   );

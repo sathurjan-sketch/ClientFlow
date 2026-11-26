@@ -11,6 +11,24 @@ export type ParsedDate = {
   dayOfWeek: number;
 };
 
+export type AvailabilityInterval = {
+  startTime: string;
+  endTime: string;
+};
+
+export type ScheduleOverrideWindow = {
+  isClosed: boolean;
+  startTime: string | null;
+  endTime: string | null;
+};
+
+export type ExistingBookingWindow = {
+  startTime: Date;
+  endTime: Date;
+  bufferBeforeMinutes?: number;
+  bufferAfterMinutes?: number;
+};
+
 const DATE_STR_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_STR_REGEX = /^(\d{2}):(\d{2})$/;
 
@@ -145,14 +163,72 @@ export function formatUtcTimeInZone(date: Date, timeZone: string): string {
 }
 
 /**
- * Generates available non-overlapping future booking slots for a given date and service duration.
+ * Formats a UTC Date as "YYYY-MM-DD" in the target timezone.
+ */
+export function formatDateYYYYMMDDInZone(date: Date, timeZone: string): string {
+  const safeTimeZone = resolveSafeTimeZone(timeZone);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: safeTimeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+/**
+ * Formats a UTC Date as "DD/MM/YYYY" (e.g. "30/11/2026") in the target timezone.
+ */
+export function formatDateDDMMYYYY(date: Date, timeZone: string): string {
+  const safeTimeZone = resolveSafeTimeZone(timeZone);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: safeTimeZone,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).formatToParts(date);
+
+  const values: Record<string, string> = {};
+  for (const part of parts) {
+    if (part.type !== "literal") {
+      values[part.type] = part.value;
+    }
+  }
+
+  return `${values.day}/${values.month}/${values.year}`;
+}
+
+/**
+ * Formats a UTC Date as "Mon, 30/11/2026" in the target timezone.
+ */
+export function formatDateWithDayDDMMYYYY(
+  date: Date,
+  timeZone: string
+): string {
+  const safeTimeZone = resolveSafeTimeZone(timeZone);
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    timeZone: safeTimeZone,
+    weekday: "short",
+  }).format(date);
+
+  return `${weekday}, ${formatDateDDMMYYYY(date, safeTimeZone)}`;
+}
+
+/**
+ * Generates available non-overlapping future booking slots supporting multiple daily intervals,
+ * schedule overrides (closures or blocked time ranges), buffer minutes, minimum notice, and booking horizon.
  */
 export function generateAvailableSlots(params: {
   dateStr: string;
   durationInMinutes: number;
   providerTimezone: string;
-  availability: { startTime: string; endTime: string } | null;
-  existingBookings: Array<{ startTime: Date; endTime: Date }>;
+  availability?: AvailabilityInterval | null;
+  availabilities?: AvailabilityInterval[];
+  overrides?: ScheduleOverrideWindow[];
+  existingBookings: ExistingBookingWindow[];
+  bufferBeforeMinutes?: number;
+  bufferAfterMinutes?: number;
+  minNoticeMinutes?: number;
+  maxHorizonDays?: number;
   now?: Date;
   stepMinutes?: number;
 }): TimeSlot[] {
@@ -161,34 +237,94 @@ export function generateAvailableSlots(params: {
     durationInMinutes,
     providerTimezone,
     availability,
+    availabilities,
+    overrides = [],
     existingBookings,
+    bufferBeforeMinutes = 0,
+    bufferAfterMinutes = 0,
+    minNoticeMinutes = 0,
+    maxHorizonDays,
     now,
     stepMinutes,
   } = params;
 
   const parsedDate = parseDateString(dateStr);
-  if (!parsedDate || durationInMinutes <= 0 || !availability) {
+  if (!parsedDate || durationInMinutes <= 0) {
     return [];
   }
 
-  const windowStartUtc = zonedWallTimeToUtc(
-    dateStr,
-    availability.startTime,
-    providerTimezone
-  );
-  const windowEndUtc = zonedWallTimeToUtc(
-    dateStr,
-    availability.endTime,
-    providerTimezone
-  );
+  const intervals: AvailabilityInterval[] = availabilities
+    ? availabilities
+    : availability
+      ? [availability]
+      : [];
 
-  if (
-    Number.isNaN(windowStartUtc.getTime()) ||
-    Number.isNaN(windowEndUtc.getTime()) ||
-    windowEndUtc.getTime() <= windowStartUtc.getTime()
-  ) {
+  if (intervals.length === 0) {
     return [];
   }
+
+  // Full-day closure overrides any regular availability on that date
+  if (overrides.some((override) => override.isClosed)) {
+    return [];
+  }
+
+  const nowDate = now ?? new Date();
+  const safeTimeZone = resolveSafeTimeZone(providerTimezone);
+
+  if (typeof maxHorizonDays === "number" && maxHorizonDays >= 0) {
+    const todayStr = formatDateYYYYMMDDInZone(nowDate, safeTimeZone);
+    const parsedToday = parseDateString(todayStr);
+    if (parsedToday) {
+      const requestedDayUtc = Date.UTC(
+        parsedDate.year,
+        parsedDate.month - 1,
+        parsedDate.day
+      );
+      const todayUtc = Date.UTC(
+        parsedToday.year,
+        parsedToday.month - 1,
+        parsedToday.day
+      );
+      const diffDays = Math.round((requestedDayUtc - todayUtc) / 86_400_000);
+      if (diffDays < 0 || diffDays > maxHorizonDays) {
+        return [];
+      }
+    }
+  }
+
+  const blockedWindows = overrides
+    .filter(
+      (override): override is { isClosed: false; startTime: string; endTime: string } =>
+        !override.isClosed &&
+        typeof override.startTime === "string" &&
+        typeof override.endTime === "string"
+    )
+    .map((override) => ({
+      startMs: zonedWallTimeToUtc(
+        dateStr,
+        override.startTime,
+        safeTimeZone
+      ).getTime(),
+      endMs: zonedWallTimeToUtc(
+        dateStr,
+        override.endTime,
+        safeTimeZone
+      ).getTime(),
+    }))
+    .filter(
+      (window) =>
+        !Number.isNaN(window.startMs) &&
+        !Number.isNaN(window.endMs) &&
+        window.endMs > window.startMs
+    );
+
+  const safeBufferBeforeMs = Math.max(0, bufferBeforeMinutes) * 60_000;
+  const safeBufferAfterMs = Math.max(0, bufferAfterMinutes) * 60_000;
+  const safeMinNoticeMs = Math.max(0, minNoticeMinutes) * 60_000;
+  const minAllowedStartMs =
+    safeMinNoticeMs > 0
+      ? nowDate.getTime() + safeMinNoticeMs
+      : nowDate.getTime() + 1;
 
   const effectiveStepMinutes =
     stepMinutes && stepMinutes > 0
@@ -199,39 +335,94 @@ export function generateAvailableSlots(params: {
 
   const durationMs = durationInMinutes * 60_000;
   const stepMs = effectiveStepMinutes * 60_000;
-  const nowMs = (now ?? new Date()).getTime();
 
+  const bookingBusyWindows = existingBookings.map((booking) => {
+    const startMs = booking.startTime.getTime();
+    const endMs = booking.endTime.getTime();
+    const bBeforeMs = Math.max(0, booking.bufferBeforeMinutes ?? 0) * 60_000;
+    const bAfterMs = Math.max(0, booking.bufferAfterMinutes ?? 0) * 60_000;
+    return {
+      startMs,
+      endMs,
+      busyStartMs: startMs - bBeforeMs,
+      busyEndMs: endMs + bAfterMs,
+    };
+  });
+
+  const sortedIntervals = [...intervals].sort((a, b) =>
+    a.startTime.localeCompare(b.startTime)
+  );
+
+  const seenStartIso = new Set<string>();
   const slots: TimeSlot[] = [];
 
-  for (
-    let slotStartMs = windowStartUtc.getTime();
-    slotStartMs + durationMs <= windowEndUtc.getTime();
-    slotStartMs += stepMs
-  ) {
-    if (slotStartMs <= nowMs) {
-      continue;
-    }
-
-    const slotEndMs = slotStartMs + durationMs;
-    const hasConflict = existingBookings.some(
-      (booking) =>
-        slotStartMs < booking.endTime.getTime() &&
-        slotEndMs > booking.startTime.getTime()
+  for (const interval of sortedIntervals) {
+    const windowStartUtc = zonedWallTimeToUtc(
+      dateStr,
+      interval.startTime,
+      safeTimeZone
+    );
+    const windowEndUtc = zonedWallTimeToUtc(
+      dateStr,
+      interval.endTime,
+      safeTimeZone
     );
 
-    if (hasConflict) {
+    if (
+      Number.isNaN(windowStartUtc.getTime()) ||
+      Number.isNaN(windowEndUtc.getTime()) ||
+      windowEndUtc.getTime() <= windowStartUtc.getTime()
+    ) {
       continue;
     }
 
-    const slotStart = new Date(slotStartMs);
-    const slotEnd = new Date(slotEndMs);
+    for (
+      let slotStartMs = windowStartUtc.getTime();
+      slotStartMs + durationMs <= windowEndUtc.getTime();
+      slotStartMs += stepMs
+    ) {
+      if (slotStartMs < minAllowedStartMs) {
+        continue;
+      }
 
-    slots.push({
-      startTimeIso: slotStart.toISOString(),
-      endTimeIso: slotEnd.toISOString(),
-      providerTimeLabel: formatUtcTimeInZone(slotStart, providerTimezone),
-    });
+      const slotEndMs = slotStartMs + durationMs;
+
+      const hitsBlockedOverride = blockedWindows.some(
+        (blocked) =>
+          slotStartMs < blocked.endMs && slotEndMs > blocked.startMs
+      );
+      if (hitsBlockedOverride) {
+        continue;
+      }
+
+      const candidateBusyStartMs = slotStartMs - safeBufferBeforeMs;
+      const candidateBusyEndMs = slotEndMs + safeBufferAfterMs;
+
+      const hasBookingConflict = bookingBusyWindows.some(
+        (booking) =>
+          (candidateBusyStartMs < booking.endMs &&
+            candidateBusyEndMs > booking.startMs) ||
+          (slotStartMs < booking.busyEndMs && slotEndMs > booking.busyStartMs)
+      );
+      if (hasBookingConflict) {
+        continue;
+      }
+
+      const slotStart = new Date(slotStartMs);
+      const startTimeIso = slotStart.toISOString();
+      if (seenStartIso.has(startTimeIso)) {
+        continue;
+      }
+      seenStartIso.add(startTimeIso);
+
+      const slotEnd = new Date(slotEndMs);
+      slots.push({
+        startTimeIso,
+        endTimeIso: slotEnd.toISOString(),
+        providerTimeLabel: formatUtcTimeInZone(slotStart, safeTimeZone),
+      });
+    }
   }
 
-  return slots;
+  return slots.sort((a, b) => a.startTimeIso.localeCompare(b.startTimeIso));
 }
