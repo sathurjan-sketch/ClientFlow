@@ -13,7 +13,14 @@ import {
   CardTitle,
 } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import {
+  getServiceLocationLabel,
+  normalizeCurrency,
+  SERVICE_LOCATION_TYPES,
+  SUPPORTED_CURRENCIES,
+} from "@/lib/sri-lanka";
 import type { ServiceActionState } from "@/lib/validations/service";
 
 export type ServiceInitialData = {
@@ -22,11 +29,15 @@ export type ServiceInitialData = {
   description: string | null;
   durationInMinutes: number;
   price: number;
+  currency: string;
+  locationType: string;
+  locationDetails: string | null;
   isActive: boolean;
 };
 
 type ServiceFormProps = {
   mode: "create" | "edit";
+  defaultCurrency?: string;
   initialData?: ServiceInitialData;
 };
 
@@ -36,7 +47,24 @@ const INITIAL_STATE: ServiceActionState = {
   success: false,
 };
 
-export function ServiceForm({ mode, initialData }: ServiceFormProps) {
+function formatInitialPriceInput(
+  price: number | undefined,
+  currency: string
+): string {
+  if (price === undefined) {
+    return "0";
+  }
+  if (currency === "LKR" && price % 100 === 0) {
+    return String(price / 100);
+  }
+  return (price / 100).toFixed(2);
+}
+
+export function ServiceForm({
+  mode,
+  defaultCurrency = "LKR",
+  initialData,
+}: ServiceFormProps) {
   const router = useRouter();
 
   const action =
@@ -48,6 +76,12 @@ export function ServiceForm({ mode, initialData }: ServiceFormProps) {
   const [duration, setDuration] = useState<string>(
     String(initialData?.durationInMinutes ?? 30)
   );
+  const [currency, setCurrency] = useState<string>(
+    normalizeCurrency(initialData?.currency ?? defaultCurrency)
+  );
+  const [locationType, setLocationType] = useState<string>(
+    initialData?.locationType ?? "IN_PERSON"
+  );
 
   useEffect(() => {
     if (state.success) {
@@ -55,9 +89,14 @@ export function ServiceForm({ mode, initialData }: ServiceFormProps) {
     }
   }, [state.success, router]);
 
-  const defaultPriceDollars = initialData
-    ? (initialData.price / 100).toFixed(2)
-    : "0";
+  const initialCurrencyCode = normalizeCurrency(
+    initialData?.currency ?? defaultCurrency
+  );
+  const defaultPriceValue = formatInitialPriceInput(
+    initialData?.price,
+    initialCurrencyCode
+  );
+  const currencyPrefix = currency === "USD" ? "$" : "Rs.";
 
   return (
     <form action={formAction} className="space-y-6" noValidate>
@@ -87,7 +126,7 @@ export function ServiceForm({ mode, initialData }: ServiceFormProps) {
             required
             minLength={2}
             maxLength={100}
-            placeholder="30-Min Discovery Call"
+            placeholder="30-Min Consultation"
             error={state.fieldErrors?.title}
           />
 
@@ -109,10 +148,10 @@ export function ServiceForm({ mode, initialData }: ServiceFormProps) {
         <CardHeader>
           <CardTitle>Duration &amp; Pricing</CardTitle>
           <CardDescription>
-            Pick a session length preset or enter a custom duration and fee.
+            Pick a session length preset, currency ({currency}), and fee.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <CardContent className="space-y-5">
           <div className="space-y-2.5">
             <label
               htmlFor="durationInMinutes"
@@ -154,19 +193,79 @@ export function ServiceForm({ mode, initialData }: ServiceFormProps) {
             />
           </div>
 
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Select
+              id="currency"
+              name="currency"
+              label="Currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              error={state.fieldErrors?.currency}
+            >
+              {SUPPORTED_CURRENCIES.map((code) => (
+                <option key={code} value={code}>
+                  {code === "LKR" ? "LKR (Rs.)" : "USD ($)"}
+                </option>
+              ))}
+            </Select>
+
+            <Input
+              id="priceInDollars"
+              name="priceInDollars"
+              type="number"
+              label={`Price (${currency})`}
+              leadingAddon={currencyPrefix}
+              step={currency === "LKR" ? "1" : "0.01"}
+              min="0"
+              max="1000000"
+              required
+              defaultValue={defaultPriceValue}
+              hint="Enter 0 for a free consultation."
+              error={state.fieldErrors?.priceInDollars}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Session Location</CardTitle>
+          <CardDescription>
+            Let clients know where this appointment takes place.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <Select
+            id="locationType"
+            name="locationType"
+            label="Location Mode"
+            value={locationType}
+            onChange={(e) => setLocationType(e.target.value)}
+            error={state.fieldErrors?.locationType}
+          >
+            {SERVICE_LOCATION_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {getServiceLocationLabel(type)}
+              </option>
+            ))}
+          </Select>
+
           <Input
-            id="priceInDollars"
-            name="priceInDollars"
-            type="number"
-            label="Price (USD)"
-            leadingAddon="$"
-            step="0.01"
-            min="0"
-            max="100000"
-            required
-            defaultValue={defaultPriceDollars}
-            hint="Enter 0 for a free consultation."
-            error={state.fieldErrors?.priceInDollars}
+            id="locationDetails"
+            name="locationDetails"
+            type="text"
+            label="Location Note / Meeting Info"
+            optional
+            maxLength={240}
+            defaultValue={initialData?.locationDetails ?? ""}
+            placeholder={
+              locationType === "ONLINE"
+                ? "Google Meet or Zoom link sent before session"
+                : locationType === "CLIENT_LOCATION"
+                  ? "Within Colombo 1–7 limits"
+                  : "Main studio, Floor 2"
+            }
+            error={state.fieldErrors?.locationDetails}
           />
         </CardContent>
       </Card>

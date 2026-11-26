@@ -12,15 +12,26 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/Card";
-import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { ShareBookingKit } from "@/components/ui/ShareBookingKit";
+import { Textarea } from "@/components/ui/Textarea";
+import {
+  formatSriLankanPhone,
+  normalizeCurrency,
+  SUPPORTED_CURRENCIES,
+} from "@/lib/sri-lanka";
 import type { ProfileActionState } from "@/lib/validations/profile";
 
 type ProfileFormProps = {
   initialName: string | null;
   initialSlug: string | null;
   initialTimezone: string;
+  initialCurrency: string;
+  initialPhone: string | null;
+  initialBio: string | null;
+  initialBusinessAddress: string | null;
+  initialMapUrl: string | null;
 };
 
 type TimezoneGroup = {
@@ -30,7 +41,7 @@ type TimezoneGroup = {
 
 const TIMEZONE_GROUPS: readonly TimezoneGroup[] = [
   {
-    label: "Asia & Pacific",
+    label: "Sri Lanka & Asia",
     zones: [
       "Asia/Colombo",
       "Asia/Kolkata",
@@ -67,6 +78,11 @@ export function ProfileForm({
   initialName,
   initialSlug,
   initialTimezone,
+  initialCurrency,
+  initialPhone,
+  initialBio,
+  initialBusinessAddress,
+  initialMapUrl,
 }: ProfileFormProps) {
   const [state, formAction, isPending] = useActionState(
     updateProfileAction,
@@ -74,7 +90,10 @@ export function ProfileForm({
   );
   const [slugInput, setSlugInput] = useState(initialSlug ?? "");
   const [selectedTimezone, setSelectedTimezone] = useState(
-    initialTimezone || "UTC"
+    initialTimezone || "Asia/Colombo"
+  );
+  const [selectedCurrency, setSelectedCurrency] = useState<string>(
+    normalizeCurrency(initialCurrency)
   );
   const [timezoneSearch, setTimezoneSearch] = useState("");
 
@@ -132,23 +151,73 @@ export function ProfileForm({
         <CardHeader>
           <CardTitle>Business Profile</CardTitle>
           <CardDescription>
-            How your name appears across your public booking storefront and
-            client receipts.
+            Displayed on your public storefront, client booking confirmations,
+            and WhatsApp contact buttons.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-5">
           <Input
             id="name"
             name="name"
             type="text"
-            label="Display Name"
+            label="Business / Display Name"
             defaultValue={initialName ?? ""}
             required
             minLength={2}
             maxLength={80}
-            placeholder="Sarah Jenkins"
+            placeholder="Colombo Wellness Studio"
             error={state.fieldErrors?.name}
           />
+
+          <Input
+            id="phone"
+            name="phone"
+            type="tel"
+            label="WhatsApp Mobile Number"
+            optional
+            defaultValue={formatSriLankanPhone(initialPhone)}
+            placeholder="077 123 4567"
+            hint="Sri Lankan mobile format accepted (e.g., 077 123 4567 or +94 77 123 4567)."
+            error={state.fieldErrors?.phone}
+          />
+
+          <Textarea
+            id="bio"
+            name="bio"
+            label="Short Bio / Tagline"
+            optional
+            rows={2}
+            maxLength={300}
+            defaultValue={initialBio ?? ""}
+            placeholder="Licensed physiotherapy & wellness consultations in Colombo."
+            error={state.fieldErrors?.bio}
+          />
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Input
+              id="businessAddress"
+              name="businessAddress"
+              type="text"
+              label="Business Address"
+              optional
+              maxLength={200}
+              defaultValue={initialBusinessAddress ?? ""}
+              placeholder="42 Galle Road, Colombo 03"
+              error={state.fieldErrors?.businessAddress}
+            />
+
+            <Input
+              id="mapUrl"
+              name="mapUrl"
+              type="url"
+              label="Google Maps Link"
+              optional
+              maxLength={500}
+              defaultValue={initialMapUrl ?? ""}
+              placeholder="https://maps.google.com/?q=..."
+              error={state.fieldErrors?.mapUrl}
+            />
+          </div>
         </CardContent>
       </Card>
 
@@ -156,7 +225,7 @@ export function ProfileForm({
         <CardHeader>
           <CardTitle>Booking Page Link</CardTitle>
           <CardDescription>
-            Claim a memorable URL slug to share directly with your clients.
+            Claim a memorable URL slug and share it via WhatsApp or QR code.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -171,7 +240,7 @@ export function ProfileForm({
             required
             minLength={3}
             maxLength={40}
-            placeholder="sarah-jenkins"
+            placeholder="colombo-wellness"
             error={state.fieldErrors?.slug}
           />
 
@@ -185,24 +254,24 @@ export function ProfileForm({
               </p>
             </div>
             {savedSlug ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <CopyLinkButton
-                  path={`/${savedSlug}`}
-                  label="Copy Link"
-                  copiedLabel="Copied"
-                  variant="outline"
-                  size="sm"
-                />
-                <Link
-                  href={`/${savedSlug}`}
-                  className={buttonVariants({ variant: "secondary", size: "sm" })}
-                >
-                  <span>View</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
+              <Link
+                href={`/${savedSlug}`}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                <span>View Storefront</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             ) : null}
           </div>
+
+          {savedSlug ? (
+            <ShareBookingKit
+              path={`/${savedSlug}`}
+              title={initialName || savedSlug}
+              filenameSlug={savedSlug}
+              compact
+            />
+          ) : null}
         </CardContent>
       </Card>
 
@@ -210,11 +279,29 @@ export function ProfileForm({
         <CardHeader>
           <CardTitle>Regional Preferences</CardTitle>
           <CardDescription>
-            All availability windows and appointment reminders follow this IANA
-            timezone.
+            Choose your default currency and timezone for new services and
+            appointment scheduling.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-4">
+          <Select
+            id="currency"
+            name="currency"
+            label="Default Currency"
+            value={selectedCurrency}
+            onChange={(e) => setSelectedCurrency(e.target.value)}
+            hint="Existing services keep their saved currency until edited."
+            error={state.fieldErrors?.currency}
+          >
+            {SUPPORTED_CURRENCIES.map((code) => (
+              <option key={code} value={code}>
+                {code === "LKR"
+                  ? "LKR — Sri Lankan Rupee (Rs.)"
+                  : "USD — US Dollar ($)"}
+              </option>
+            ))}
+          </Select>
+
           <Input
             type="search"
             label="Filter Timezones"

@@ -25,6 +25,7 @@ const BOOKING_FIELDS = new Set<BookingField>([
   "serviceId",
   "startTimeIso",
   "clientName",
+  "clientPhone",
   "clientEmail",
   "clientNotes",
 ]);
@@ -71,6 +72,7 @@ export async function createBookingAction(
     serviceId: getStringField(formData, "serviceId"),
     startTimeIso: getStringField(formData, "startTimeIso"),
     clientName: getStringField(formData, "clientName"),
+    clientPhone: getStringField(formData, "clientPhone"),
     clientEmail: getStringField(formData, "clientEmail"),
     clientNotes: getStringField(formData, "clientNotes"),
   });
@@ -95,8 +97,14 @@ export async function createBookingAction(
     };
   }
 
-  const { serviceId, startTimeIso, clientName, clientEmail, clientNotes } =
-    parsed.data;
+  const {
+    serviceId,
+    startTimeIso,
+    clientName,
+    clientPhone,
+    clientEmail,
+    clientNotes,
+  } = parsed.data;
 
   const requestedStart = new Date(startTimeIso);
   if (Number.isNaN(requestedStart.getTime())) {
@@ -168,6 +176,7 @@ export async function createBookingAction(
           "23:59",
           providerTimezone
         );
+
         const dayStartUtc = new Date(
           rawDayStartUtc.getTime() - DAY_BOUND_BUFFER_MS
         );
@@ -214,8 +223,11 @@ export async function createBookingAction(
             serviceId: service.id,
             userId: service.userId,
             clientName,
+            clientPhone,
             clientEmail,
             clientNotes,
+            currency: service.currency,
+            priceSnapshot: service.price,
             startTime: requestedStart,
             endTime,
             status: "CONFIRMED",
@@ -230,6 +242,7 @@ export async function createBookingAction(
           slug: service.user.slug,
           serviceTitle: service.title,
           durationInMinutes: service.durationInMinutes,
+          currency: service.currency,
           priceInCents: service.price,
           startTime: requestedStart,
           endTime,
@@ -246,10 +259,12 @@ export async function createBookingAction(
     await sendBookingConfirmationEmails({
       bookingId: created.bookingId,
       clientName,
+      clientPhone,
       clientEmail,
       clientNotes,
       serviceTitle: created.serviceTitle,
       durationInMinutes: created.durationInMinutes,
+      currency: created.currency,
       priceInCents: created.priceInCents,
       startTime: created.startTime,
       endTime: created.endTime,

@@ -1,6 +1,24 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ServiceForm } from "@/components/dashboard/ServiceForm";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { requireCurrentUser } from "@/lib/auth";
+
+async function NewServiceContent() {
+  const user = await requireCurrentUser();
+  return <ServiceForm mode="create" defaultCurrency={user.currency} />;
+}
+
+function NewServiceSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Skeleton className="h-52" />
+      <Skeleton className="h-52" />
+      <Skeleton className="h-44" />
+    </div>
+  );
+}
 
 export default function NewServicePage() {
   return (
@@ -17,11 +35,13 @@ export default function NewServicePage() {
           New Service
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Define duration, pricing, and visibility for this bookable offering.
+          Define duration, pricing, session location, and visibility.
         </p>
       </div>
 
-      <ServiceForm mode="create" />
+      <Suspense fallback={<NewServiceSkeleton />}>
+        <NewServiceContent />
+      </Suspense>
     </div>
   );
 }

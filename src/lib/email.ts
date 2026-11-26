@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
-import { formatUtcTimeInZone } from "@/lib/slots";
+import { formatDateWithDayDDMMYYYY, formatUtcTimeInZone } from "@/lib/slots";
+import { formatSriLankanPhone } from "@/lib/sri-lanka";
 
 function escapeHtml(value: string): string {
   return value
@@ -9,20 +10,6 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-function formatAppointmentDate(date: Date, timeZone: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "full",
-      timeZone,
-    }).format(date);
-  } catch {
-    return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "full",
-      timeZone: "UTC",
-    }).format(date);
-  }
 }
 
 function getEmailClient(): { resend: Resend; from: string } | null {
@@ -45,10 +32,12 @@ function getEmailClient(): { resend: Resend; from: string } | null {
 export async function sendBookingConfirmationEmails(params: {
   bookingId: string;
   clientName: string;
-  clientEmail: string;
+  clientPhone: string | null;
+  clientEmail: string | null;
   clientNotes: string | null;
   serviceTitle: string;
   durationInMinutes: number;
+  currency: string;
   priceInCents: number;
   startTime: Date;
   endTime: Date;
@@ -64,10 +53,12 @@ export async function sendBookingConfirmationEmails(params: {
   const {
     bookingId,
     clientName,
+    clientPhone,
     clientEmail,
     clientNotes,
     serviceTitle,
     durationInMinutes,
+    currency,
     priceInCents,
     startTime,
     endTime,
@@ -76,14 +67,21 @@ export async function sendBookingConfirmationEmails(params: {
     providerTimezone,
   } = params;
 
-  const dateLabel = formatAppointmentDate(startTime, providerTimezone);
+  const dateLabel = formatDateWithDayDDMMYYYY(startTime, providerTimezone);
   const startLabel = formatUtcTimeInZone(startTime, providerTimezone);
   const endLabel = formatUtcTimeInZone(endTime, providerTimezone);
   const durationLabel = formatDuration(durationInMinutes);
-  const priceLabel = formatPriceFromCents(priceInCents);
+  const priceLabel = formatPriceFromCents(priceInCents, currency);
+
+  const contactSummary = [
+    clientPhone ? formatSriLankanPhone(clientPhone) : null,
+    clientEmail,
+  ]
+    .filter(Boolean)
+    .join(" / ");
 
   const safeClientName = escapeHtml(clientName);
-  const safeClientEmail = escapeHtml(clientEmail);
+  const safeContactSummary = escapeHtml(contactSummary || "No contact info");
   const safeServiceTitle = escapeHtml(serviceTitle);
   const safeProviderName = escapeHtml(providerName);
   const safeTimezone = escapeHtml(providerTimezone);
@@ -100,11 +98,11 @@ export async function sendBookingConfirmationEmails(params: {
     : null;
 
   const clientHtml = `
-    <div style="font-family: Arial, sans-serif; color: #18181b; line-height: 1.5; max-width: 560px; margin: 0 auto;">
-      <h2 style="margin-bottom: 8px;">Booking Confirmed</h2>
+    <div style="font-family: Arial, sans-serif; color: #101828; line-height: 1.5; max-width: 560px; margin: 0 auto;">
+      <h2 style="margin-bottom: 8px; color: #0F766E;">Booking Confirmed</h2>
       <p>Hi ${safeClientName},</p>
       <p>Your appointment with <strong>${safeProviderName}</strong> is confirmed.</p>
-      <div style="border: 1px solid #e4e4e7; border-radius: 8px; padding: 16px; margin: 16px 0; background: #fafafa;">
+      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px; margin: 16px 0; background: #F6F8FA;">
         <p style="margin: 4px 0;"><strong>Service:</strong> ${safeServiceTitle} (${safeDuration} &middot; ${safePrice})</p>
         <p style="margin: 4px 0;"><strong>Date:</strong> ${safeDateLabel}</p>
         <p style="margin: 4px 0;"><strong>Time:</strong> ${safeTimeRange} (${safeTimezone})</p>
@@ -113,18 +111,18 @@ export async function sendBookingConfirmationEmails(params: {
       </div>
       ${
         confirmationUrl
-          ? `<p><a href="${escapeHtml(confirmationUrl)}" style="color: #18181b; font-weight: 600;">View Booking Receipt</a></p>`
+          ? `<p><a href="${escapeHtml(confirmationUrl)}" style="color: #0F766E; font-weight: 600;">View Booking Receipt</a></p>`
           : ""
       }
     </div>
   `;
 
   const providerHtml = `
-    <div style="font-family: Arial, sans-serif; color: #18181b; line-height: 1.5; max-width: 560px; margin: 0 auto;">
-      <h2 style="margin-bottom: 8px;">New Booking Received</h2>
+    <div style="font-family: Arial, sans-serif; color: #101828; line-height: 1.5; max-width: 560px; margin: 0 auto;">
+      <h2 style="margin-bottom: 8px; color: #0F766E;">New Booking Received</h2>
       <p>Hi ${safeProviderName},</p>
-      <p><strong>${safeClientName}</strong> (${safeClientEmail}) booked <strong>${safeServiceTitle}</strong>.</p>
-      <div style="border: 1px solid #e4e4e7; border-radius: 8px; padding: 16px; margin: 16px 0; background: #fafafa;">
+      <p><strong>${safeClientName}</strong> (${safeContactSummary}) booked <strong>${safeServiceTitle}</strong>.</p>
+      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px; margin: 16px 0; background: #F6F8FA;">
         <p style="margin: 4px 0;"><strong>Date:</strong> ${safeDateLabel}</p>
         <p style="margin: 4px 0;"><strong>Time:</strong> ${safeTimeRange} (${safeTimezone})</p>
         <p style="margin: 4px 0;"><strong>Duration / Price:</strong> ${safeDuration} &middot; ${safePrice}</p>
@@ -135,20 +133,27 @@ export async function sendBookingConfirmationEmails(params: {
   `;
 
   try {
-    const results = await Promise.allSettled([
-      client.resend.emails.send({
-        from: client.from,
-        to: clientEmail,
-        subject: `Booking Confirmed: ${serviceTitle} with ${providerName}`,
-        html: clientHtml,
-      }),
+    const sends: Array<ReturnType<typeof client.resend.emails.send>> = [
       client.resend.emails.send({
         from: client.from,
         to: providerEmail,
         subject: `New Booking: ${serviceTitle} with ${clientName}`,
         html: providerHtml,
       }),
-    ]);
+    ];
+
+    if (clientEmail) {
+      sends.unshift(
+        client.resend.emails.send({
+          from: client.from,
+          to: clientEmail,
+          subject: `Booking Confirmed: ${serviceTitle} with ${providerName}`,
+          html: clientHtml,
+        })
+      );
+    }
+
+    const results = await Promise.allSettled(sends);
 
     for (const result of results) {
       if (result.status === "rejected") {
@@ -167,13 +172,17 @@ export async function sendBookingConfirmationEmails(params: {
 
 export async function sendBookingCancellationEmail(params: {
   clientName: string;
-  clientEmail: string;
+  clientEmail: string | null;
   serviceTitle: string;
   startTime: Date;
   endTime: Date;
   providerName: string;
   providerTimezone: string;
 }): Promise<void> {
+  if (!params.clientEmail) {
+    return;
+  }
+
   const client = getEmailClient();
   if (!client) {
     return;
@@ -189,7 +198,7 @@ export async function sendBookingCancellationEmail(params: {
     providerTimezone,
   } = params;
 
-  const dateLabel = formatAppointmentDate(startTime, providerTimezone);
+  const dateLabel = formatDateWithDayDDMMYYYY(startTime, providerTimezone);
   const startLabel = formatUtcTimeInZone(startTime, providerTimezone);
   const endLabel = formatUtcTimeInZone(endTime, providerTimezone);
 
@@ -201,11 +210,11 @@ export async function sendBookingCancellationEmail(params: {
   const safeTimezone = escapeHtml(providerTimezone);
 
   const html = `
-    <div style="font-family: Arial, sans-serif; color: #18181b; line-height: 1.5; max-width: 560px; margin: 0 auto;">
-      <h2 style="margin-bottom: 8px;">Appointment Cancelled</h2>
+    <div style="font-family: Arial, sans-serif; color: #101828; line-height: 1.5; max-width: 560px; margin: 0 auto;">
+      <h2 style="margin-bottom: 8px; color: #0F766E;">Appointment Cancelled</h2>
       <p>Hi ${safeClientName},</p>
       <p>Your appointment for <strong>${safeServiceTitle}</strong> with <strong>${safeProviderName}</strong> has been cancelled.</p>
-      <div style="border: 1px solid #e4e4e7; border-radius: 8px; padding: 16px; margin: 16px 0; background: #fafafa;">
+      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px; margin: 16px 0; background: #F6F8FA;">
         <p style="margin: 4px 0;"><strong>Original Date:</strong> ${safeDateLabel}</p>
         <p style="margin: 4px 0;"><strong>Original Time:</strong> ${safeTimeRange} (${safeTimezone})</p>
       </div>

@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import {
   CalendarCheck,
   Clock,
+  MapPin,
+  MessageCircle,
   MoreVertical,
   Pencil,
   Power,
@@ -19,6 +27,10 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
+import {
+  buildWhatsAppUrl,
+  getServiceLocationLabel,
+} from "@/lib/sri-lanka";
 
 export type ServiceCardItem = {
   id: string;
@@ -26,6 +38,9 @@ export type ServiceCardItem = {
   description: string | null;
   durationInMinutes: number;
   price: number;
+  currency: string;
+  locationType: string;
+  locationDetails: string | null;
   isActive: boolean;
   _count: {
     bookings: number;
@@ -37,6 +52,8 @@ type ServiceCardProps = {
   providerSlug?: string | null;
 };
 
+const emptySubscribe = () => () => {};
+
 export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -44,6 +61,12 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
   const [isToggling, startToggleTransition] = useTransition();
   const [isDeleting, startDeleteTransition] = useTransition();
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const origin = useSyncExternalStore(
+    emptySubscribe,
+    () => window.location.origin,
+    () => ""
+  );
 
   const isBusy = isToggling || isDeleting;
 
@@ -96,6 +119,13 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
       }
     });
   }
+
+  const servicePath = providerSlug
+    ? `/${providerSlug}/${service.id}`
+    : null;
+  const serviceShareUrl =
+    servicePath && origin ? `${origin}${servicePath}` : servicePath ?? "";
+  const formattedPrice = formatPriceFromCents(service.price, service.currency);
 
   return (
     <Card className="flex flex-col justify-between">
@@ -181,7 +211,11 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
               <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>{formatDuration(service.durationInMinutes)}</span>
             </Badge>
-            <Badge variant="teal">{formatPriceFromCents(service.price)}</Badge>
+            <Badge variant="teal">{formattedPrice}</Badge>
+            <Badge variant="outline">
+              <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>{getServiceLocationLabel(service.locationType)}</span>
+            </Badge>
             <Badge variant="default">
               <CalendarCheck className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
               <span>
@@ -237,14 +271,28 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
                 <span>Edit</span>
               </Link>
 
-              {providerSlug ? (
-                <CopyLinkButton
-                  path={`/${providerSlug}/${service.id}`}
-                  label="Copy Service Link"
-                  copiedLabel="Link Copied"
-                  variant="secondary"
-                  size="sm"
-                />
+              {servicePath ? (
+                <>
+                  <CopyLinkButton
+                    path={servicePath}
+                    label="Copy Link"
+                    copiedLabel="Copied"
+                    variant="secondary"
+                    size="sm"
+                  />
+                  <a
+                    href={buildWhatsAppUrl(
+                      "",
+                      `Book "${service.title}" (${formatDuration(service.durationInMinutes)} · ${formattedPrice}): ${serviceShareUrl}`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    <span>WhatsApp</span>
+                  </a>
+                </>
               ) : null}
             </div>
           )}

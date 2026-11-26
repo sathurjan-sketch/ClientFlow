@@ -26,6 +26,9 @@ async function EditServiceContent({
       description: true,
       durationInMinutes: true,
       price: true,
+      currency: true,
+      locationType: true,
+      locationDetails: true,
       isActive: true,
     },
   });
@@ -34,15 +37,21 @@ async function EditServiceContent({
     notFound();
   }
 
-  return <ServiceForm mode="edit" initialData={service} />;
+  return (
+    <ServiceForm
+      mode="edit"
+      defaultCurrency={user.currency}
+      initialData={service}
+    />
+  );
 }
 
 function EditServiceSkeleton() {
   return (
     <div className="space-y-6">
       <Skeleton className="h-52" />
+      <Skeleton className="h-52" />
       <Skeleton className="h-44" />
-      <Skeleton className="h-24" />
     </div>
   );
 }
@@ -66,7 +75,7 @@ export default function EditServicePage({
           Edit Service
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Update service details, duration, pricing, or booking status.
+          Update service details, pricing, location, or booking status.
         </p>
       </div>
 

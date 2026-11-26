@@ -1,7 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock, XCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  XCircle,
+} from "lucide-react";
 import { PrintReceiptButton } from "@/components/public/PrintReceiptButton";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
@@ -9,21 +17,13 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { formatUtcTimeInZone } from "@/lib/slots";
-
-function formatDateInZone(date: Date, timeZone: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "full",
-      timeZone,
-    }).format(date);
-  } catch {
-    return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "full",
-      timeZone: "UTC",
-    }).format(date);
-  }
-}
+import { formatDateWithDayDDMMYYYY, formatUtcTimeInZone } from "@/lib/slots";
+import {
+  buildBookingWhatsAppConfirmation,
+  buildWhatsAppUrl,
+  formatSriLankanPhone,
+  getServiceLocationLabel,
+} from "@/lib/sri-lanka";
 
 const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   CONFIRMED: "success",
@@ -43,8 +43,11 @@ async function ConfirmationContent({
     select: {
       id: true,
       clientName: true,
+      clientPhone: true,
       clientEmail: true,
       clientNotes: true,
+      currency: true,
+      priceSnapshot: true,
       startTime: true,
       endTime: true,
       status: true,
@@ -52,7 +55,8 @@ async function ConfirmationContent({
         select: {
           title: true,
           durationInMinutes: true,
-          price: true,
+          locationType: true,
+          locationDetails: true,
         },
       },
       user: {
@@ -60,6 +64,9 @@ async function ConfirmationContent({
           name: true,
           slug: true,
           timezone: true,
+          phone: true,
+          businessAddress: true,
+          mapUrl: true,
         },
       },
     },
@@ -71,10 +78,30 @@ async function ConfirmationContent({
 
   const providerName = booking.user.name || booking.user.slug || "Provider";
   const providerTimezone = booking.user.timezone;
-  const formattedDate = formatDateInZone(booking.startTime, providerTimezone);
+  const formattedDate = formatDateWithDayDDMMYYYY(
+    booking.startTime,
+    providerTimezone
+  );
   const startLabel = formatUtcTimeInZone(booking.startTime, providerTimezone);
   const endLabel = formatUtcTimeInZone(booking.endTime, providerTimezone);
+  const formattedPrice = formatPriceFromCents(
+    booking.priceSnapshot,
+    booking.currency
+  );
   const statusVariant = STATUS_BADGE_VARIANT[booking.status] ?? "success";
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  const confirmationUrl = appUrl
+    ? `${appUrl}/booking/confirmation/${booking.id}`
+    : `/booking/confirmation/${booking.id}`;
+
+  const whatsAppMessage = buildBookingWhatsAppConfirmation({
+    serviceTitle: booking.service.title,
+    dateLabel: formattedDate,
+    timeLabel: `${startLabel} - ${endLabel}`,
+    formattedPrice,
+    confirmationUrl,
+  });
 
   const StatusIcon =
     booking.status === "CANCELLED"
@@ -137,7 +164,7 @@ async function ConfirmationContent({
             <dd className="mt-1 text-sm font-medium text-heading">
               {booking.service.title} (
               {formatDuration(booking.service.durationInMinutes)} &middot;{" "}
-              {formatPriceFromCents(booking.service.price)})
+              {formattedPrice})
             </dd>
           </div>
 
@@ -171,10 +198,54 @@ async function ConfirmationContent({
 
           <div>
             <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Client Email
+              Client Contact
             </dt>
-            <dd className="mt-1 text-sm text-heading">{booking.clientEmail}</dd>
+            <dd className="mt-1 space-y-0.5 text-sm text-heading">
+              {booking.clientPhone ? (
+                <p>{formatSriLankanPhone(booking.clientPhone)}</p>
+              ) : null}
+              {booking.clientEmail ? <p>{booking.clientEmail}</p> : null}
+            </dd>
           </div>
+
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Location Type
+            </dt>
+            <dd className="mt-1 flex items-center gap-1.5 text-sm text-heading">
+              <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>{getServiceLocationLabel(booking.service.locationType)}</span>
+            </dd>
+            {booking.service.locationDetails ? (
+              <p className="mt-1 text-xs text-muted">
+                {booking.service.locationDetails}
+              </p>
+            ) : null}
+          </div>
+
+          {booking.user.businessAddress || booking.user.mapUrl ? (
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Address &amp; Directions
+              </dt>
+              <dd className="mt-1 space-y-1.5 text-sm text-heading">
+                {booking.user.businessAddress ? (
+                  <p>{booking.user.businessAddress}</p>
+                ) : null}
+                {booking.user.mapUrl ? (
+                  <a
+                    href={booking.user.mapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline print:hidden"
+                  >
+                    <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Open in Google Maps</span>
+                  </a>
+                ) : null}
+              </dd>
+            </div>
+          ) : null}
 
           {booking.clientNotes ? (
             <div className="sm:col-span-2">
@@ -189,17 +260,30 @@ async function ConfirmationContent({
         </dl>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 print:hidden">
-          {booking.user.slug ? (
-            <Link
-              href={`/${booking.user.slug}`}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Back to {providerName}&apos;s Page</span>
-            </Link>
-          ) : (
-            <span />
-          )}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {booking.user.slug ? (
+              <Link
+                href={`/${booking.user.slug}`}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Back to {providerName}&apos;s Page</span>
+              </Link>
+            ) : null}
+
+            {booking.user.phone ? (
+              <a
+                href={buildWhatsAppUrl(booking.user.phone, whatsAppMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ variant: "primary" })}
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <span>Message Provider on WhatsApp</span>
+              </a>
+            ) : null}
+          </div>
+
           <PrintReceiptButton />
         </div>
       </CardContent>

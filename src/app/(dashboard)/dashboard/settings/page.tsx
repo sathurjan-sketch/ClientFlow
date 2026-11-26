@@ -19,6 +19,11 @@ async function SettingsContent() {
       initialName={user.name}
       initialSlug={user.slug}
       initialTimezone={user.timezone}
+      initialCurrency={user.currency}
+      initialPhone={user.phone}
+      initialBio={user.bio}
+      initialBusinessAddress={user.businessAddress}
+      initialMapUrl={user.mapUrl}
     />
   );
 }
@@ -26,9 +31,9 @@ async function SettingsContent() {
 function SettingsSkeleton() {
   return (
     <div className="space-y-6">
-      <Skeleton className="h-44" />
-      <Skeleton className="h-48" />
+      <Skeleton className="h-72" />
       <Skeleton className="h-56" />
+      <Skeleton className="h-60" />
     </div>
   );
 }
@@ -41,8 +46,8 @@ export default function DashboardSettingsPage() {
           Settings
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Manage your business identity, public booking URL, timezone, and
-          workspace theme.
+          Manage your business identity, Sri Lankan localization, public booking
+          URL, and workspace theme.
         </p>
       </div>
 

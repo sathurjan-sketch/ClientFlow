@@ -1,13 +1,27 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CalendarX, Clock, Globe } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarX,
+  Clock,
+  Globe,
+  MapPin,
+  MessageCircle,
+  Navigation,
+} from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import {
+  buildWhatsAppUrl,
+  formatSriLankanPhone,
+  getServiceLocationLabel,
+} from "@/lib/sri-lanka";
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -29,6 +43,10 @@ async function PublicProviderContent({
       name: true,
       slug: true,
       timezone: true,
+      phone: true,
+      bio: true,
+      businessAddress: true,
+      mapUrl: true,
       services: {
         where: { isActive: true },
         orderBy: { createdAt: "asc" },
@@ -38,6 +56,9 @@ async function PublicProviderContent({
           description: true,
           durationInMinutes: true,
           price: true,
+          currency: true,
+          locationType: true,
+          locationDetails: true,
         },
       },
     },
@@ -53,9 +74,9 @@ async function PublicProviderContent({
     <div className="space-y-8">
       <Card className="overflow-hidden">
         <div className="h-1.5 w-full bg-primary" />
-        <CardContent className="p-6 sm:p-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+        <CardContent className="space-y-5 p-6 sm:p-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-primary text-[10px] font-bold text-primary-foreground">
                   CF
@@ -64,19 +85,60 @@ async function PublicProviderContent({
                   ClientFlow Booking
                 </p>
               </div>
-              <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-heading sm:text-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-heading sm:text-3xl">
                 {displayName}
               </h1>
-              <p className="mt-1.5 text-sm text-muted">
-                Choose a service below to view open times and reserve your
-                appointment.
+              <p className="text-sm leading-relaxed text-muted">
+                {provider.bio ||
+                  "Choose a service below to view open times and reserve your appointment."}
               </p>
             </div>
+
             <Badge variant="outline" className="w-fit shrink-0 px-3 py-1.5">
               <Globe className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>{provider.timezone}</span>
             </Badge>
           </div>
+
+          {provider.businessAddress || provider.mapUrl || provider.phone ? (
+            <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+              {provider.businessAddress ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>{provider.businessAddress}</span>
+                </span>
+              ) : null}
+
+              {provider.mapUrl ? (
+                <a
+                  href={provider.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  <Navigation className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Directions</span>
+                </a>
+              ) : null}
+
+              {provider.phone ? (
+                <a
+                  href={buildWhatsAppUrl(
+                    provider.phone,
+                    `Hi ${displayName}, I have a question about booking an appointment.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: "primary", size: "sm" })}
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    Contact on WhatsApp ({formatSriLankanPhone(provider.phone)})
+                  </span>
+                </a>
+              ) : null}
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -103,7 +165,14 @@ async function PublicProviderContent({
                     {service.title}
                   </h2>
                   <Badge variant="teal" className="shrink-0">
-                    {formatPriceFromCents(service.price)}
+                    {formatPriceFromCents(service.price, service.currency)}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">
+                    <MapPin className="h-3 w-3 text-primary" aria-hidden="true" />
+                    <span>{getServiceLocationLabel(service.locationType)}</span>
                   </Badge>
                 </div>
 
@@ -142,7 +211,7 @@ async function PublicProviderContent({
 function PublicProviderSkeleton() {
   return (
     <div className="space-y-8">
-      <Skeleton className="h-36" />
+      <Skeleton className="h-44" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Skeleton className="h-48" />
         <Skeleton className="h-48" />

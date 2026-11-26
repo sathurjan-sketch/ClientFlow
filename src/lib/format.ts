@@ -3,15 +3,40 @@ const usdFormatter = new Intl.NumberFormat("en-US", {
   currency: "USD",
 });
 
+const lkrWholeFormatter = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+const lkrDecimalFormatter = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 /**
- * Formats an integer price stored in cents into a display currency string.
+ * Formats an integer price stored in minor units (cents) into "Rs. 3,500" (LKR) or "$75.00" (USD).
  */
-export function formatPriceFromCents(cents: number): string {
+export function formatPriceFromCents(
+  cents: number,
+  currency: string = "LKR"
+): string {
   if (!Number.isFinite(cents) || cents === 0) {
     return "Free";
   }
 
-  return usdFormatter.format(cents / 100);
+  const normalizedCurrency = currency.trim().toUpperCase();
+  const majorAmount = cents / 100;
+
+  if (normalizedCurrency === "USD") {
+    return usdFormatter.format(majorAmount);
+  }
+
+  const hasFraction = Math.abs(cents % 100) !== 0;
+  const formattedNumber = hasFraction
+    ? lkrDecimalFormatter.format(majorAmount)
+    : lkrWholeFormatter.format(majorAmount);
+
+  return `Rs. ${formattedNumber}`;
 }
 
 /**

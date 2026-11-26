@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Clock } from "lucide-react";
+import { ArrowLeft, Clock, MapPin } from "lucide-react";
 import { BookingScheduler } from "@/components/public/BookingScheduler";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import { getServiceLocationLabel } from "@/lib/sri-lanka";
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -34,6 +35,9 @@ async function ServiceBookingContent({
       description: true,
       durationInMinutes: true,
       price: true,
+      currency: true,
+      locationType: true,
+      locationDetails: true,
       user: {
         select: {
           id: true,
@@ -84,14 +88,23 @@ async function ServiceBookingContent({
                     {service.description}
                   </p>
                 ) : null}
+                {service.locationDetails ? (
+                  <p className="mt-2 text-xs text-muted">
+                    Location note: {service.locationDetails}
+                  </p>
+                ) : null}
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <Badge variant="outline">
                   <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <span>{formatDuration(service.durationInMinutes)}</span>
                 </Badge>
+                <Badge variant="outline">
+                  <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>{getServiceLocationLabel(service.locationType)}</span>
+                </Badge>
                 <Badge variant="teal">
-                  {formatPriceFromCents(service.price)}
+                  {formatPriceFromCents(service.price, service.currency)}
                 </Badge>
               </div>
             </div>
@@ -108,6 +121,7 @@ async function ServiceBookingContent({
           title: service.title,
           durationInMinutes: service.durationInMinutes,
           price: service.price,
+          currency: service.currency,
         }}
         enabledDaysOfWeek={enabledDaysOfWeek}
       />

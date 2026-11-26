@@ -1,8 +1,16 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CalendarCheck, Clock, Mail, StickyNote } from "lucide-react";
+import {
+  CalendarCheck,
+  Clock,
+  Mail,
+  MessageCircle,
+  Phone,
+  StickyNote,
+} from "lucide-react";
 import { BookingRowActions } from "@/components/dashboard/BookingRowActions";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
+import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -10,7 +18,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { requireCurrentUser } from "@/lib/auth";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { formatUtcTimeInZone } from "@/lib/slots";
+import { formatDateWithDayDDMMYYYY, formatUtcTimeInZone } from "@/lib/slots";
+import { buildWhatsAppUrl, formatSriLankanPhone } from "@/lib/sri-lanka";
 
 type BookingFilter = "upcoming" | "past" | "cancelled";
 
@@ -19,20 +28,6 @@ function normalizeFilter(raw?: string): BookingFilter {
     return raw;
   }
   return "upcoming";
-}
-
-function formatDateInZone(date: Date, timeZone: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "medium",
-      timeZone,
-    }).format(date);
-  } catch {
-    return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "medium",
-      timeZone: "UTC",
-    }).format(date);
-  }
 }
 
 const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
@@ -108,6 +103,7 @@ async function BookingsContent({
               title: true,
               durationInMinutes: true,
               price: true,
+              currency: true,
             },
           },
         },
@@ -167,7 +163,7 @@ async function BookingsContent({
       ) : (
         <div className="space-y-4">
           {bookings.map((booking) => {
-            const formattedDate = formatDateInZone(
+            const formattedDate = formatDateWithDayDDMMYYYY(
               booking.startTime,
               user.timezone
             );
@@ -181,6 +177,11 @@ async function BookingsContent({
             );
             const statusVariant =
               STATUS_BADGE_VARIANT[booking.status] ?? "success";
+            const formattedPrice = formatPriceFromCents(
+              booking.priceSnapshot,
+              booking.currency
+            );
+            const formattedPhone = formatSriLankanPhone(booking.clientPhone);
 
             return (
               <Card key={booking.id}>
@@ -205,21 +206,31 @@ async function BookingsContent({
                         <Badge variant="teal">{booking.service.title}</Badge>
                         <span className="text-xs font-medium text-muted">
                           {formatDuration(booking.service.durationInMinutes)}{" "}
-                          &middot; {formatPriceFromCents(booking.service.price)}
+                          &middot; {formattedPrice}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted">
                         <span className="font-semibold text-heading">
                           {booking.clientName}
                         </span>
-                        <a
-                          href={`mailto:${booking.clientEmail}`}
-                          className="inline-flex items-center gap-1.5 text-primary transition-colors hover:underline"
-                        >
-                          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{booking.clientEmail}</span>
-                        </a>
+
+                        {formattedPhone ? (
+                          <span className="inline-flex items-center gap-1.5 text-heading">
+                            <Phone className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                            <span>{formattedPhone}</span>
+                          </span>
+                        ) : null}
+
+                        {booking.clientEmail ? (
+                          <a
+                            href={`mailto:${booking.clientEmail}`}
+                            className="inline-flex items-center gap-1.5 text-primary transition-colors hover:underline"
+                          >
+                            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{booking.clientEmail}</span>
+                          </a>
+                        ) : null}
                       </div>
 
                       {booking.clientNotes ? (
@@ -233,14 +244,35 @@ async function BookingsContent({
                       ) : null}
                     </div>
 
-                    {filter === "upcoming" ? (
-                      <div className="shrink-0">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+                      {booking.clientPhone ? (
+                        <a
+                          href={buildWhatsAppUrl(
+                            booking.clientPhone,
+                            `Hi ${booking.clientName}, regarding your ${booking.service.title} appointment on ${formattedDate} at ${startLabel}.`
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={buttonVariants({
+                            variant: "outline",
+                            size: "sm",
+                          })}
+                        >
+                          <MessageCircle
+                            className="h-4 w-4 text-primary"
+                            aria-hidden="true"
+                          />
+                          <span>WhatsApp Client</span>
+                        </a>
+                      ) : null}
+
+                      {filter === "upcoming" ? (
                         <BookingRowActions
                           bookingId={booking.id}
                           clientName={booking.clientName}
                         />
-                      </div>
-                    ) : null}
+                      ) : null}
+                    </div>
                   </div>
                 </CardContent>
               </Card>

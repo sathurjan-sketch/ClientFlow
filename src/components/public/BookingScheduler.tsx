@@ -29,12 +29,14 @@ type BookingSchedulerProps = {
     title: string;
     durationInMinutes: number;
     price: number;
+    currency: string;
   };
   enabledDaysOfWeek: number[];
 };
 
 type CalendarDay = {
   dateStr: string;
+  displayDateDDMMYYYY: string;
   dayOfWeek: number;
   weekdayLabel: string;
   dayNumber: string;
@@ -94,9 +96,10 @@ function buildNext30Days(
 
     days.push({
       dateStr: `${y}-${m}-${d}`,
+      displayDateDDMMYYYY: `${d}/${m}/${y}`,
       dayOfWeek,
       weekdayLabel: weekdayFormatter.format(date),
-      dayNumber: String(date.getUTCDate()),
+      dayNumber: d,
       monthLabel: monthFormatter.format(date),
       isEnabled: enabledSet.has(dayOfWeek),
     });
@@ -238,6 +241,10 @@ export function BookingScheduler({
     },
   ];
 
+  const selectedDateDisplay = selectedDayInfo
+    ? `${selectedDayInfo.weekdayLabel}, ${selectedDayInfo.displayDateDDMMYYYY}`
+    : selectedDate;
+
   return (
     <div className="space-y-6">
       <nav aria-label="Booking progress">
@@ -327,16 +334,13 @@ export function BookingScheduler({
           <div>
             <CardTitle>Select a Time</CardTitle>
             <CardDescription>
-              Pick an available start time for your session.
+              Pick an available start time (12-hour AM/PM).
             </CardDescription>
           </div>
           {selectedDayInfo ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {selectedDayInfo.weekdayLabel}, {selectedDayInfo.monthLabel}{" "}
-                {selectedDayInfo.dayNumber}
-              </span>
+              <span>{selectedDateDisplay}</span>
             </span>
           ) : null}
         </CardHeader>
@@ -391,11 +395,10 @@ export function BookingScheduler({
             <CardTitle>Enter Your Details</CardTitle>
             <CardDescription>
               {service.title} ({formatDuration(service.durationInMinutes)} &middot;{" "}
-              {formatPriceFromCents(service.price)}) with {providerName} on{" "}
+              {formatPriceFromCents(service.price, service.currency)}) with{" "}
+              {providerName} on{" "}
               <span className="font-semibold text-heading">
-                {selectedDayInfo
-                  ? `${selectedDayInfo.weekdayLabel}, ${selectedDayInfo.monthLabel} ${selectedDayInfo.dayNumber}`
-                  : selectedDate}
+                {selectedDateDisplay}
               </span>{" "}
               at{" "}
               <span className="font-semibold text-heading">
@@ -429,17 +432,27 @@ export function BookingScheduler({
                 </p>
               ) : null}
 
+              <Input
+                id="clientName"
+                name="clientName"
+                type="text"
+                label="Full Name"
+                required
+                minLength={2}
+                maxLength={80}
+                placeholder="Kavindu Perera"
+                error={state.fieldErrors?.clientName}
+              />
+
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Input
-                  id="clientName"
-                  name="clientName"
-                  type="text"
-                  label="Full Name"
-                  required
-                  minLength={2}
-                  maxLength={80}
-                  placeholder="Alex Morgan"
-                  error={state.fieldErrors?.clientName}
+                  id="clientPhone"
+                  name="clientPhone"
+                  type="tel"
+                  label="WhatsApp / Mobile Number"
+                  placeholder="077 123 4567"
+                  hint="Sri Lankan 07X XXX XXXX, +94 7X XXX XXXX, or international number."
+                  error={state.fieldErrors?.clientPhone}
                 />
 
                 <Input
@@ -447,8 +460,9 @@ export function BookingScheduler({
                   name="clientEmail"
                   type="email"
                   label="Email Address"
-                  required
-                  placeholder="alex@example.com"
+                  optional
+                  placeholder="kavindu@example.com"
+                  hint="Provide a mobile number, email address, or both."
                   error={state.fieldErrors?.clientEmail}
                 />
               </div>

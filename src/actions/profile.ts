@@ -6,8 +6,20 @@ import { requireCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   type ProfileActionState,
+  type ProfileField,
   profileSchema,
 } from "@/lib/validations/profile";
+
+const PROFILE_FIELDS = new Set<ProfileField>([
+  "name",
+  "slug",
+  "timezone",
+  "currency",
+  "phone",
+  "bio",
+  "businessAddress",
+  "mapUrl",
+]);
 
 function getStringField(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -24,6 +36,11 @@ export async function updateProfileAction(
     name: getStringField(formData, "name"),
     slug: getStringField(formData, "slug"),
     timezone: getStringField(formData, "timezone"),
+    currency: getStringField(formData, "currency") || user.currency || "LKR",
+    phone: getStringField(formData, "phone"),
+    bio: getStringField(formData, "bio"),
+    businessAddress: getStringField(formData, "businessAddress"),
+    mapUrl: getStringField(formData, "mapUrl"),
   });
 
   if (!parsed.success) {
@@ -31,10 +48,11 @@ export async function updateProfileAction(
     for (const issue of parsed.error.issues) {
       const field = issue.path[0];
       if (
-        (field === "name" || field === "slug" || field === "timezone") &&
-        !fieldErrors[field]
+        typeof field === "string" &&
+        PROFILE_FIELDS.has(field as ProfileField) &&
+        !fieldErrors[field as ProfileField]
       ) {
-        fieldErrors[field] = issue.message;
+        fieldErrors[field as ProfileField] = issue.message;
       }
     }
 
@@ -45,7 +63,16 @@ export async function updateProfileAction(
     };
   }
 
-  const { name, slug, timezone } = parsed.data;
+  const {
+    name,
+    slug,
+    timezone,
+    currency,
+    phone,
+    bio,
+    businessAddress,
+    mapUrl,
+  } = parsed.data;
 
   const existingSlugOwner = await prisma.user.findFirst({
     where: {
@@ -71,6 +98,11 @@ export async function updateProfileAction(
         name,
         slug,
         timezone,
+        currency,
+        phone,
+        bio,
+        businessAddress,
+        mapUrl,
       },
     });
   } catch (error) {
@@ -91,9 +123,14 @@ export async function updateProfileAction(
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/services");
+  revalidatePath(`/${slug}`);
+  if (user.slug && user.slug !== slug) {
+    revalidatePath(`/${user.slug}`);
+  }
 
   return {
     success: true,
-    message: "Profile updated successfully.",
+    message: "Settings updated successfully.",
   };
 }

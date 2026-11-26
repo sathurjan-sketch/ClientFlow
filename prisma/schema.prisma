@@ -19,14 +19,19 @@ enum BookingStatus {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  clerkId   String   @unique
-  email     String   @unique
-  name      String?
-  slug      String?  @unique
-  timezone  String   @default("UTC")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String   @id @default(cuid())
+  clerkId         String   @unique
+  email           String   @unique
+  name            String?
+  slug            String?  @unique
+  timezone        String   @default("Asia/Colombo")
+  currency        String   @default("LKR")
+  phone           String?
+  bio             String?
+  businessAddress String?
+  mapUrl          String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   services       Service[]
   availabilities Availability[]
@@ -39,7 +44,10 @@ model Service {
   title             String
   description       String?
   durationInMinutes Int
-  price             Int // stored in cents
+  price             Int // stored in minor units (cents / LKR cents)
+  currency          String   @default("LKR")
+  locationType      String   @default("IN_PERSON")
+  locationDetails   String?
   isActive          Boolean  @default(true)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -63,17 +71,20 @@ model Availability {
 }
 
 model Booking {
-  id          String        @id @default(cuid())
-  serviceId   String
-  userId      String
-  clientName  String
-  clientEmail String
-  clientNotes String?
-  startTime   DateTime
-  endTime     DateTime
-  status      BookingStatus @default(CONFIRMED)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id            String        @id @default(cuid())
+  serviceId     String
+  userId        String
+  clientName    String
+  clientEmail   String?
+  clientPhone   String?
+  clientNotes   String?
+  currency      String        @default("LKR")
+  priceSnapshot Int           @default(0)
+  startTime     DateTime
+  endTime       DateTime
+  status        BookingStatus @default(CONFIRMED)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   service Service @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)

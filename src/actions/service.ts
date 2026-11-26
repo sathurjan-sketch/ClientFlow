@@ -15,7 +15,10 @@ const SERVICE_FIELDS = new Set<ServiceField>([
   "title",
   "description",
   "durationInMinutes",
+  "currency",
   "priceInDollars",
+  "locationType",
+  "locationDetails",
   "isActive",
 ]);
 
@@ -49,15 +52,26 @@ function getOptionalBooleanField(
 }
 
 function parseServiceFormData(
-  formData: FormData
+  formData: FormData,
+  defaultCurrency: string
 ):
   | { success: true; data: ServiceInput }
   | { success: false; state: ServiceActionState } {
+  const rawCurrency = getStringField(formData, "currency").trim().toUpperCase();
+  const rawLocationType = getStringField(formData, "locationType")
+    .trim()
+    .toUpperCase();
+
   const parsed = serviceSchema.safeParse({
     title: getStringField(formData, "title"),
     description: getStringField(formData, "description"),
     durationInMinutes: getStringField(formData, "durationInMinutes"),
+    currency:
+      rawCurrency ||
+      (defaultCurrency.toUpperCase() === "USD" ? "USD" : "LKR"),
     priceInDollars: getStringField(formData, "priceInDollars"),
+    locationType: rawLocationType || "IN_PERSON",
+    locationDetails: getStringField(formData, "locationDetails"),
     isActive: getOptionalBooleanField(formData, "isActive"),
   });
 
@@ -101,13 +115,21 @@ export async function createServiceAction(
 ): Promise<ServiceActionState> {
   const user = await requireCurrentUser();
 
-  const result = parseServiceFormData(formData);
+  const result = parseServiceFormData(formData, user.currency);
   if (!result.success) {
     return result.state;
   }
 
-  const { title, description, durationInMinutes, priceInCents, isActive } =
-    result.data;
+  const {
+    title,
+    description,
+    durationInMinutes,
+    currency,
+    priceInCents,
+    locationType,
+    locationDetails,
+    isActive,
+  } = result.data;
 
   await prisma.service.create({
     data: {
@@ -115,7 +137,10 @@ export async function createServiceAction(
       title,
       description,
       durationInMinutes,
+      currency,
       price: priceInCents,
+      locationType,
+      locationDetails,
       isActive,
     },
   });
@@ -137,7 +162,7 @@ export async function updateServiceAction(
 
   const existing = await prisma.service.findFirst({
     where: { id: serviceId, userId: user.id },
-    select: { id: true },
+    select: { id: true, currency: true },
   });
 
   if (!existing) {
@@ -147,13 +172,21 @@ export async function updateServiceAction(
     };
   }
 
-  const result = parseServiceFormData(formData);
+  const result = parseServiceFormData(formData, existing.currency);
   if (!result.success) {
     return result.state;
   }
 
-  const { title, description, durationInMinutes, priceInCents, isActive } =
-    result.data;
+  const {
+    title,
+    description,
+    durationInMinutes,
+    currency,
+    priceInCents,
+    locationType,
+    locationDetails,
+    isActive,
+  } = result.data;
 
   await prisma.service.update({
     where: { id: existing.id },
@@ -161,7 +194,10 @@ export async function updateServiceAction(
       title,
       description,
       durationInMinutes,
+      currency,
       price: priceInCents,
+      locationType,
+      locationDetails,
       isActive,
     },
   });

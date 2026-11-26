@@ -14,12 +14,17 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ShareBookingKit } from "@/components/ui/ShareBookingKit";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { requireCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { formatUtcTimeInZone, zonedWallTimeToUtc } from "@/lib/slots";
+import {
+  formatDateWithDayDDMMYYYY,
+  formatUtcTimeInZone,
+  zonedWallTimeToUtc,
+} from "@/lib/slots";
+import { formatSriLankanPhone } from "@/lib/sri-lanka";
 
 function getTodayDateStringInZone(timeZone: string, now: Date): string {
   try {
@@ -52,24 +57,6 @@ function getTimeGreeting(timeZone: string, now: Date): string {
     return "Good evening";
   } catch {
     return "Welcome back";
-  }
-}
-
-function formatBookingDate(date: Date, timezone: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      timeZone: timezone,
-    }).format(date);
-  } catch {
-    return new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    }).format(date);
   }
 }
 
@@ -177,7 +164,7 @@ async function DashboardOverviewContent() {
       description:
         totalBookingsCount > 0
           ? `${totalBookingsCount} ${totalBookingsCount === 1 ? "booking" : "bookings"} recorded`
-          : "Share your storefront link to receive bookings.",
+          : "Share your storefront link or QR code to receive bookings.",
       done: totalBookingsCount > 0,
       href: user.slug ? `/${user.slug}` : "/dashboard/settings",
       cta: user.slug ? "Open Storefront" : "Finish Setup",
@@ -223,7 +210,9 @@ async function DashboardOverviewContent() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="teal">Overview</Badge>
-              <span className="text-xs text-muted">{user.timezone}</span>
+              <span className="text-xs text-muted">
+                {user.timezone} &middot; {user.currency}
+              </span>
             </div>
             <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight text-heading">
               {greeting}, {displayName}
@@ -233,13 +222,13 @@ async function DashboardOverviewContent() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             {user.slug ? (
-              <CopyLinkButton
-                path={`/${user.slug}`}
-                label="Copy Share Link"
-                copiedLabel="Link Copied"
-                variant="outline"
-                size="sm"
-              />
+              <Link
+                href={`/${user.slug}`}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                <span>Open Storefront</span>
+              </Link>
             ) : null}
 
             <Link
@@ -254,34 +243,11 @@ async function DashboardOverviewContent() {
       </Card>
 
       {user.slug ? (
-        <Card className="border-primary-border bg-primary-soft/50">
-          <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Public Booking Storefront
-              </p>
-              <p className="mt-0.5 truncate font-mono text-sm font-medium text-heading">
-                /{user.slug}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <CopyLinkButton
-                path={`/${user.slug}`}
-                label="Copy Link"
-                copiedLabel="Copied"
-                variant="outline"
-                size="sm"
-              />
-              <Link
-                href={`/${user.slug}`}
-                className={buttonVariants({ variant: "primary", size: "sm" })}
-              >
-                <span>Open Storefront</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+        <ShareBookingKit
+          path={`/${user.slug}`}
+          title={displayName}
+          filenameSlug={user.slug}
+        />
       ) : null}
 
       <section
@@ -316,7 +282,11 @@ async function DashboardOverviewContent() {
               {completedSteps} of {onboardingSteps.length} milestones completed
             </p>
           </div>
-          <Badge variant={completedSteps === onboardingSteps.length ? "success" : "teal"}>
+          <Badge
+            variant={
+              completedSteps === onboardingSteps.length ? "success" : "teal"
+            }
+          >
             {progressPercent}% Ready
           </Badge>
         </CardHeader>
@@ -410,7 +380,7 @@ async function DashboardOverviewContent() {
         ) : (
           <ul className="divide-y divide-border">
             {upcomingBookings.map((booking) => {
-              const dateLabel = formatBookingDate(
+              const dateLabel = formatDateWithDayDDMMYYYY(
                 booking.startTime,
                 user.timezone
               );
@@ -422,6 +392,15 @@ async function DashboardOverviewContent() {
                 booking.endTime,
                 user.timezone
               );
+              const contactLine = [
+                booking.clientPhone
+                  ? formatSriLankanPhone(booking.clientPhone)
+                  : null,
+                booking.clientEmail,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+
               return (
                 <li
                   key={booking.id}
@@ -442,7 +421,7 @@ async function DashboardOverviewContent() {
                     </div>
                     <p className="truncate text-xs text-muted">
                       {booking.service.title} ({booking.service.durationInMinutes}{" "}
-                      min) &middot; {booking.clientEmail}
+                      min){contactLine ? ` · ${contactLine}` : ""}
                     </p>
                   </div>
                   <div className="shrink-0 text-left sm:text-right">

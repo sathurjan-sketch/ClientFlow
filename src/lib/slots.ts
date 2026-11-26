@@ -145,6 +145,44 @@ export function formatUtcTimeInZone(date: Date, timeZone: string): string {
 }
 
 /**
+ * Formats a UTC Date as "DD/MM/YYYY" (e.g. "30/11/2026") in the target timezone.
+ */
+export function formatDateDDMMYYYY(date: Date, timeZone: string): string {
+  const safeTimeZone = resolveSafeTimeZone(timeZone);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: safeTimeZone,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).formatToParts(date);
+
+  const values: Record<string, string> = {};
+  for (const part of parts) {
+    if (part.type !== "literal") {
+      values[part.type] = part.value;
+    }
+  }
+
+  return `${values.day}/${values.month}/${values.year}`;
+}
+
+/**
+ * Formats a UTC Date as "Mon, 30/11/2026" in the target timezone.
+ */
+export function formatDateWithDayDDMMYYYY(
+  date: Date,
+  timeZone: string
+): string {
+  const safeTimeZone = resolveSafeTimeZone(timeZone);
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    timeZone: safeTimeZone,
+    weekday: "short",
+  }).format(date);
+
+  return `${weekday}, ${formatDateDDMMYYYY(date, safeTimeZone)}`;
+}
+
+/**
  * Generates available non-overlapping future booking slots for a given date and service duration.
  */
 export function generateAvailableSlots(params: {
