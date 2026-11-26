@@ -23,7 +23,9 @@ import {
   buildBookingWhatsAppConfirmation,
   buildWhatsAppUrl,
   formatSriLankanPhone,
+  getPaymentStatusLabel,
   getServiceLocationLabel,
+  getServicePaymentPolicyShortLabel,
 } from "@/lib/sri-lanka";
 
 const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
@@ -32,6 +34,14 @@ const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   COMPLETED: "teal",
   CANCELLED: "danger",
   NO_SHOW: "default",
+};
+
+const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
+  PAID: "success",
+  DEPOSIT_PAID: "teal",
+  UNPAID: "warning",
+  REFUND_PENDING: "danger",
+  REFUNDED: "default",
 };
 
 async function ConfirmationContent({
@@ -55,12 +65,15 @@ async function ConfirmationContent({
       startTime: true,
       endTime: true,
       status: true,
+      paymentStatus: true,
       service: {
         select: {
           title: true,
           durationInMinutes: true,
           locationType: true,
           locationDetails: true,
+          paymentPolicy: true,
+          depositAmount: true,
         },
       },
       user: {
@@ -147,9 +160,19 @@ async function ConfirmationContent({
             </div>
           </div>
 
-          <Badge variant={statusVariant} className="w-fit shrink-0 px-3 py-1">
-            {booking.status.replace("_", "-")}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={statusVariant} className="w-fit shrink-0 px-3 py-1">
+              {booking.status.replace("_", "-")}
+            </Badge>
+            <Badge
+              variant={
+                PAYMENT_STATUS_BADGE_VARIANT[booking.paymentStatus] ?? "outline"
+              }
+              className="w-fit shrink-0 px-3 py-1"
+            >
+              {getPaymentStatusLabel(booking.paymentStatus)}
+            </Badge>
+          </div>
         </div>
 
         <dl className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -170,6 +193,18 @@ async function ConfirmationContent({
               {booking.service.title} (
               {formatDuration(booking.service.durationInMinutes)} &middot;{" "}
               {formattedPrice})
+            </dd>
+            <dd className="mt-0.5 text-xs text-muted">
+              {booking.service.paymentPolicy === "DEPOSIT_REQUIRED" &&
+              booking.service.depositAmount > 0
+                ? `Deposit required: ${formatPriceFromCents(
+                    booking.service.depositAmount,
+                    booking.currency
+                  )}`
+                : getServicePaymentPolicyShortLabel(
+                    booking.service.paymentPolicy
+                  )}{" "}
+              &middot; Payment: {getPaymentStatusLabel(booking.paymentStatus)}
             </dd>
           </div>
 

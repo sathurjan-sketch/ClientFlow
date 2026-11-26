@@ -29,6 +29,8 @@ async function EditServiceContent({
       currency: true,
       locationType: true,
       locationDetails: true,
+      paymentPolicy: true,
+      depositAmount: true,
       bufferBeforeMinutes: true,
       bufferAfterMinutes: true,
       minNoticeMinutes: true,

@@ -20,8 +20,16 @@ import type { Prisma } from "@/generated/prisma/client";
 import { requireCurrentUser } from "@/lib/auth";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { formatDateWithDayDDMMYYYY, formatUtcTimeInZone } from "@/lib/slots";
-import { buildWhatsAppUrl, formatSriLankanPhone } from "@/lib/sri-lanka";
+import {
+  formatDateDDMMYYYY,
+  formatDateWithDayDDMMYYYY,
+  formatUtcTimeInZone,
+} from "@/lib/slots";
+import {
+  buildWhatsAppUrl,
+  formatSriLankanPhone,
+  getPaymentStatusLabel,
+} from "@/lib/sri-lanka";
 
 type BookingFilter =
   | "all"
@@ -57,6 +65,14 @@ const SOURCE_LABELS: Record<string, string> = {
   MANUAL_PHONE: "Phone",
   WHATSAPP: "WhatsApp",
   WALK_IN: "Walk-In",
+};
+
+const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
+  PAID: "success",
+  DEPOSIT_PAID: "teal",
+  UNPAID: "warning",
+  REFUND_PENDING: "danger",
+  REFUNDED: "default",
 };
 
 const EMPTY_STATE_COPY: Record<
@@ -197,6 +213,19 @@ async function BookingsContent({
             id: true,
             title: true,
             durationInMinutes: true,
+          },
+        },
+        payments: {
+          orderBy: [{ recordedAt: "desc" }, { createdAt: "desc" }],
+          select: {
+            id: true,
+            amount: true,
+            currency: true,
+            method: true,
+            type: true,
+            reference: true,
+            notes: true,
+            recordedAt: true,
           },
         },
       },
@@ -390,6 +419,15 @@ async function BookingsContent({
                         <Badge variant={statusVariant}>
                           {booking.status.replace("_", "-")}
                         </Badge>
+                        <Badge
+                          variant={
+                            PAYMENT_STATUS_BADGE_VARIANT[
+                              booking.paymentStatus
+                            ] ?? "outline"
+                          }
+                        >
+                          {getPaymentStatusLabel(booking.paymentStatus)}
+                        </Badge>
                         <Badge variant="outline">
                           {SOURCE_LABELS[booking.source] ?? booking.source}
                         </Badge>
@@ -480,12 +518,29 @@ async function BookingsContent({
                           startTimeIso: booking.startTime.toISOString(),
                           endTimeIso: booking.endTime.toISOString(),
                           status: booking.status,
+                          paymentStatus: booking.paymentStatus,
                           source: booking.source,
                           clientName: booking.clientName,
                           clientPhone: booking.clientPhone,
                           clientEmail: booking.clientEmail,
                           clientNotes: booking.clientNotes,
                           manageToken: booking.manageToken,
+                          paymentRecords: booking.payments.map((p) => ({
+                            id: p.id,
+                            amount: p.amount,
+                            currency: p.currency,
+                            method: p.method,
+                            type: p.type,
+                            reference: p.reference,
+                            notes: p.notes,
+                            paidAtLabel: `${formatDateDDMMYYYY(
+                              p.recordedAt,
+                              user.timezone
+                            )} · ${formatUtcTimeInZone(
+                              p.recordedAt,
+                              user.timezone
+                            )}`,
+                          })),
                         }}
                       />
                     </div>

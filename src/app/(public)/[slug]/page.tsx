@@ -21,6 +21,7 @@ import {
   buildWhatsAppUrl,
   formatSriLankanPhone,
   getServiceLocationLabel,
+  getServicePaymentPolicyShortLabel,
 } from "@/lib/sri-lanka";
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -59,6 +60,8 @@ async function PublicProviderContent({
           currency: true,
           locationType: true,
           locationDetails: true,
+          paymentPolicy: true,
+          depositAmount: true,
         },
       },
     },
@@ -173,6 +176,23 @@ async function PublicProviderContent({
                   <Badge variant="outline">
                     <MapPin className="h-3 w-3 text-primary" aria-hidden="true" />
                     <span>{getServiceLocationLabel(service.locationType)}</span>
+                  </Badge>
+                  <Badge
+                    variant={
+                      service.paymentPolicy === "DEPOSIT_REQUIRED"
+                        ? "warning"
+                        : "outline"
+                    }
+                  >
+                    {service.paymentPolicy === "DEPOSIT_REQUIRED" &&
+                    service.depositAmount > 0
+                      ? `Deposit required: ${formatPriceFromCents(
+                          service.depositAmount,
+                          service.currency
+                        )}`
+                      : getServicePaymentPolicyShortLabel(
+                          service.paymentPolicy
+                        )}
                   </Badge>
                 </div>
 

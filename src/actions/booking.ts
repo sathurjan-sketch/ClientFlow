@@ -13,6 +13,11 @@ import {
   sendBookingCancellationEmail,
   sendBookingConfirmationEmails,
 } from "@/lib/email";
+import {
+  cancelPendingBookingReminders,
+  recordEmailNotificationJob,
+  scheduleBookingReminders,
+} from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import { formatDateYYYYMMDDInZone } from "@/lib/slots";
 import {
@@ -64,6 +69,8 @@ function revalidateBookingViews(params: {
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/bookings");
   revalidatePath("/dashboard/calendar");
+  revalidatePath("/dashboard/clients");
+  revalidatePath("/dashboard/payments");
   revalidatePath(`/booking/confirmation/${params.bookingId}`);
   if (params.manageToken) {
     revalidatePath(`/booking/manage/${params.manageToken}`);
@@ -170,6 +177,7 @@ async function executeBookingCreation(params: {
         });
 
         return {
+          providerId: available.provider.id,
           bookingId: booking.id,
           manageToken: booking.manageToken,
           slug: available.provider.slug,
@@ -179,7 +187,8 @@ async function executeBookingCreation(params: {
           priceInCents: available.service.price,
           startTime: requestedStart,
           endTime,
-          providerName: available.provider.name || available.provider.slug || "Provider",
+          providerName:
+            available.provider.name || available.provider.slug || "Provider",
           providerEmail: available.provider.email,
           providerTimezone: available.providerTimezone,
         };
@@ -189,7 +198,7 @@ async function executeBookingCreation(params: {
       }
     );
 
-    await sendBookingConfirmationEmails({
+    const { clientOutcome } = await sendBookingConfirmationEmails({
       bookingId: created.bookingId,
       manageToken: created.manageToken,
       clientName: params.clientName,
@@ -207,6 +216,23 @@ async function executeBookingCreation(params: {
       providerTimezone: created.providerTimezone,
       eventType: "BOOKED",
     });
+
+    await Promise.all([
+      recordEmailNotificationJob({
+        userId: created.providerId,
+        bookingId: created.bookingId,
+        eventType: "CONFIRMATION",
+        recipient: params.clientEmail || params.clientPhone || "none",
+        status: clientOutcome.status,
+        lastError: clientOutcome.error,
+      }),
+      scheduleBookingReminders({
+        userId: created.providerId,
+        bookingId: created.bookingId,
+        recipient: params.clientEmail,
+        startTime: created.startTime,
+      }),
+    ]);
 
     revalidateBookingViews({
       slug: created.slug,
@@ -475,6 +501,7 @@ async function executeAtomicReschedule(params: {
         });
 
         return {
+          providerId: booking.userId,
           bookingId: booking.id,
           manageToken: booking.manageToken,
           slug: booking.user.slug,
@@ -498,7 +525,9 @@ async function executeAtomicReschedule(params: {
       }
     );
 
-    await sendBookingConfirmationEmails({
+    await cancelPendingBookingReminders(rescheduled.bookingId);
+
+    const { clientOutcome } = await sendBookingConfirmationEmails({
       bookingId: rescheduled.bookingId,
       manageToken: rescheduled.manageToken,
       clientName: rescheduled.clientName,
@@ -516,6 +545,24 @@ async function executeAtomicReschedule(params: {
       providerTimezone: rescheduled.providerTimezone,
       eventType: "RESCHEDULED",
     });
+
+    await Promise.all([
+      recordEmailNotificationJob({
+        userId: rescheduled.providerId,
+        bookingId: rescheduled.bookingId,
+        eventType: "RESCHEDULE",
+        recipient:
+          rescheduled.clientEmail || rescheduled.clientPhone || "none",
+        status: clientOutcome.status,
+        lastError: clientOutcome.error,
+      }),
+      scheduleBookingReminders({
+        userId: rescheduled.providerId,
+        bookingId: rescheduled.bookingId,
+        recipient: rescheduled.clientEmail,
+        startTime: rescheduled.newStart,
+      }),
+    ]);
 
     revalidateBookingViews({
       slug: rescheduled.slug,
@@ -614,6 +661,7 @@ export async function updateBookingStatusAction(
       status: true,
       manageToken: true,
       clientName: true,
+      clientPhone: true,
       clientEmail: true,
       startTime: true,
       endTime: true,
@@ -656,7 +704,9 @@ export async function updateBookingStatusAction(
   });
 
   if (newStatus === "CANCELLED") {
-    await sendBookingCancellationEmail({
+    await cancelPendingBookingReminders(booking.id);
+
+    const cancelOutcome = await sendBookingCancellationEmail({
       clientName: booking.clientName,
       clientEmail: booking.clientEmail,
       serviceTitle: booking.service.title,
@@ -665,6 +715,17 @@ export async function updateBookingStatusAction(
       providerName: user.name || user.slug || "Provider",
       providerTimezone: user.timezone,
     });
+
+    await recordEmailNotificationJob({
+      userId: user.id,
+      bookingId: booking.id,
+      eventType: "CANCELLATION",
+      recipient: booking.clientEmail || booking.clientPhone || "none",
+      status: cancelOutcome.status,
+      lastError: cancelOutcome.error,
+    });
+  } else if (newStatus === "NO_SHOW") {
+    await cancelPendingBookingReminders(booking.id);
   }
 
   revalidateBookingViews({
@@ -705,9 +766,11 @@ export async function cancelGuestBookingAction(
     where: { manageToken: trimmedToken },
     select: {
       id: true,
+      userId: true,
       status: true,
       manageToken: true,
       clientName: true,
+      clientPhone: true,
       clientEmail: true,
       startTime: true,
       endTime: true,
@@ -745,7 +808,8 @@ export async function cancelGuestBookingAction(
     return { success: false, message: "Past bookings cannot be cancelled." };
   }
 
-  const hoursUntilStart = (booking.startTime.getTime() - now.getTime()) / 3_600_000;
+  const hoursUntilStart =
+    (booking.startTime.getTime() - now.getTime()) / 3_600_000;
   if (hoursUntilStart < booking.user.cancellationNoticeHours) {
     return {
       success: false,
@@ -762,7 +826,9 @@ export async function cancelGuestBookingAction(
     },
   });
 
-  await sendBookingCancellationEmail({
+  await cancelPendingBookingReminders(booking.id);
+
+  const cancelOutcome = await sendBookingCancellationEmail({
     clientName: booking.clientName,
     clientEmail: booking.clientEmail,
     serviceTitle: booking.service.title,
@@ -770,6 +836,15 @@ export async function cancelGuestBookingAction(
     endTime: booking.endTime,
     providerName: booking.user.name || booking.user.slug || "Provider",
     providerTimezone: booking.user.timezone,
+  });
+
+  await recordEmailNotificationJob({
+    userId: booking.userId,
+    bookingId: booking.id,
+    eventType: "CANCELLATION",
+    recipient: booking.clientEmail || booking.clientPhone || "none",
+    status: cancelOutcome.status,
+    lastError: cancelOutcome.error,
   });
 
   revalidateBookingViews({
@@ -780,6 +855,7 @@ export async function cancelGuestBookingAction(
 
   return {
     success: true,
-    message: "Your appointment has been cancelled and the time slot was released.",
+    message:
+      "Your appointment has been cancelled and the time slot was released.",
   };
 }

@@ -28,6 +28,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
+import { getServicePaymentPolicyShortLabel } from "@/lib/sri-lanka";
 import type { TimeSlot } from "@/lib/slots";
 import type { BookingActionState } from "@/lib/validations/booking";
 
@@ -41,6 +42,8 @@ type BookingSchedulerProps = {
     durationInMinutes: number;
     price: number;
     currency: string;
+    paymentPolicy?: string;
+    depositAmount?: number;
     maxHorizonDays: number;
   };
   enabledDaysOfWeek: number[];
@@ -435,6 +438,21 @@ export function BookingScheduler({
                   {[clientPhone.trim(), clientEmail.trim()]
                     .filter(Boolean)
                     .join(" · ")}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  Payment Terms
+                </dt>
+                <dd className="mt-1 text-xs font-medium text-heading">
+                  {service.paymentPolicy === "DEPOSIT_REQUIRED" &&
+                  (service.depositAmount ?? 0) > 0
+                    ? `Deposit required: ${formatPriceFromCents(
+                        service.depositAmount ?? 0,
+                        service.currency
+                      )}`
+                    : getServicePaymentPolicyShortLabel(service.paymentPolicy)}
                 </dd>
               </div>
 

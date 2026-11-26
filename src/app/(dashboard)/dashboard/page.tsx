@@ -9,7 +9,12 @@ import {
   Clock,
   ExternalLink,
   Layers,
+  Wallet,
 } from "lucide-react";
+import {
+  BookingActivityChart,
+  type DailyBookingPoint,
+} from "@/components/dashboard/BookingActivityChart";
 import { NewBookingModal } from "@/components/dashboard/NewBookingModal";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
@@ -18,6 +23,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ShareBookingKit } from "@/components/ui/ShareBookingKit";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { requireCurrentUser } from "@/lib/auth";
+import {
+  computePaymentLedgerSummary,
+  formatPrimaryAndSecondaryCurrency,
+} from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
 import {
   formatDateWithDayDDMMYYYY,
@@ -26,6 +35,19 @@ import {
   zonedWallTimeToUtc,
 } from "@/lib/slots";
 import { formatSriLankanPhone } from "@/lib/sri-lanka";
+
+function buildRecentDateKeys(todayStr: string, totalDays: number): string[] {
+  const [y, m, d] = todayStr.split("-").map(Number);
+  const keys: string[] = [];
+  for (let offset = totalDays - 1; offset >= 0; offset -= 1) {
+    const dt = new Date(Date.UTC(y, m - 1, d - offset, 12, 0, 0));
+    const yy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const dd = String(dt.getUTCDate()).padStart(2, "0");
+    keys.push(`${yy}-${mm}-${dd}`);
+  }
+  return keys;
+}
 
 function getTimeGreeting(timeZone: string, now: Date): string {
   try {
@@ -51,6 +73,18 @@ async function DashboardOverviewContent() {
   const todayEndUtc = new Date(
     zonedWallTimeToUtc(todayStr, "23:59", user.timezone).getTime() + 60_000
   );
+  const monthStartStr = `${todayStr.slice(0, 7)}-01`;
+  const monthStartUtc = zonedWallTimeToUtc(
+    monthStartStr,
+    "00:00",
+    user.timezone
+  );
+  const recentDateKeys = buildRecentDateKeys(todayStr, 14);
+  const chartStartUtc = zonedWallTimeToUtc(
+    recentDateKeys[0] ?? todayStr,
+    "00:00",
+    user.timezone
+  );
 
   const [
     todayBookingsCount,
@@ -59,6 +93,8 @@ async function DashboardOverviewContent() {
     totalBookingsCount,
     availabilities,
     upcomingBookings,
+    monthPaymentRecords,
+    recentActivityBookings,
   ] = await Promise.all([
     prisma.booking.count({
       where: {
@@ -110,6 +146,27 @@ async function DashboardOverviewContent() {
       orderBy: { startTime: "asc" },
       take: 6,
     }),
+    prisma.paymentRecord.findMany({
+      where: {
+        userId: user.id,
+        recordedAt: { gte: monthStartUtc, lt: todayEndUtc },
+      },
+      select: {
+        currency: true,
+        type: true,
+        amount: true,
+      },
+    }),
+    prisma.booking.findMany({
+      where: {
+        userId: user.id,
+        status: { not: "CANCELLED" },
+        startTime: { gte: chartStartUtc, lt: todayEndUtc },
+      },
+      select: {
+        startTime: true,
+      },
+    }),
   ]);
 
   const activeServicesCount = activeServices.length;
@@ -120,6 +177,35 @@ async function DashboardOverviewContent() {
 
   const greeting = getTimeGreeting(user.timezone, now);
   const displayName = user.name?.trim() || "Provider";
+
+  const monthlySummary = computePaymentLedgerSummary({
+    records: monthPaymentRecords,
+    activeBookings: [],
+  });
+  const monthlyRevenueDisplay = formatPrimaryAndSecondaryCurrency(
+    monthlySummary.recordedNet,
+    user.currency
+  );
+
+  const activityCounts = new Map<string, number>();
+  for (const booking of recentActivityBookings) {
+    const key = formatDateYYYYMMDDInZone(booking.startTime, user.timezone);
+    activityCounts.set(key, (activityCounts.get(key) ?? 0) + 1);
+  }
+  const dayNameFormatter = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  const dailyActivity: DailyBookingPoint[] = recentDateKeys.map((dateStr) => {
+    const [yy, mm, dd] = dateStr.split("-").map(Number);
+    const utcNoon = new Date(Date.UTC(yy, mm - 1, dd, 12, 0, 0));
+    return {
+      dateStr,
+      shortLabel: `${String(dd).padStart(2, "0")}/${String(mm).padStart(2, "0")}`,
+      dayName: dayNameFormatter.format(utcNoon),
+      count: activityCounts.get(dateStr) ?? 0,
+    };
+  });
 
   const onboardingSteps = [
     {
@@ -178,27 +264,38 @@ async function DashboardOverviewContent() {
   const stats = [
     {
       label: "Today",
-      value: todayBookingsCount,
+      value: String(todayBookingsCount),
+      secondary: null as string | null,
       icon: Calendar,
       hint: "Scheduled today",
     },
     {
       label: "Upcoming",
-      value: upcomingBookingsCount,
+      value: String(upcomingBookingsCount),
+      secondary: null as string | null,
       icon: Clock,
       hint: "From right now",
     },
     {
       label: "Active Services",
-      value: activeServicesCount,
+      value: String(activeServicesCount),
+      secondary: null as string | null,
       icon: Layers,
       hint: "Visible to clients",
     },
     {
       label: "Total Bookings",
-      value: totalBookingsCount,
+      value: String(totalBookingsCount),
+      secondary: null as string | null,
       icon: CalendarCheck,
       hint: "All time",
+    },
+    {
+      label: "Recorded Revenue",
+      value: monthlyRevenueDisplay.primary,
+      secondary: monthlyRevenueDisplay.secondary,
+      icon: Wallet,
+      hint: "This month (ledger only)",
     },
   ];
 
@@ -251,10 +348,17 @@ async function DashboardOverviewContent() {
 
       <section
         aria-label="Workspace metrics"
-        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5"
       >
-        {stats.map(({ label, value, icon: Icon, hint }) => (
-          <Card key={label}>
+        {stats.map(({ label, value, secondary, icon: Icon, hint }, idx) => (
+          <Card
+            key={label}
+            className={
+              idx === stats.length - 1
+                ? "col-span-2 sm:col-span-1"
+                : undefined
+            }
+          >
             <CardContent className="p-5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
@@ -264,14 +368,21 @@ async function DashboardOverviewContent() {
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
               </div>
-              <p className="mt-3 text-3xl font-semibold tracking-tight text-heading">
+              <p className="mt-3 text-2xl font-semibold tracking-tight text-heading tabular-nums sm:text-3xl">
                 {value}
               </p>
+              {secondary ? (
+                <p className="mt-0.5 text-xs font-medium text-primary">
+                  + {secondary}
+                </p>
+              ) : null}
               <p className="mt-1 text-xs text-muted">{hint}</p>
             </CardContent>
           </Card>
         ))}
       </section>
+
+      <BookingActivityChart data={dailyActivity} timezone={user.timezone} />
 
       <Card>
         <CardHeader className="flex-row items-center justify-between gap-4">

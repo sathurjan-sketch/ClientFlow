@@ -1,16 +1,18 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  CreditCard,
   ExternalLink,
   Mail,
   MessageCircle,
   Phone,
+  Plus,
   StickyNote,
   UserCheck,
   UserX,
@@ -21,11 +23,17 @@ import {
   rescheduleBookingAction,
   updateBookingStatusAction,
 } from "@/actions/booking";
+import {
+  recordPaymentAction,
+  updateBookingPaymentStatusAction,
+} from "@/actions/payment";
 import { SlotPicker } from "@/components/booking/SlotPicker";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
-import type { BookingStatus } from "@/generated/prisma/client";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import type { BookingStatus, PaymentStatus } from "@/generated/prisma/client";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import {
   formatDateWithDayDDMMYYYY,
@@ -33,7 +41,31 @@ import {
   formatUtcTimeInZone,
   type TimeSlot,
 } from "@/lib/slots";
-import { buildWhatsAppUrl, formatSriLankanPhone } from "@/lib/sri-lanka";
+import {
+  buildWhatsAppUrl,
+  formatSriLankanPhone,
+  getPaymentEntryTypeLabel,
+  getPaymentMethodLabel,
+  getPaymentStatusLabel,
+  normalizeCurrency,
+} from "@/lib/sri-lanka";
+import {
+  PAYMENT_ENTRY_TYPES,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+  type PaymentActionState,
+} from "@/lib/validations/payment";
+
+export type BookingPaymentRecordItem = {
+  id: string;
+  amount: number;
+  currency: string;
+  method: string;
+  type: string;
+  reference: string | null;
+  notes: string | null;
+  paidAtLabel: string;
+};
 
 export type DashboardBookingDetail = {
   id: string;
@@ -45,12 +77,14 @@ export type DashboardBookingDetail = {
   startTimeIso: string;
   endTimeIso: string;
   status: string;
+  paymentStatus: string;
   source: string;
   clientName: string;
   clientPhone: string | null;
   clientEmail: string | null;
   clientNotes: string | null;
   manageToken: string;
+  paymentRecords?: BookingPaymentRecordItem[];
 };
 
 type BookingDetailModalProps = {
@@ -77,6 +111,26 @@ const SOURCE_LABELS: Record<string, string> = {
   WHATSAPP: "WhatsApp",
   WALK_IN: "Walk-In",
 };
+
+const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
+  PAID: "success",
+  DEPOSIT_PAID: "teal",
+  UNPAID: "warning",
+  REFUND_PENDING: "danger",
+  REFUNDED: "default",
+};
+
+const INITIAL_PAYMENT_STATE: PaymentActionState = {
+  success: false,
+};
+
+function formatMinorCentsForInput(cents: number, currency: string): string {
+  if (cents <= 0) return "";
+  if (normalizeCurrency(currency) === "LKR" && cents % 100 === 0) {
+    return String(cents / 100);
+  }
+  return (cents / 100).toFixed(2);
+}
 
 export function BookingDetailModal({
   booking,
@@ -122,12 +176,31 @@ function BookingDetailModalBody({
   const [rescheduleMode, setRescheduleMode] = useState(
     initialMode === "reschedule"
   );
+  const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [feedback, setFeedback] = useState<{
     success: boolean;
     message: string;
   } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [paymentState, paymentFormAction, isPaymentPending] = useActionState(
+    recordPaymentAction,
+    INITIAL_PAYMENT_STATE
+  );
+
+  useEffect(() => {
+    if (paymentState.success) {
+      router.refresh();
+    }
+  }, [paymentState.success, router]);
+
+  const paymentRecords = booking.paymentRecords ?? [];
+  let netPaidCents = 0;
+  for (const rec of paymentRecords) {
+    netPaidCents += rec.type === "REFUND" ? -rec.amount : rec.amount;
+  }
+  netPaidCents = Math.max(0, netPaidCents);
+  const remainingCents = Math.max(0, booking.priceSnapshot - netPaidCents);
 
   const startDateObj = new Date(booking.startTimeIso);
   const endDateObj = new Date(booking.endTimeIso);
@@ -162,6 +235,20 @@ function BookingDetailModalBody({
       setFeedback({ success: result.success, message: result.message });
       if (result.success) {
         setConfirmCancel(false);
+        router.refresh();
+      }
+    });
+  }
+
+  function handlePaymentStatusChange(nextStatus: PaymentStatus) {
+    setFeedback(null);
+    startTransition(async () => {
+      const result = await updateBookingPaymentStatusAction(
+        booking.id,
+        nextStatus
+      );
+      setFeedback({ success: result.success, message: result.message });
+      if (result.success) {
         router.refresh();
       }
     });
@@ -204,6 +291,14 @@ function BookingDetailModalBody({
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={STATUS_BADGE_VARIANT[booking.status] ?? "default"}>
                 {booking.status.replace("_", "-")}
+              </Badge>
+              <Badge
+                variant={
+                  PAYMENT_STATUS_BADGE_VARIANT[booking.paymentStatus] ??
+                  "outline"
+                }
+              >
+                {getPaymentStatusLabel(booking.paymentStatus)}
               </Badge>
               <Badge variant="outline">
                 {SOURCE_LABELS[booking.source] ?? booking.source}
@@ -304,6 +399,230 @@ function BookingDetailModalBody({
               </div>
             ) : null}
           </dl>
+
+          <section className="space-y-3 rounded-[12px] border border-border bg-surface-elevated/35 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CreditCard
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
+                <h3 className="text-sm font-semibold text-heading">
+                  Payment &amp; Ledger
+                </h3>
+                <Badge
+                  variant={
+                    PAYMENT_STATUS_BADGE_VARIANT[booking.paymentStatus] ??
+                    "outline"
+                  }
+                >
+                  {getPaymentStatusLabel(booking.paymentStatus)}
+                </Badge>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Update payment status"
+                  value={booking.paymentStatus}
+                  disabled={isPending}
+                  onChange={(e) =>
+                    handlePaymentStatusChange(e.target.value as PaymentStatus)
+                  }
+                  className="min-h-[36px] rounded-[8px] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-heading focus:border-primary focus:outline-none"
+                >
+                  {PAYMENT_STATUSES.map((statusOption) => (
+                    <option key={statusOption} value={statusOption}>
+                      {getPaymentStatusLabel(statusOption)}
+                    </option>
+                  ))}
+                </select>
+
+                <Button
+                  type="button"
+                  variant={recordPaymentOpen ? "outline" : "primary"}
+                  size="sm"
+                  onClick={() => setRecordPaymentOpen((prev) => !prev)}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {recordPaymentOpen ? "Hide Form" : "Record Payment"}
+                  </span>
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
+              <span>
+                Fee:{" "}
+                <strong className="text-heading">{formattedPrice}</strong>
+              </span>
+              <span>
+                Collected:{" "}
+                <strong className="text-heading">
+                  {formatPriceFromCents(netPaidCents, booking.currency)}
+                </strong>
+              </span>
+              {remainingCents > 0 ? (
+                <span>
+                  Balance due:{" "}
+                  <strong className="text-warning">
+                    {formatPriceFromCents(remainingCents, booking.currency)}
+                  </strong>
+                </span>
+              ) : null}
+            </div>
+
+            {recordPaymentOpen ? (
+              <form
+                action={paymentFormAction}
+                className="space-y-3 rounded-[10px] border border-border bg-surface p-3.5"
+                noValidate
+              >
+                <input type="hidden" name="bookingId" value={booking.id} />
+                <input type="hidden" name="currency" value={booking.currency} />
+
+                {paymentState.message ? (
+                  <div
+                    role={paymentState.success ? "status" : "alert"}
+                    className={`rounded-[8px] border px-3 py-2 text-xs font-medium ${
+                      paymentState.success
+                        ? "border-success-border bg-success-soft text-success"
+                        : "border-danger-border bg-danger-soft text-danger"
+                    }`}
+                  >
+                    {paymentState.message}
+                  </div>
+                ) : null}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <Select
+                    id={`booking-pay-type-${booking.id}`}
+                    name="type"
+                    label="Type"
+                    defaultValue="PAYMENT"
+                    error={paymentState.fieldErrors?.type}
+                  >
+                    {PAYMENT_ENTRY_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {getPaymentEntryTypeLabel(t)}
+                      </option>
+                    ))}
+                  </Select>
+
+                  <Select
+                    id={`booking-pay-method-${booking.id}`}
+                    name="method"
+                    label="Method"
+                    defaultValue="CASH"
+                    error={paymentState.fieldErrors?.method}
+                  >
+                    {PAYMENT_METHODS.map((m) => (
+                      <option key={m} value={m}>
+                        {getPaymentMethodLabel(m)}
+                      </option>
+                    ))}
+                  </Select>
+
+                  <Input
+                    id={`booking-pay-amount-${booking.id}`}
+                    name="amount"
+                    type="number"
+                    label={`Amount (${booking.currency})`}
+                    step={
+                      normalizeCurrency(booking.currency) === "LKR"
+                        ? "1"
+                        : "0.01"
+                    }
+                    min="0.01"
+                    max="1000000"
+                    required
+                    defaultValue={formatMinorCentsForInput(
+                      remainingCents > 0
+                        ? remainingCents
+                        : booking.priceSnapshot,
+                      booking.currency
+                    )}
+                    error={paymentState.fieldErrors?.amount}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input
+                    id={`booking-pay-ref-${booking.id}`}
+                    name="reference"
+                    type="text"
+                    label="Reference / Slip #"
+                    optional
+                    maxLength={120}
+                    placeholder="Receipt or bank slip reference"
+                    error={paymentState.fieldErrors?.reference}
+                  />
+
+                  <Input
+                    id={`booking-pay-notes-${booking.id}`}
+                    name="notes"
+                    type="text"
+                    label="Note"
+                    optional
+                    maxLength={300}
+                    placeholder="Optional payment note"
+                    error={paymentState.fieldErrors?.notes}
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    isLoading={isPaymentPending}
+                  >
+                    {isPaymentPending ? "Recording..." : "Save Payment"}
+                  </Button>
+                </div>
+              </form>
+            ) : null}
+
+            {paymentRecords.length > 0 ? (
+              <ul className="divide-y divide-border rounded-[10px] border border-border bg-surface">
+                {paymentRecords.map((rec) => {
+                  const formatted = formatPriceFromCents(
+                    rec.amount,
+                    rec.currency
+                  );
+                  return (
+                    <li
+                      key={rec.id}
+                      className="flex items-center justify-between gap-3 px-3 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-heading">
+                          {getPaymentEntryTypeLabel(rec.type)} &middot;{" "}
+                          {getPaymentMethodLabel(rec.method)}
+                        </p>
+                        <p className="truncate text-muted">
+                          {rec.paidAtLabel}
+                          {rec.reference ? ` · Ref: ${rec.reference}` : ""}
+                          {rec.notes ? ` · ${rec.notes}` : ""}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 font-semibold tabular-nums ${
+                          rec.type === "REFUND" ? "text-danger" : "text-heading"
+                        }`}
+                      >
+                        {rec.type === "REFUND" ? `-${formatted}` : formatted}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-xs text-muted">
+                No payment transactions logged for this booking yet.
+              </p>
+            )}
+          </section>
 
           {rescheduleMode && isActiveFuture ? (
             <div className="space-y-4 rounded-[12px] border border-primary-border bg-primary-soft/20 p-4">

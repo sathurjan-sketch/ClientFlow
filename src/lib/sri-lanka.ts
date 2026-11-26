@@ -10,6 +10,15 @@ export const SERVICE_LOCATION_TYPES = [
 
 export type ServiceLocationType = (typeof SERVICE_LOCATION_TYPES)[number];
 
+export const SERVICE_PAYMENT_POLICIES = [
+  "PAY_LATER",
+  "DEPOSIT_REQUIRED",
+  "FULL_PAYMENT",
+] as const;
+
+export type ServicePaymentPolicyType =
+  (typeof SERVICE_PAYMENT_POLICIES)[number];
+
 export function normalizeCurrency(
   currency: string | null | undefined
 ): CurrencyCode {
@@ -27,6 +36,68 @@ export function getServiceLocationLabel(
     case "IN_PERSON":
     default:
       return "In-Person";
+  }
+}
+
+export function getServicePaymentPolicyShortLabel(
+  paymentPolicy: string | null | undefined
+): string {
+  switch (paymentPolicy) {
+    case "DEPOSIT_REQUIRED":
+      return "Deposit Required";
+    case "FULL_PAYMENT":
+      return "Full Payment at Session";
+    case "PAY_LATER":
+    default:
+      return "Pay Later (Cash / Bank Transfer)";
+  }
+}
+
+export function getPaymentStatusLabel(
+  status: string | null | undefined
+): string {
+  switch (status) {
+    case "PAID":
+      return "Paid";
+    case "DEPOSIT_PAID":
+      return "Deposit Paid";
+    case "REFUND_PENDING":
+      return "Refund Pending";
+    case "REFUNDED":
+      return "Refunded";
+    case "UNPAID":
+    default:
+      return "Unpaid";
+  }
+}
+
+export function getPaymentMethodLabel(
+  method: string | null | undefined
+): string {
+  switch (method) {
+    case "BANK_TRANSFER":
+      return "Bank Transfer";
+    case "ONLINE_DEPOSIT":
+      return "Online Deposit";
+    case "OTHER":
+      return "Other";
+    case "CASH":
+    default:
+      return "Cash";
+  }
+}
+
+export function getPaymentEntryTypeLabel(
+  entryType: string | null | undefined
+): string {
+  switch (entryType) {
+    case "DEPOSIT":
+      return "Deposit";
+    case "REFUND":
+      return "Refund";
+    case "PAYMENT":
+    default:
+      return "Payment";
   }
 }
 

@@ -30,6 +30,7 @@ import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import {
   buildWhatsAppUrl,
   getServiceLocationLabel,
+  getServicePaymentPolicyShortLabel,
 } from "@/lib/sri-lanka";
 
 export type ServiceCardItem = {
@@ -41,6 +42,8 @@ export type ServiceCardItem = {
   currency: string;
   locationType: string;
   locationDetails: string | null;
+  paymentPolicy: string;
+  depositAmount: number;
   isActive: boolean;
   _count: {
     bookings: number;
@@ -215,6 +218,21 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
             <Badge variant="outline">
               <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>{getServiceLocationLabel(service.locationType)}</span>
+            </Badge>
+            <Badge
+              variant={
+                service.paymentPolicy === "DEPOSIT_REQUIRED"
+                  ? "warning"
+                  : "outline"
+              }
+            >
+              {service.paymentPolicy === "DEPOSIT_REQUIRED" &&
+              service.depositAmount > 0
+                ? `Deposit: ${formatPriceFromCents(
+                    service.depositAmount,
+                    service.currency
+                  )}`
+                : getServicePaymentPolicyShortLabel(service.paymentPolicy)}
             </Badge>
             <Badge variant="default">
               <CalendarCheck className="h-3.5 w-3.5 text-muted" aria-hidden="true" />

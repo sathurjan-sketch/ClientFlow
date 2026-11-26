@@ -18,8 +18,10 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import {
   getServiceLocationLabel,
+  getServicePaymentPolicyShortLabel,
   normalizeCurrency,
   SERVICE_LOCATION_TYPES,
+  SERVICE_PAYMENT_POLICIES,
   SUPPORTED_CURRENCIES,
 } from "@/lib/sri-lanka";
 import type { ServiceActionState } from "@/lib/validations/service";
@@ -33,6 +35,8 @@ export type ServiceInitialData = {
   currency: string;
   locationType: string;
   locationDetails: string | null;
+  paymentPolicy: string;
+  depositAmount: number;
   bufferBeforeMinutes: number;
   bufferAfterMinutes: number;
   minNoticeMinutes: number;
@@ -86,6 +90,9 @@ export function ServiceForm({
   );
   const [locationType, setLocationType] = useState<string>(
     initialData?.locationType ?? "IN_PERSON"
+  );
+  const [paymentPolicy, setPaymentPolicy] = useState<string>(
+    initialData?.paymentPolicy ?? "PAY_LATER"
   );
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(() =>
     Boolean(
@@ -246,6 +253,52 @@ export function ServiceForm({
               hint="Enter 0 for a free consultation."
               error={state.fieldErrors?.priceInDollars}
             />
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Select
+              id="paymentPolicy"
+              name="paymentPolicy"
+              label="Payment Policy"
+              value={paymentPolicy}
+              onChange={(e) => setPaymentPolicy(e.target.value)}
+              error={state.fieldErrors?.paymentPolicy}
+            >
+              {SERVICE_PAYMENT_POLICIES.map((policy) => (
+                <option key={policy} value={policy}>
+                  {getServicePaymentPolicyShortLabel(policy)}
+                </option>
+              ))}
+            </Select>
+
+            {paymentPolicy === "DEPOSIT_REQUIRED" ? (
+              <Input
+                id="depositAmount"
+                name="depositAmount"
+                type="number"
+                label={`Deposit Amount (${currency})`}
+                leadingAddon={currencyPrefix}
+                step={currency === "LKR" ? "1" : "0.01"}
+                min="0"
+                max="1000000"
+                required
+                defaultValue={formatInitialPriceInput(
+                  initialData?.depositAmount,
+                  initialCurrencyCode
+                )}
+                hint="Required advance deposit; must not exceed service price."
+                error={state.fieldErrors?.depositAmount}
+              />
+            ) : (
+              <>
+                <input type="hidden" name="depositAmount" value="0" />
+                <div className="flex items-center rounded-[10px] border border-border bg-surface-elevated/40 px-3.5 py-2.5 text-xs text-muted">
+                  {paymentPolicy === "FULL_PAYMENT"
+                    ? "Clients see that full payment is expected at the session."
+                    : "Clients reserve without paying online and settle in cash or via bank transfer."}
+                </div>
+              </>
+            )}
           </div>
         </CardContent>
       </Card>

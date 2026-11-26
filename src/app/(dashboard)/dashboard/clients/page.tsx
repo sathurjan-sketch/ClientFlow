@@ -1,39 +1,62 @@
-import Link from "next/link";
+import { Suspense } from "react";
 import { Users } from "lucide-react";
+import { ClientsDirectory } from "@/components/dashboard/ClientsDirectory";
 import { Badge } from "@/components/ui/Badge";
-import { buttonVariants } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { requireCurrentUser } from "@/lib/auth";
+import { getProviderCrmClients } from "@/lib/crm";
 
-export default function DashboardClientsPlaceholderPage() {
+async function ClientsContent() {
+  const user = await requireCurrentUser();
+  const now = new Date();
+  const clients = await getProviderCrmClients(user.id, now);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight text-heading">
-              Clients
+              Clients &amp; CRM
             </h1>
-            <Badge variant="teal">Coming in Phase 3</Badge>
+            <Badge variant="teal">
+              <Users className="h-3 w-3" aria-hidden="true" />
+              <span>{clients.length} Total</span>
+            </Badge>
           </div>
           <p className="mt-1 text-sm text-muted">
-            Client directory, contact history, and private session notes.
+            Client directory aggregated by phone and email with private notes,
+            visit history, and recorded spend.
           </p>
         </div>
       </div>
 
-      <EmptyState
-        icon={<Users className="h-6 w-6" aria-hidden="true" />}
-        title="Client CRM Directory — Coming in Phase 3"
-        description="Client profiles, past booking history, total spend, and follow-up reminders will live here once client CRM workflows arrive."
-        action={
-          <Link
-            href="/dashboard/bookings"
-            className={buttonVariants({ variant: "primary" })}
-          >
-            Manage Upcoming Bookings
-          </Link>
-        }
+      <ClientsDirectory
+        clients={clients}
+        primaryCurrency={user.currency}
+        providerTimezone={user.timezone}
       />
     </div>
+  );
+}
+
+function ClientsSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Skeleton className="h-14" />
+      <Skeleton className="h-16" />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Skeleton className="h-48" />
+        <Skeleton className="h-48" />
+      </div>
+    </div>
+  );
+}
+
+export default function DashboardClientsPage() {
+  return (
+    <Suspense fallback={<ClientsSkeleton />}>
+      <ClientsContent />
+    </Suspense>
   );
 }

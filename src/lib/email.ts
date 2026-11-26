@@ -1,7 +1,13 @@
 import { Resend } from "resend";
+import type { NotificationStatus } from "@/generated/prisma/client";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { formatDateWithDayDDMMYYYY, formatUtcTimeInZone } from "@/lib/slots";
 import { formatSriLankanPhone } from "@/lib/sri-lanka";
+
+export type EmailDeliveryOutcome = {
+  status: NotificationStatus;
+  error?: string;
+};
 
 function escapeHtml(value: string): string {
   return value
@@ -29,6 +35,37 @@ function getEmailClient(): { resend: Resend; from: string } | null {
   };
 }
 
+async function sendSingleEmail(
+  client: { resend: Resend; from: string },
+  params: { to: string; subject: string; html: string }
+): Promise<EmailDeliveryOutcome> {
+  try {
+    const response = await client.resend.emails.send({
+      from: client.from,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+    });
+
+    if (response.error) {
+      return {
+        status: "FAILED",
+        error: `${response.error.name}: ${response.error.message}`.slice(0, 240),
+      };
+    }
+
+    return { status: "SENT" };
+  } catch (err) {
+    return {
+      status: "FAILED",
+      error:
+        err instanceof Error
+          ? err.message.slice(0, 240)
+          : "Unexpected email dispatch failure",
+    };
+  }
+}
+
 export async function sendBookingConfirmationEmails(params: {
   bookingId: string;
   manageToken: string;
@@ -46,10 +83,24 @@ export async function sendBookingConfirmationEmails(params: {
   providerEmail: string;
   providerTimezone: string;
   eventType?: "BOOKED" | "RESCHEDULED";
-}): Promise<void> {
+}): Promise<{
+  clientOutcome: EmailDeliveryOutcome;
+  providerOutcome: EmailDeliveryOutcome;
+}> {
   const client = getEmailClient();
   if (!client) {
-    return;
+    return {
+      clientOutcome: {
+        status: "SKIPPED",
+        error: params.clientEmail
+          ? "RESEND_API_KEY not configured"
+          : "No client email address provided",
+      },
+      providerOutcome: {
+        status: "SKIPPED",
+        error: "RESEND_API_KEY not configured",
+      },
+    };
   }
 
   const {
@@ -154,46 +205,29 @@ export async function sendBookingConfirmationEmails(params: {
     </div>
   `;
 
-  try {
-    const sends: Array<ReturnType<typeof client.resend.emails.send>> = [
-      client.resend.emails.send({
-        from: client.from,
-        to: providerEmail,
-        subject: isRescheduled
-          ? `Booking Rescheduled: ${serviceTitle} with ${clientName}`
-          : `New Booking: ${serviceTitle} with ${clientName}`,
-        html: providerHtml,
-      }),
-    ];
-
-    if (clientEmail) {
-      sends.unshift(
-        client.resend.emails.send({
-          from: client.from,
+  const [clientOutcome, providerOutcome] = await Promise.all([
+    clientEmail
+      ? sendSingleEmail(client, {
           to: clientEmail,
           subject: isRescheduled
             ? `Appointment Rescheduled: ${serviceTitle} with ${providerName}`
             : `Booking Confirmed: ${serviceTitle} with ${providerName}`,
           html: clientHtml,
         })
-      );
-    }
+      : Promise.resolve<EmailDeliveryOutcome>({
+          status: "SKIPPED",
+          error: "No client email address provided",
+        }),
+    sendSingleEmail(client, {
+      to: providerEmail,
+      subject: isRescheduled
+        ? `Booking Rescheduled: ${serviceTitle} with ${clientName}`
+        : `New Booking: ${serviceTitle} with ${clientName}`,
+      html: providerHtml,
+    }),
+  ]);
 
-    const results = await Promise.allSettled(sends);
-
-    for (const result of results) {
-      if (result.status === "rejected") {
-        console.error("[email] Failed to send confirmation email.");
-      } else if (result.value.error) {
-        console.error(
-          "[email] Resend returned an error sending confirmation email:",
-          result.value.error.name
-        );
-      }
-    }
-  } catch {
-    console.error("[email] Unexpected error dispatching confirmation emails.");
-  }
+  return { clientOutcome, providerOutcome };
 }
 
 export async function sendBookingCancellationEmail(params: {
@@ -204,14 +238,20 @@ export async function sendBookingCancellationEmail(params: {
   endTime: Date;
   providerName: string;
   providerTimezone: string;
-}): Promise<void> {
+}): Promise<EmailDeliveryOutcome> {
   if (!params.clientEmail) {
-    return;
+    return {
+      status: "SKIPPED",
+      error: "No client email address provided",
+    };
   }
 
   const client = getEmailClient();
   if (!client) {
-    return;
+    return {
+      status: "SKIPPED",
+      error: "RESEND_API_KEY not configured",
+    };
   }
 
   const {
@@ -248,21 +288,88 @@ export async function sendBookingCancellationEmail(params: {
     </div>
   `;
 
-  try {
-    const response = await client.resend.emails.send({
-      from: client.from,
-      to: clientEmail,
-      subject: `Appointment Cancelled: ${serviceTitle} with ${providerName}`,
-      html,
-    });
+  return sendSingleEmail(client, {
+    to: clientEmail,
+    subject: `Appointment Cancelled: ${serviceTitle} with ${providerName}`,
+    html,
+  });
+}
 
-    if (response.error) {
-      console.error(
-        "[email] Resend returned an error sending cancellation email:",
-        response.error.name
-      );
-    }
-  } catch {
-    console.error("[email] Unexpected error dispatching cancellation email.");
+export async function sendBookingReminderEmail(params: {
+  bookingId: string;
+  manageToken: string;
+  clientName: string;
+  clientEmail: string;
+  serviceTitle: string;
+  durationInMinutes: number;
+  startTime: Date;
+  endTime: Date;
+  providerName: string;
+  providerTimezone: string;
+  reminderWindowLabel: string;
+}): Promise<EmailDeliveryOutcome> {
+  const client = getEmailClient();
+  if (!client) {
+    return {
+      status: "SKIPPED",
+      error: "RESEND_API_KEY not configured",
+    };
   }
+
+  const {
+    bookingId,
+    manageToken,
+    clientName,
+    clientEmail,
+    serviceTitle,
+    durationInMinutes,
+    startTime,
+    endTime,
+    providerName,
+    providerTimezone,
+    reminderWindowLabel,
+  } = params;
+
+  const dateLabel = formatDateWithDayDDMMYYYY(startTime, providerTimezone);
+  const startLabel = formatUtcTimeInZone(startTime, providerTimezone);
+  const endLabel = formatUtcTimeInZone(endTime, providerTimezone);
+  const durationLabel = formatDuration(durationInMinutes);
+
+  const safeClientName = escapeHtml(clientName);
+  const safeServiceTitle = escapeHtml(serviceTitle);
+  const safeProviderName = escapeHtml(providerName);
+  const safeDateLabel = escapeHtml(dateLabel);
+  const safeTimeRange = escapeHtml(`${startLabel} - ${endLabel}`);
+  const safeTimezone = escapeHtml(providerTimezone);
+  const safeBookingId = escapeHtml(bookingId);
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  const manageUrl = appUrl
+    ? `${appUrl}/booking/manage/${encodeURIComponent(manageToken)}`
+    : null;
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #101828; line-height: 1.5; max-width: 560px; margin: 0 auto;">
+      <h2 style="margin-bottom: 8px; color: #0F766E;">Upcoming Appointment Reminder</h2>
+      <p>Hi ${safeClientName},</p>
+      <p>This is a friendly reminder for your upcoming appointment with <strong>${safeProviderName}</strong> (${escapeHtml(reminderWindowLabel)}).</p>
+      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px; margin: 16px 0; background: #F6F8FA;">
+        <p style="margin: 4px 0;"><strong>Service:</strong> ${safeServiceTitle} (${escapeHtml(durationLabel)})</p>
+        <p style="margin: 4px 0;"><strong>Date:</strong> ${safeDateLabel}</p>
+        <p style="margin: 4px 0;"><strong>Time:</strong> ${safeTimeRange} (${safeTimezone})</p>
+        <p style="margin: 4px 0;"><strong>Reference:</strong> ${safeBookingId}</p>
+      </div>
+      ${
+        manageUrl
+          ? `<p><a href="${escapeHtml(manageUrl)}" style="color: #0F766E; font-weight: 600;">Reschedule or Cancel Booking</a></p>`
+          : ""
+      }
+    </div>
+  `;
+
+  return sendSingleEmail(client, {
+    to: clientEmail,
+    subject: `Reminder: ${serviceTitle} with ${providerName} on ${dateLabel}`,
+    html,
+  });
 }

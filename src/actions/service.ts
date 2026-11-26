@@ -19,6 +19,8 @@ const SERVICE_FIELDS = new Set<ServiceField>([
   "priceInDollars",
   "locationType",
   "locationDetails",
+  "paymentPolicy",
+  "depositAmount",
   "bufferBeforeMinutes",
   "bufferAfterMinutes",
   "minNoticeMinutes",
@@ -65,6 +67,9 @@ function parseServiceFormData(
   const rawLocationType = getStringField(formData, "locationType")
     .trim()
     .toUpperCase();
+  const rawPaymentPolicy = getStringField(formData, "paymentPolicy")
+    .trim()
+    .toUpperCase();
 
   const parsed = serviceSchema.safeParse({
     title: getStringField(formData, "title"),
@@ -76,6 +81,8 @@ function parseServiceFormData(
     priceInDollars: getStringField(formData, "priceInDollars"),
     locationType: rawLocationType || "IN_PERSON",
     locationDetails: getStringField(formData, "locationDetails"),
+    paymentPolicy: rawPaymentPolicy || "PAY_LATER",
+    depositAmount: getStringField(formData, "depositAmount") || "0",
     bufferBeforeMinutes: getStringField(formData, "bufferBeforeMinutes") || "0",
     bufferAfterMinutes: getStringField(formData, "bufferAfterMinutes") || "0",
     minNoticeMinutes: getStringField(formData, "minNoticeMinutes") || "60",
@@ -136,6 +143,8 @@ export async function createServiceAction(
     priceInCents,
     locationType,
     locationDetails,
+    paymentPolicy,
+    depositAmountInCents,
     bufferBeforeMinutes,
     bufferAfterMinutes,
     minNoticeMinutes,
@@ -153,6 +162,8 @@ export async function createServiceAction(
       price: priceInCents,
       locationType,
       locationDetails,
+      paymentPolicy,
+      depositAmount: depositAmountInCents,
       bufferBeforeMinutes,
       bufferAfterMinutes,
       minNoticeMinutes,
@@ -201,6 +212,8 @@ export async function updateServiceAction(
     priceInCents,
     locationType,
     locationDetails,
+    paymentPolicy,
+    depositAmountInCents,
     bufferBeforeMinutes,
     bufferAfterMinutes,
     minNoticeMinutes,
@@ -218,6 +231,8 @@ export async function updateServiceAction(
       price: priceInCents,
       locationType,
       locationDetails,
+      paymentPolicy,
+      depositAmount: depositAmountInCents,
       bufferBeforeMinutes,
       bufferAfterMinutes,
       minNoticeMinutes,

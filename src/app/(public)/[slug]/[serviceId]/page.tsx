@@ -8,7 +8,10 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { getServiceLocationLabel } from "@/lib/sri-lanka";
+import {
+  getServiceLocationLabel,
+  getServicePaymentPolicyShortLabel,
+} from "@/lib/sri-lanka";
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -38,6 +41,8 @@ async function ServiceBookingContent({
       currency: true,
       locationType: true,
       locationDetails: true,
+      paymentPolicy: true,
+      depositAmount: true,
       maxHorizonDays: true,
       user: {
         select: {
@@ -107,6 +112,21 @@ async function ServiceBookingContent({
                 <Badge variant="teal">
                   {formatPriceFromCents(service.price, service.currency)}
                 </Badge>
+                <Badge
+                  variant={
+                    service.paymentPolicy === "DEPOSIT_REQUIRED"
+                      ? "warning"
+                      : "outline"
+                  }
+                >
+                  {service.paymentPolicy === "DEPOSIT_REQUIRED" &&
+                  service.depositAmount > 0
+                    ? `Deposit required: ${formatPriceFromCents(
+                        service.depositAmount,
+                        service.currency
+                      )}`
+                    : getServicePaymentPolicyShortLabel(service.paymentPolicy)}
+                </Badge>
               </div>
             </div>
           </CardContent>
@@ -123,6 +143,8 @@ async function ServiceBookingContent({
           durationInMinutes: service.durationInMinutes,
           price: service.price,
           currency: service.currency,
+          paymentPolicy: service.paymentPolicy,
+          depositAmount: service.depositAmount,
           maxHorizonDays: service.maxHorizonDays,
         }}
         enabledDaysOfWeek={enabledDaysOfWeek}

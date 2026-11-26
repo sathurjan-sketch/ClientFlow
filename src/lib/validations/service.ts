@@ -1,9 +1,23 @@
 import { z } from "zod";
-import { SERVICE_LOCATION_TYPES, SUPPORTED_CURRENCIES } from "@/lib/sri-lanka";
+import {
+  SERVICE_LOCATION_TYPES,
+  SERVICE_PAYMENT_POLICIES,
+  SUPPORTED_CURRENCIES,
+} from "@/lib/sri-lanka";
 
 function rejectBlankNumber(value: unknown): unknown {
   if (typeof value === "string" && value.trim() === "") {
     return NaN;
+  }
+  return value;
+}
+
+function optionalMoneyToZero(value: unknown): unknown {
+  if (typeof value === "string" && value.trim() === "") {
+    return 0;
+  }
+  if (value === undefined || value === null) {
+    return 0;
   }
   return value;
 }
@@ -51,6 +65,19 @@ export const serviceSchema = z
       .optional()
       .nullable()
       .transform((val) => (val && val.length > 0 ? val : null)),
+    paymentPolicy: z.enum(SERVICE_PAYMENT_POLICIES).default("PAY_LATER"),
+    depositAmount: z.preprocess(
+      optionalMoneyToZero,
+      z.coerce
+        .number({ error: "Deposit amount must be a valid number." })
+        .finite("Deposit amount must be a valid number.")
+        .min(0, "Deposit amount cannot be negative.")
+        .max(1_000_000, "Deposit amount must be at most 1,000,000.")
+        .refine(
+          (val) => Math.abs(val * 100 - Math.round(val * 100)) < 1e-6,
+          "Deposit amount can have at most 2 decimal places."
+        )
+    ),
     bufferBeforeMinutes: z.preprocess(
       rejectBlankNumber,
       z.coerce
@@ -85,10 +112,41 @@ export const serviceSchema = z
     ),
     isActive: z.boolean().default(true),
   })
-  .transform(({ priceInDollars, ...rest }) => ({
-    ...rest,
-    priceInCents: Math.round(priceInDollars * 100),
-  }));
+  .superRefine((data, ctx) => {
+    const priceInCents = Math.round(data.priceInDollars * 100);
+    const depositInCents = Math.round(data.depositAmount * 100);
+
+    if (data.paymentPolicy === "DEPOSIT_REQUIRED") {
+      if (priceInCents <= 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["paymentPolicy"],
+          message:
+            "A paid service price is required when requiring a deposit.",
+        });
+      } else if (depositInCents <= 0 || depositInCents > priceInCents) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["depositAmount"],
+          message:
+            "Deposit amount must be greater than 0 and cannot exceed the service price.",
+        });
+      }
+    }
+  })
+  .transform(({ priceInDollars, depositAmount, ...rest }) => {
+    const priceInCents = Math.round(priceInDollars * 100);
+    const normalizedDeposit =
+      rest.paymentPolicy === "DEPOSIT_REQUIRED"
+        ? Math.round(depositAmount * 100)
+        : 0;
+
+    return {
+      ...rest,
+      priceInCents,
+      depositAmountInCents: normalizedDeposit,
+    };
+  });
 
 export type ServiceInput = z.infer<typeof serviceSchema>;
 
@@ -100,6 +158,8 @@ export type ServiceField =
   | "priceInDollars"
   | "locationType"
   | "locationDetails"
+  | "paymentPolicy"
+  | "depositAmount"
   | "bufferBeforeMinutes"
   | "bufferAfterMinutes"
   | "minNoticeMinutes"

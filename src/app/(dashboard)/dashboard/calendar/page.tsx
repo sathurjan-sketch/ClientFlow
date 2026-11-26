@@ -3,7 +3,11 @@ import { ProviderCalendar } from "@/components/dashboard/ProviderCalendar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { requireCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { formatDateYYYYMMDDInZone } from "@/lib/slots";
+import {
+  formatDateDDMMYYYY,
+  formatDateYYYYMMDDInZone,
+  formatUtcTimeInZone,
+} from "@/lib/slots";
 
 async function CalendarContent() {
   const user = await requireCurrentUser();
@@ -59,6 +63,19 @@ async function CalendarContent() {
             durationInMinutes: true,
           },
         },
+        payments: {
+          orderBy: [{ recordedAt: "desc" }, { createdAt: "desc" }],
+          select: {
+            id: true,
+            amount: true,
+            currency: true,
+            method: true,
+            type: true,
+            reference: true,
+            notes: true,
+            recordedAt: true,
+          },
+        },
       },
       orderBy: { startTime: "asc" },
     }),
@@ -88,12 +105,26 @@ async function CalendarContent() {
         endTimeIso: booking.endTime.toISOString(),
         dateStr: formatDateYYYYMMDDInZone(booking.startTime, user.timezone),
         status: booking.status,
+        paymentStatus: booking.paymentStatus,
         source: booking.source,
         clientName: booking.clientName,
         clientPhone: booking.clientPhone,
         clientEmail: booking.clientEmail,
         clientNotes: booking.clientNotes,
         manageToken: booking.manageToken,
+        paymentRecords: booking.payments.map((p) => ({
+          id: p.id,
+          amount: p.amount,
+          currency: p.currency,
+          method: p.method,
+          type: p.type,
+          reference: p.reference,
+          notes: p.notes,
+          paidAtLabel: `${formatDateDDMMYYYY(
+            p.recordedAt,
+            user.timezone
+          )} · ${formatUtcTimeInZone(p.recordedAt, user.timezone)}`,
+        })),
       }))}
     />
   );

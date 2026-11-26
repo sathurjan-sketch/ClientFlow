@@ -32,13 +32,16 @@ import {
 import {
   buildWhatsAppUrl,
   formatSriLankanPhone,
+  getPaymentStatusLabel,
   getServiceLocationLabel,
+  getServicePaymentPolicyShortLabel,
 } from "@/lib/sri-lanka";
 
 export type GuestBookingData = {
   id: string;
   manageToken: string;
   status: string;
+  paymentStatus: string;
   startTimeIso: string;
   endTimeIso: string;
   clientName: string;
@@ -53,6 +56,8 @@ export type GuestBookingData = {
     durationInMinutes: number;
     locationType: string;
     locationDetails: string | null;
+    paymentPolicy: string;
+    depositAmount: number;
     maxHorizonDays: number;
   };
   provider: {
@@ -74,6 +79,14 @@ const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   COMPLETED: "teal",
   CANCELLED: "danger",
   NO_SHOW: "default",
+};
+
+const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
+  PAID: "success",
+  DEPOSIT_PAID: "teal",
+  UNPAID: "warning",
+  REFUND_PENDING: "danger",
+  REFUNDED: "default",
 };
 
 export function GuestBookingManager({
@@ -174,12 +187,23 @@ export function GuestBookingManager({
                 with {booking.provider.name}
               </p>
             </div>
-            <Badge
-              variant={STATUS_BADGE_VARIANT[booking.status] ?? "default"}
-              className="w-fit shrink-0 px-3 py-1"
-            >
-              {booking.status.replace("_", "-")}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant={STATUS_BADGE_VARIANT[booking.status] ?? "default"}
+                className="w-fit shrink-0 px-3 py-1"
+              >
+                {booking.status.replace("_", "-")}
+              </Badge>
+              <Badge
+                variant={
+                  PAYMENT_STATUS_BADGE_VARIANT[booking.paymentStatus] ??
+                  "outline"
+                }
+                className="w-fit shrink-0 px-3 py-1"
+              >
+                {getPaymentStatusLabel(booking.paymentStatus)}
+              </Badge>
+            </div>
           </div>
 
           {feedback ? (
@@ -217,6 +241,18 @@ export function GuestBookingManager({
               <dd className="mt-1 text-sm font-semibold text-heading">
                 {formatDuration(booking.service.durationInMinutes)} &middot;{" "}
                 {formattedPrice}
+              </dd>
+              <dd className="mt-0.5 text-xs text-muted">
+                {booking.service.paymentPolicy === "DEPOSIT_REQUIRED" &&
+                booking.service.depositAmount > 0
+                  ? `Deposit required: ${formatPriceFromCents(
+                      booking.service.depositAmount,
+                      booking.currency
+                    )}`
+                  : getServicePaymentPolicyShortLabel(
+                      booking.service.paymentPolicy
+                    )}{" "}
+                &middot; Payment: {getPaymentStatusLabel(booking.paymentStatus)}
               </dd>
             </div>
 
