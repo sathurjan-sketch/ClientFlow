@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
+import { requireCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   generateAvailableSlots,
@@ -264,4 +265,68 @@ export async function createBookingAction(
       message: "Unable to complete your booking right now. Please try again.",
     };
   }
+}
+
+export async function cancelBookingAction(
+  bookingId: string
+): Promise<{ success: boolean; message: string }> {
+  const user = await requireCurrentUser();
+
+  const trimmedId = bookingId.trim();
+  if (!trimmedId) {
+    return {
+      success: false,
+      message: "Booking not found.",
+    };
+  }
+
+  const booking = await prisma.booking.findFirst({
+    where: {
+      id: trimmedId,
+      userId: user.id,
+    },
+    select: {
+      id: true,
+      status: true,
+      endTime: true,
+    },
+  });
+
+  if (!booking) {
+    return {
+      success: false,
+      message: "Booking not found.",
+    };
+  }
+
+  if (booking.status === "CANCELLED") {
+    return {
+      success: false,
+      message: "Booking is already cancelled.",
+    };
+  }
+
+  if (booking.endTime <= new Date()) {
+    return {
+      success: false,
+      message: "Past bookings cannot be cancelled.",
+    };
+  }
+
+  await prisma.booking.update({
+    where: { id: booking.id },
+    data: { status: "CANCELLED" },
+  });
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/bookings");
+  revalidatePath(`/booking/confirmation/${booking.id}`);
+  if (user.slug) {
+    revalidatePath(`/${user.slug}`);
+  }
+
+  return {
+    success: true,
+    message: "Booking cancelled.",
+  };
 }
