@@ -268,10 +268,10 @@ export function ProfileForm({
 
           {savedSlug ? (
             <ShareBookingKit
+              mode="compact"
               path={`/${savedSlug}`}
               title={initialName || savedSlug}
               filenameSlug={savedSlug}
-              compact
             />
           ) : null}
         </CardContent>

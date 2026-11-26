@@ -44,14 +44,14 @@ function SettingsSkeleton() {
 
 export default function DashboardSettingsPage() {
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-heading">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-heading sm:text-[30px]">
           Settings
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Manage your business identity, Sri Lankan localization, public booking
-          URL, and workspace theme.
+          Manage your business identity, booking link, Sri Lankan localization,
+          theme, and PDPA backups.
         </p>
       </div>
 

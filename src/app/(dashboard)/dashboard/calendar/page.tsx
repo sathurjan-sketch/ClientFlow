@@ -32,7 +32,12 @@ async function CalendarContent() {
     }),
     prisma.availability.findMany({
       where: { userId: user.id },
-      select: { dayOfWeek: true },
+      select: {
+        dayOfWeek: true,
+        startTime: true,
+        endTime: true,
+      },
+      orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
     }),
     prisma.scheduleOverride.findMany({
       where: {
@@ -92,6 +97,7 @@ async function CalendarContent() {
       todayDateStr={todayDateStr}
       nowMs={now.getTime()}
       services={services}
+      availabilities={availabilities}
       enabledDaysOfWeek={enabledDaysOfWeek}
       overrides={overrides}
       bookings={bookings.map((booking) => ({
