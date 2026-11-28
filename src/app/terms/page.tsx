@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
+import {
+  SignedInDashboardLink,
+  SmartBackButton,
+} from "@/components/public/SmartBackButton";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
 
@@ -15,19 +18,16 @@ export default function TermsOfServicePage() {
   return (
     <main className="min-h-screen bg-background px-4 py-10 sm:px-6 lg:py-14">
       <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-heading"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Back to ClientFlow</span>
-          </Link>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <SmartBackButton />
 
-          <Badge variant="outline">
-            <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span>Terms</span>
-          </Badge>
+          <div className="flex items-center gap-2.5">
+            <SignedInDashboardLink />
+            <Badge variant="outline">
+              <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>Terms</span>
+            </Badge>
+          </div>
         </div>
 
         <Card className="overflow-hidden">

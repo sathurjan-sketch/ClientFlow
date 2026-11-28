@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  ArrowRight,
   CalendarCheck,
   Clock,
   MessageCircle,
@@ -9,6 +8,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { LandingAuthActions } from "@/components/auth/LandingAuthActions";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -88,21 +88,8 @@ export default function HomePage() {
             <span>ClientFlow</span>
           </Link>
 
-          <nav aria-label="Primary" className="flex items-center gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a
-              href="/sign-in"
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
-            >
-              Sign In
-            </a>
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a
-              href="/sign-up"
-              className={buttonVariants({ variant: "primary", size: "sm" })}
-            >
-              Get Started
-            </a>
+          <nav aria-label="Primary">
+            <LandingAuthActions variant="header" />
           </nav>
         </div>
       </header>
@@ -130,18 +117,7 @@ export default function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-              <a
-                href="/sign-up"
-                className={buttonVariants({
-                  variant: "primary",
-                  size: "lg",
-                  className: "w-full sm:w-auto",
-                })}
-              >
-                <span>Start Free</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              <LandingAuthActions variant="hero" />
               <Link
                 href="/sarah-jenkins"
                 className={buttonVariants({
@@ -241,20 +217,7 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-muted sm:flex-row sm:px-6">
           <p>ClientFlow &mdash; Service Booking &amp; Client Management</p>
           <div className="flex flex-wrap items-center gap-5">
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a
-              href="/sign-in"
-              className="py-1 font-medium transition-colors hover:text-heading"
-            >
-              Sign In
-            </a>
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a
-              href="/sign-up"
-              className="py-1 font-medium transition-colors hover:text-heading"
-            >
-              Get Started
-            </a>
+            <LandingAuthActions variant="footer" />
             <Link
               href="/sarah-jenkins"
               className="py-1 font-medium transition-colors hover:text-heading"

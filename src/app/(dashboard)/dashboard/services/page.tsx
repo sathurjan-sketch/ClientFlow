@@ -1,8 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { Plus } from "lucide-react";
+import { NewServiceButton } from "@/components/dashboard/NewServiceButton";
 import { ServicesDirectory } from "@/components/dashboard/ServicesDirectory";
-import { buttonVariants } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { requireCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -48,17 +46,7 @@ export default function ServicesPage() {
             Manage offerings, session lengths, locations, and LKR or USD fees.
           </p>
         </div>
-        <Link
-          href="/dashboard/services/new"
-          className={buttonVariants({
-            variant: "primary",
-            size: "sm",
-            className: "w-fit shrink-0",
-          })}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>New Service</span>
-        </Link>
+        <NewServiceButton className="w-fit shrink-0" />
       </div>
 
       <Suspense fallback={<ServicesSkeleton />}>

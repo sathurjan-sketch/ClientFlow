@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { Briefcase, Plus, Search } from "lucide-react";
+import { Briefcase, Search } from "lucide-react";
+import { NewServiceButton } from "@/components/dashboard/NewServiceButton";
 import {
   ServiceCard,
   type ServiceCardItem,
 } from "@/components/dashboard/ServiceCard";
-import { Button, buttonVariants } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Tabs } from "@/components/ui/Tabs";
 
@@ -49,15 +49,7 @@ export function ServicesDirectory({
         icon={<Briefcase className="h-5 w-5" aria-hidden="true" />}
         title="No services yet"
         description="Create your first bookable service with duration, pricing, and location details."
-        action={
-          <Link
-            href="/dashboard/services/new"
-            className={buttonVariants({ variant: "primary", size: "sm" })}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Create First Service</span>
-          </Link>
-        }
+        action={<NewServiceButton label="Create First Service" />}
       />
     );
   }

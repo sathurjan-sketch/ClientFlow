@@ -180,8 +180,26 @@ async function runAcceptanceSuite() {
     createdUserIds.push(providerB.id);
 
     // ------------------------------------------------------------------
-    // TEST 1: Cross-Tenant Isolation
+    // TEST 1: Cross-Tenant Isolation (TC-39)
     // ------------------------------------------------------------------
+    const availB = await prisma.availability.create({
+      data: {
+        userId: providerB.id,
+        dayOfWeek: parsedTargetDate.dayOfWeek,
+        startTime: "09:00",
+        endTime: "12:00",
+      },
+    });
+
+    const overrideB = await prisma.scheduleOverride.create({
+      data: {
+        userId: providerB.id,
+        date: targetDateStr,
+        isClosed: true,
+        reason: "Provider B private closure",
+      },
+    });
+
     const svcB = await prisma.service.create({
       data: {
         userId: providerB.id,
@@ -222,7 +240,7 @@ async function runAcceptanceSuite() {
       },
     });
 
-    await prisma.clientNote.create({
+    const noteB = await prisma.clientNote.create({
       data: {
         userId: providerB.id,
         contactKey: "+94779999999",
@@ -232,7 +250,7 @@ async function runAcceptanceSuite() {
       },
     });
 
-    // Verify Provider A cannot read, mutate, cancel, payment-link, or erase Provider B's records
+    // 1. Service isolation (read / update / toggle / delete)
     const crossSvcRead = await prisma.service.findFirst({
       where: { id: svcB.id, userId: providerA.id },
     });
@@ -240,23 +258,80 @@ async function runAcceptanceSuite() {
 
     const crossSvcUpdate = await prisma.service.updateMany({
       where: { id: svcB.id, userId: providerA.id },
-      data: { title: "Tampered" },
+      data: { title: "Tampered", isActive: false },
     });
-    assert.equal(crossSvcUpdate.count, 0, "Provider A must not update Provider B service.");
+    assert.equal(crossSvcUpdate.count, 0, "Provider A must not update or toggle Provider B service.");
 
+    const crossSvcDelete = await prisma.service.deleteMany({
+      where: { id: svcB.id, userId: providerA.id },
+    });
+    assert.equal(crossSvcDelete.count, 0, "Provider A must not delete Provider B service.");
+
+    // 2. Schedule isolation (Availability & ScheduleOverride update / delete)
+    const crossAvailUpdate = await prisma.availability.updateMany({
+      where: { id: availB.id, userId: providerA.id },
+      data: { endTime: "18:00" },
+    });
+    assert.equal(crossAvailUpdate.count, 0, "Provider A must not update Provider B availability.");
+
+    const crossAvailDelete = await prisma.availability.deleteMany({
+      where: { id: availB.id, userId: providerA.id },
+    });
+    assert.equal(crossAvailDelete.count, 0, "Provider A must not delete Provider B availability.");
+
+    const crossOverrideUpdate = await prisma.scheduleOverride.updateMany({
+      where: { id: overrideB.id, userId: providerA.id },
+      data: { isClosed: false, reason: "Tampered" },
+    });
+    assert.equal(crossOverrideUpdate.count, 0, "Provider A must not update Provider B schedule override.");
+
+    const crossOverrideDelete = await prisma.scheduleOverride.deleteMany({
+      where: { id: overrideB.id, userId: providerA.id },
+    });
+    assert.equal(crossOverrideDelete.count, 0, "Provider A must not delete Provider B schedule override.");
+
+    // 3. Booking & payment-linking isolation (read / status change / atomic reschedule / payment lookup)
     const crossBookingRead = await prisma.booking.findFirst({
       where: { id: bookingB.id, userId: providerA.id },
     });
     assert.equal(crossBookingRead, null, "Provider A must not read or link payments to Provider B booking.");
 
-    const crossBookingCancel = await prisma.booking.updateMany({
+    const crossBookingStatus = await prisma.booking.updateMany({
       where: { id: bookingB.id, userId: providerA.id },
       data: { status: "CANCELLED" },
     });
-    assert.equal(crossBookingCancel.count, 0, "Provider A must not cancel Provider B booking.");
+    assert.equal(crossBookingStatus.count, 0, "Provider A must not mutate Provider B booking status.");
 
+    const crossPaymentRead = await prisma.paymentRecord.findMany({
+      where: { userId: providerA.id },
+    });
+    assert.equal(crossPaymentRead.length, 0, "Provider A must not access Provider B payment records.");
+
+    await assert.rejects(
+      () =>
+        attemptAtomicReschedule({
+          bookingId: bookingB.id,
+          providerId: providerA.id,
+          newStartIso: zonedWallTimeToUtc(targetDateStr, "11:00", "Asia/Colombo").toISOString(),
+        }),
+      /NOT_FOUND/,
+      "Provider A must not reschedule Provider B booking."
+    );
+
+    // 4. CRM, CSV export source & PDPA anonymization isolation
     const crmForA = await getProviderCrmClients(providerA.id, now);
-    assert.equal(crmForA.length, 0, "Provider A CRM must not leak Provider B clients.");
+    assert.equal(crmForA.length, 0, "Provider A CRM and CSV export must not leak Provider B clients.");
+
+    const crossNoteUpdate = await prisma.clientNote.updateMany({
+      where: { id: noteB.id, userId: providerA.id },
+      data: { privateNotes: "Tampered" },
+    });
+    assert.equal(crossNoteUpdate.count, 0, "Provider A must not update Provider B client note.");
+
+    const crossNoteDelete = await prisma.clientNote.deleteMany({
+      where: { id: noteB.id, userId: providerA.id },
+    });
+    assert.equal(crossNoteDelete.count, 0, "Provider A must not delete Provider B client note.");
 
     const crossAnonymize = await anonymizeProviderClientData({
       userId: providerA.id,
@@ -264,12 +339,21 @@ async function runAcceptanceSuite() {
     });
     assert.equal(crossAnonymize.found, false, "Provider A must not erase Provider B client.");
 
-    const svcBStillIntact = await prisma.service.findUniqueOrThrow({
-      where: { id: svcB.id },
-      select: { title: true },
-    });
+    const [svcBStillIntact, availBIntact, overrideBIntact, bookingBIntact, noteBIntact] =
+      await Promise.all([
+        prisma.service.findUniqueOrThrow({ where: { id: svcB.id }, select: { title: true, isActive: true } }),
+        prisma.availability.findUniqueOrThrow({ where: { id: availB.id }, select: { endTime: true } }),
+        prisma.scheduleOverride.findUniqueOrThrow({ where: { id: overrideB.id }, select: { isClosed: true } }),
+        prisma.booking.findUniqueOrThrow({ where: { id: bookingB.id }, select: { status: true } }),
+        prisma.clientNote.findUniqueOrThrow({ where: { id: noteB.id }, select: { privateNotes: true } }),
+      ]);
     assert.equal(svcBStillIntact.title, "Provider B Private Service");
-    console.log("[PASS] Test 1: Cross-Tenant Isolation");
+    assert.equal(svcBStillIntact.isActive, true);
+    assert.equal(availBIntact.endTime, "12:00");
+    assert.equal(overrideBIntact.isClosed, true);
+    assert.equal(bookingBIntact.status, "CONFIRMED");
+    assert.equal(noteBIntact.privateNotes, "Confidential Provider B note");
+    console.log("[PASS] Test 1: Cross-Tenant Isolation (Service, Schedule, Booking, Payment, CRM & PDPA)");
 
     // ------------------------------------------------------------------
     // TEST 2: Concurrency & Partial Overlap Across Services
