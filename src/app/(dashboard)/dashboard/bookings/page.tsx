@@ -278,25 +278,34 @@ async function BookingsContent({
               : upcomingWhere;
 
   const [
-    allCount,
+    statusGroups,
     upcomingCount,
-    pendingCount,
-    completedCount,
-    cancelledCount,
-    noShowCount,
     bookings,
     services,
     availabilities,
   ] = await Promise.all([
-    prisma.booking.count({ where: allWhere }),
+    prisma.booking.groupBy({
+      by: ["status"],
+      where: allWhere,
+      _count: { _all: true },
+    }),
     prisma.booking.count({ where: upcomingWhere }),
-    prisma.booking.count({ where: pendingWhere }),
-    prisma.booking.count({ where: completedWhere }),
-    prisma.booking.count({ where: cancelledWhere }),
-    prisma.booking.count({ where: noShowWhere }),
     prisma.booking.findMany({
       where: activeWhere,
-      include: {
+      select: {
+        id: true,
+        startTime: true,
+        endTime: true,
+        status: true,
+        paymentStatus: true,
+        source: true,
+        clientName: true,
+        clientPhone: true,
+        clientEmail: true,
+        clientNotes: true,
+        currency: true,
+        priceSnapshot: true,
+        manageToken: true,
         service: {
           select: {
             id: true,
@@ -341,6 +350,20 @@ async function BookingsContent({
       select: { dayOfWeek: true },
     }),
   ]);
+
+  const countByStatus = new Map(
+    statusGroups.map((group) => [group.status, group._count._all])
+  );
+  const pendingCount = countByStatus.get("PENDING") ?? 0;
+  const completedCount = countByStatus.get("COMPLETED") ?? 0;
+  const cancelledCount = countByStatus.get("CANCELLED") ?? 0;
+  const noShowCount = countByStatus.get("NO_SHOW") ?? 0;
+  const allCount =
+    (countByStatus.get("CONFIRMED") ?? 0) +
+    pendingCount +
+    completedCount +
+    cancelledCount +
+    noShowCount;
 
   const activeServices = services.filter((service) => service.isActive);
   const enabledDaysOfWeek = Array.from(

@@ -106,7 +106,13 @@ async function DashboardOverviewContent() {
         status: { in: ["CONFIRMED", "PENDING", "COMPLETED"] },
         startTime: { gte: todayStartUtc, lt: todayEndUtc },
       },
-      include: {
+      select: {
+        id: true,
+        startTime: true,
+        endTime: true,
+        status: true,
+        paymentStatus: true,
+        clientName: true,
         service: {
           select: {
             title: true,

@@ -1,10 +1,46 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Clock, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { TimeSlot } from "@/lib/slots";
+
+const MAX_SLOT_CACHE_ENTRIES = 100;
+const slotCache = new Map<string, TimeSlot[]>();
+
+function buildSlotCacheKey(params: {
+  providerId: string;
+  serviceId: string;
+  dateStr: string;
+  manageToken?: string;
+}): string {
+  return `${params.providerId}:${params.serviceId}:${params.manageToken ?? ""}:${params.dateStr}`;
+}
+
+function writeSlotCache(key: string, value: TimeSlot[]) {
+  if (slotCache.size >= MAX_SLOT_CACHE_ENTRIES && !slotCache.has(key)) {
+    const oldestKey = slotCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      slotCache.delete(oldestKey);
+    }
+  }
+  slotCache.set(key, value);
+}
+
+export function invalidateSlotCache(serviceId?: string) {
+  if (!serviceId) {
+    slotCache.clear();
+    return;
+  }
+
+  const serviceSegment = `:${serviceId}:`;
+  for (const key of slotCache.keys()) {
+    if (key.includes(serviceSegment)) {
+      slotCache.delete(key);
+    }
+  }
+}
 
 type SlotPickerProps = {
   providerId: string;
@@ -125,10 +161,25 @@ export function SlotPicker({
     [providerTimezone, maxDays, enabledDaysOfWeek]
   );
 
-  const [slots, setSlots] = useState<TimeSlot[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(Boolean(selectedDate && serviceId));
+  const initialCacheKey =
+    providerId && serviceId && selectedDate
+      ? buildSlotCacheKey({
+          providerId,
+          serviceId,
+          dateStr: selectedDate,
+          manageToken,
+        })
+      : "";
+
+  const [slots, setSlots] = useState<TimeSlot[]>(() =>
+    initialCacheKey ? slotCache.get(initialCacheKey) ?? [] : []
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(() =>
+    Boolean(initialCacheKey && !slotCache.has(initialCacheKey))
+  );
   const [error, setError] = useState<string | null>(null);
   const [localRefresh, setLocalRefresh] = useState(0);
+  const prevRefreshKeyRef = useRef(refreshKey);
 
   function triggerDateChange(nextDate: string) {
     if (!nextDate || nextDate === selectedDate) {
@@ -137,10 +188,27 @@ export function SlotPicker({
     onSelectDate(nextDate);
     onSelectSlot(null);
     setError(null);
-    setIsLoading(true);
+
+    const nextKey =
+      providerId && serviceId
+        ? buildSlotCacheKey({
+            providerId,
+            serviceId,
+            dateStr: nextDate,
+            manageToken,
+          })
+        : "";
+    const cached = nextKey ? slotCache.get(nextKey) : undefined;
+    if (cached) {
+      setSlots(cached);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
   }
 
   function handleRetry() {
+    invalidateSlotCache(serviceId);
     setError(null);
     setIsLoading(true);
     setLocalRefresh((prev) => prev + 1);
@@ -148,6 +216,22 @@ export function SlotPicker({
 
   useEffect(() => {
     if (!providerId || !serviceId || !selectedDate) {
+      return;
+    }
+
+    if (prevRefreshKeyRef.current !== refreshKey) {
+      prevRefreshKeyRef.current = refreshKey;
+      invalidateSlotCache(serviceId);
+    }
+
+    const cacheKey = buildSlotCacheKey({
+      providerId,
+      serviceId,
+      dateStr: selectedDate,
+      manageToken,
+    });
+    const cached = slotCache.get(cacheKey);
+    if (cached) {
       return;
     }
 
@@ -172,8 +256,10 @@ export function SlotPicker({
         if (!response.ok) {
           throw new Error(data.error || "Unable to load available slots.");
         }
+        const nextSlots = data.slots ?? [];
+        writeSlotCache(cacheKey, nextSlots);
         setError(null);
-        setSlots(data.slots ?? []);
+        setSlots(nextSlots);
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") {

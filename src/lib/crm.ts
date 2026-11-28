@@ -73,7 +73,19 @@ export async function getProviderCrmClients(
   const [bookings, clientNotes] = await Promise.all([
     prisma.booking.findMany({
       where: { userId },
-      include: {
+      select: {
+        id: true,
+        serviceId: true,
+        startTime: true,
+        endTime: true,
+        status: true,
+        paymentStatus: true,
+        currency: true,
+        priceSnapshot: true,
+        manageToken: true,
+        clientName: true,
+        clientPhone: true,
+        clientEmail: true,
         service: {
           select: {
             id: true,
@@ -93,6 +105,15 @@ export async function getProviderCrmClients(
     }),
     prisma.clientNote.findMany({
       where: { userId },
+      select: {
+        contactKey: true,
+        displayName: true,
+        phone: true,
+        email: true,
+        whatsappOptIn: true,
+        privateNotes: true,
+        updatedAt: true,
+      },
     }),
   ]);
 

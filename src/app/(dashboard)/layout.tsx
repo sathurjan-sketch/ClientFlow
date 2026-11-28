@@ -1,6 +1,5 @@
 import { cache, Suspense } from "react";
 import Link from "next/link";
-import { auth } from "@clerk/nextjs/server";
 import { UserButton } from "@clerk/nextjs";
 import { ExternalLink, Settings } from "lucide-react";
 import {
@@ -9,20 +8,11 @@ import {
 } from "@/components/dashboard/DashboardNav";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
 
 const getOptionalWorkspaceSummary = cache(
   async (): Promise<{ slug: string | null; name: string | null }> => {
-    const { userId } = await auth();
-    if (!userId) {
-      return { slug: null, name: null };
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { clerkId: userId },
-      select: { slug: true, name: true },
-    });
-
+    const user = await getCurrentUser();
     return {
       slug: user?.slug ?? null,
       name: user?.name ?? null,

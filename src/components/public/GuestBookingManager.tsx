@@ -18,7 +18,10 @@ import {
   cancelGuestBookingAction,
   rescheduleGuestBookingAction,
 } from "@/actions/booking";
-import { SlotPicker } from "@/components/booking/SlotPicker";
+import {
+  invalidateSlotCache,
+  SlotPicker,
+} from "@/components/booking/SlotPicker";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -141,6 +144,7 @@ export function GuestBookingManager({
       );
       setFeedback({ success: result.success, message: result.message });
       if (result.success) {
+        invalidateSlotCache(booking.service.id);
         setRescheduleOpen(false);
         setSelectedSlot(null);
         router.refresh();
@@ -154,6 +158,7 @@ export function GuestBookingManager({
       const result = await cancelGuestBookingAction(booking.manageToken);
       setFeedback({ success: result.success, message: result.message });
       if (result.success) {
+        invalidateSlotCache(booking.service.id);
         setConfirmCancelOpen(false);
         router.refresh();
       }

@@ -25,7 +25,16 @@ async function PaymentsContent() {
   const [records, bookings] = await Promise.all([
     prisma.paymentRecord.findMany({
       where: { userId: user.id },
-      include: {
+      select: {
+        id: true,
+        bookingId: true,
+        amount: true,
+        currency: true,
+        method: true,
+        type: true,
+        reference: true,
+        notes: true,
+        recordedAt: true,
         booking: {
           select: {
             id: true,

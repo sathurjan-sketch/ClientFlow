@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Plus, X } from "lucide-react";
 import { createManualBookingAction } from "@/actions/booking";
-import { SlotPicker } from "@/components/booking/SlotPicker";
+import { invalidateSlotCache } from "@/components/booking/SlotPicker";
 import {
   Button,
   type ButtonSize,
@@ -14,7 +15,16 @@ import {
 } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
+
+const SlotPicker = dynamic(
+  () => import("@/components/booking/SlotPicker").then((m) => m.SlotPicker),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-56" />,
+  }
+);
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import type { TimeSlot } from "@/lib/slots";
 import type { BookingActionState } from "@/lib/validations/booking";
@@ -154,9 +164,10 @@ function NewBookingModalInner({
 
   useEffect(() => {
     if (state.success) {
+      invalidateSlotCache(serviceId);
       router.refresh();
     }
-  }, [state.success, router]);
+  }, [state.success, serviceId, router]);
 
   const activeService =
     services.find((item) => item.id === serviceId) ?? services[0];
@@ -285,6 +296,7 @@ function NewBookingModalInner({
             {activeService ? (
               <div className="rounded-[12px] border border-border bg-surface-elevated/30 p-4">
                 <SlotPicker
+                  key={activeService.id}
                   providerId={providerId}
                   serviceId={activeService.id}
                   providerTimezone={providerTimezone}

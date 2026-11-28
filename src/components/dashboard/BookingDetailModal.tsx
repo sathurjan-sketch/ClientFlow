@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -27,12 +28,21 @@ import {
   recordPaymentAction,
   updateBookingPaymentStatusAction,
 } from "@/actions/payment";
-import { SlotPicker } from "@/components/booking/SlotPicker";
+import { invalidateSlotCache } from "@/components/booking/SlotPicker";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { Skeleton } from "@/components/ui/Skeleton";
+
+const SlotPicker = dynamic(
+  () => import("@/components/booking/SlotPicker").then((m) => m.SlotPicker),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-56" />,
+  }
+);
 import type { BookingStatus, PaymentStatus } from "@/generated/prisma/client";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import {
@@ -234,6 +244,9 @@ function BookingDetailModalBody({
       const result = await updateBookingStatusAction(booking.id, nextStatus);
       setFeedback({ success: result.success, message: result.message });
       if (result.success) {
+        if (nextStatus === "CANCELLED") {
+          invalidateSlotCache(booking.serviceId);
+        }
         setConfirmCancel(false);
         router.refresh();
       }
@@ -264,6 +277,7 @@ function BookingDetailModalBody({
       );
       setFeedback({ success: result.success, message: result.message });
       if (result.success) {
+        invalidateSlotCache(booking.serviceId);
         setRescheduleMode(false);
         setSelectedSlot(null);
         router.refresh();

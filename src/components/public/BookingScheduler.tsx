@@ -14,6 +14,7 @@ import {
 import { createBookingAction } from "@/actions/booking";
 import {
   formatYYYYMMDDToDDMMYYYY,
+  invalidateSlotCache,
   SlotPicker,
 } from "@/components/booking/SlotPicker";
 import { Button } from "@/components/ui/Button";
@@ -120,9 +121,10 @@ export function BookingScheduler({
 
   useEffect(() => {
     if (state.success && state.bookingId) {
+      invalidateSlotCache(service.id);
       router.push(`/booking/confirmation/${state.bookingId}`);
     }
-  }, [state.success, state.bookingId, router]);
+  }, [state.success, state.bookingId, service.id, router]);
 
   if (enabledDaysOfWeek.length === 0) {
     return (
@@ -168,6 +170,7 @@ export function BookingScheduler({
   }
 
   function handleRefreshStaleSlots() {
+    invalidateSlotCache(service.id);
     setSelectedSlot(null);
     setRefreshKey((prev) => prev + 1);
     setStepError(null);

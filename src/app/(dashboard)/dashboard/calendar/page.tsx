@@ -60,7 +60,20 @@ async function CalendarContent() {
         status: { in: ["CONFIRMED", "PENDING", "COMPLETED"] },
         startTime: { gte: windowStart, lte: windowEnd },
       },
-      include: {
+      select: {
+        id: true,
+        startTime: true,
+        endTime: true,
+        status: true,
+        paymentStatus: true,
+        source: true,
+        clientName: true,
+        clientPhone: true,
+        clientEmail: true,
+        clientNotes: true,
+        currency: true,
+        priceSnapshot: true,
+        manageToken: true,
         service: {
           select: {
             id: true,

@@ -12,8 +12,7 @@ async function EditServiceContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const user = await requireCurrentUser();
+  const [{ id }, user] = await Promise.all([params, requireCurrentUser()]);
 
   const service = await prisma.service.findFirst({
     where: {

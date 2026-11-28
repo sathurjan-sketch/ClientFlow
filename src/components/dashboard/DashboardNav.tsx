@@ -11,6 +11,7 @@ import {
   Clock,
   CreditCard,
   LayoutDashboard,
+  Loader2,
   MoreHorizontal,
   Settings,
   Users,
@@ -106,6 +107,23 @@ export function DashboardNav({
 }: DashboardNavProps) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [pendingNav, setPendingNav] = useState<{
+    href: string;
+    fromPath: string;
+  } | null>(null);
+
+  const isPendingSameSource = Boolean(
+    pendingNav && pendingNav.fromPath === pathname
+  );
+  const effectivePath =
+    isPendingSameSource && pendingNav ? pendingNav.href : pathname;
+
+  function handleNavClick(href: string) {
+    if (!isActiveRoute(pathname, href)) {
+      setPendingNav({ href, fromPath: pathname });
+    }
+    setMoreOpen(false);
+  }
 
   const initials = getInitials(providerName);
   const workspaceTitle = providerName?.trim()
@@ -114,7 +132,7 @@ export function DashboardNav({
 
   if (variant === "mobile") {
     const isMoreActive = MOBILE_MORE_ITEMS.some((item) =>
-      isActiveRoute(pathname, item.href)
+      isActiveRoute(effectivePath, item.href)
     );
 
     return (
@@ -126,19 +144,29 @@ export function DashboardNav({
         >
           <ul className="grid grid-cols-4 items-stretch">
             {MOBILE_PRIMARY_ITEMS.map(({ label, href, icon: Icon }) => {
-              const active = isActiveRoute(pathname, href);
+              const active = isActiveRoute(effectivePath, href);
+              const navigatingHere =
+                isPendingSameSource && pendingNav?.href === href;
               return (
                 <li key={href} className="min-w-0">
                   <Link
                     href={href}
-                    onClick={() => setMoreOpen(false)}
+                    prefetch={true}
+                    onClick={() => handleNavClick(href)}
                     className={`flex min-h-[56px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors duration-150 ${
                       active
                         ? "font-semibold text-primary"
                         : "text-muted hover:text-heading"
                     }`}
                   >
-                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    {navigatingHere ? (
+                      <Loader2
+                        className="h-5 w-5 shrink-0 animate-spin text-primary"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    )}
                     <span className="truncate">{label}</span>
                   </Link>
                 </li>
@@ -189,12 +217,15 @@ export function DashboardNav({
 
               <nav aria-label="Additional workspace sections" className="space-y-1">
                 {MOBILE_MORE_ITEMS.map(({ label, href, icon: Icon }) => {
-                  const active = isActiveRoute(pathname, href);
+                  const active = isActiveRoute(effectivePath, href);
+                  const navigatingHere =
+                    isPendingSameSource && pendingNav?.href === href;
                   return (
                     <Link
                       key={href}
                       href={href}
-                      onClick={() => setMoreOpen(false)}
+                      prefetch={true}
+                      onClick={() => handleNavClick(href)}
                       aria-current={active ? "page" : undefined}
                       className={`flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 py-2 text-sm font-medium transition-colors duration-150 ${
                         active
@@ -204,6 +235,12 @@ export function DashboardNav({
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{label}</span>
+                      {navigatingHere ? (
+                        <Loader2
+                          className="ml-auto h-3.5 w-3.5 animate-spin text-primary"
+                          aria-hidden="true"
+                        />
+                      ) : null}
                     </Link>
                   );
                 })}
@@ -243,11 +280,15 @@ export function DashboardNav({
         <nav aria-label="Dashboard navigation">
           <ul className="space-y-1">
             {SIDEBAR_NAV_ITEMS.map(({ label, href, icon: Icon }) => {
-              const active = isActiveRoute(pathname, href);
+              const active = isActiveRoute(effectivePath, href);
+              const navigatingHere =
+                isPendingSameSource && pendingNav?.href === href;
               return (
                 <li key={href}>
                   <Link
                     href={href}
+                    prefetch={true}
+                    onClick={() => handleNavClick(href)}
                     aria-current={active ? "page" : undefined}
                     className={`flex min-h-[40px] items-center gap-3 rounded-[8px] px-3 py-2 text-sm transition-colors duration-150 ${
                       active
@@ -257,6 +298,12 @@ export function DashboardNav({
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{label}</span>
+                    {navigatingHere ? (
+                      <Loader2
+                        className="ml-auto h-3.5 w-3.5 animate-spin text-primary"
+                        aria-hidden="true"
+                      />
+                    ) : null}
                   </Link>
                 </li>
               );
@@ -278,6 +325,8 @@ export function DashboardNav({
 
         <Link
           href="/dashboard/settings"
+          prefetch={true}
+          onClick={() => handleNavClick("/dashboard/settings")}
           className="flex items-center gap-2.5 rounded-[10px] border border-border bg-surface-elevated/60 px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-surface-elevated"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-xs font-bold text-primary-soft-foreground">

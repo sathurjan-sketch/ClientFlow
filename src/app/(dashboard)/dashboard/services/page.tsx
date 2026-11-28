@@ -10,7 +10,18 @@ async function ServicesList() {
 
   const services = await prisma.service.findMany({
     where: { userId: user.id },
-    include: {
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      durationInMinutes: true,
+      price: true,
+      currency: true,
+      locationType: true,
+      locationDetails: true,
+      paymentPolicy: true,
+      depositAmount: true,
+      isActive: true,
       _count: {
         select: { bookings: true },
       },
