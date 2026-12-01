@@ -156,13 +156,13 @@ export function DashboardNav({
                     onClick={() => handleNavClick(href)}
                     className={`flex min-h-[56px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors duration-150 ${
                       active
-                        ? "font-semibold text-primary"
-                        : "text-muted hover:text-heading"
+                        ? "font-semibold text-primary dark:text-white"
+                        : "text-muted hover:text-heading dark:text-slate-300 dark:hover:text-white"
                     }`}
                   >
                     {navigatingHere ? (
                       <Loader2
-                        className="h-5 w-5 shrink-0 animate-spin text-primary"
+                        className="h-5 w-5 shrink-0 animate-spin text-primary dark:text-white"
                         aria-hidden="true"
                       />
                     ) : (
@@ -181,8 +181,8 @@ export function DashboardNav({
                 aria-expanded={moreOpen}
                 className={`flex min-h-[56px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors duration-150 cursor-pointer ${
                   moreOpen || isMoreActive
-                    ? "font-semibold text-primary"
-                    : "text-muted hover:text-heading"
+                    ? "font-semibold text-primary dark:text-white"
+                    : "text-muted hover:text-heading dark:text-slate-300 dark:hover:text-white"
                 }`}
               >
                 <MoreHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -203,8 +203,8 @@ export function DashboardNav({
               <div className="flex items-center justify-between px-1">
                 <ClientFlowLogo variant="horizontal" theme="auto" size="xs" />
               </div>
-              <div className="flex items-center gap-3 rounded-[10px] border border-border bg-surface-elevated/60 p-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-xs font-bold text-primary-soft-foreground">
+              <div className="flex items-center gap-3 rounded-[10px] border border-border bg-surface-elevated/60 p-3 dark:border-white/15 dark:bg-white/[0.04]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-xs font-bold text-primary-soft-foreground dark:border dark:border-white/15 dark:bg-white/[0.10] dark:text-white">
                   {initials}
                 </span>
                 <div className="min-w-0">
@@ -233,15 +233,15 @@ export function DashboardNav({
                       aria-current={active ? "page" : undefined}
                       className={`flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 py-2 text-sm font-medium transition-colors duration-150 ${
                         active
-                          ? "bg-primary-soft font-semibold text-primary-soft-foreground"
-                          : "text-muted hover:bg-surface-elevated hover:text-heading"
+                          ? "bg-primary-soft font-semibold text-primary-soft-foreground dark:bg-white/12 dark:text-white dark:ring-1 dark:ring-white/20"
+                          : "text-muted hover:bg-surface-elevated hover:text-heading dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{label}</span>
                       {navigatingHere ? (
                         <Loader2
-                          className="ml-auto h-3.5 w-3.5 animate-spin text-primary"
+                          className="ml-auto h-3.5 w-3.5 animate-spin text-primary dark:text-white"
                           aria-hidden="true"
                         />
                       ) : null}
@@ -258,7 +258,7 @@ export function DashboardNav({
                   label="Copy booking link"
                   variant="secondary"
                   size="sm"
-                  className="w-full"
+                  className="w-full dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.10]"
                 />
               ) : null}
               <div>
@@ -296,15 +296,15 @@ export function DashboardNav({
                     aria-current={active ? "page" : undefined}
                     className={`flex min-h-[40px] items-center gap-3 rounded-[8px] px-3 py-2 text-sm transition-colors duration-150 ${
                       active
-                        ? "bg-primary-soft font-medium text-primary-soft-foreground"
-                        : "font-medium text-muted hover:bg-surface-elevated hover:text-heading"
+                        ? "bg-primary-soft font-medium text-primary-soft-foreground dark:bg-white/12 dark:text-white dark:ring-1 dark:ring-white/20"
+                        : "font-medium text-muted hover:bg-surface-elevated hover:text-heading dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{label}</span>
                     {navigatingHere ? (
                       <Loader2
-                        className="ml-auto h-3.5 w-3.5 animate-spin text-primary"
+                        className="ml-auto h-3.5 w-3.5 animate-spin text-primary dark:text-white"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -323,7 +323,7 @@ export function DashboardNav({
             label="Copy booking link"
             variant="secondary"
             size="sm"
-            className="w-full"
+            className="w-full dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.10]"
           />
         ) : null}
 
@@ -331,9 +331,9 @@ export function DashboardNav({
           href="/dashboard/settings"
           prefetch={true}
           onClick={() => handleNavClick("/dashboard/settings")}
-          className="flex items-center gap-2.5 rounded-[10px] border border-border bg-surface-elevated/60 px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-surface-elevated"
+          className="flex items-center gap-2.5 rounded-[10px] border border-border bg-surface-elevated/60 px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-surface-elevated dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:border-white/30 dark:hover:bg-white/[0.08]"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-xs font-bold text-primary-soft-foreground">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-xs font-bold text-primary-soft-foreground dark:border dark:border-white/15 dark:bg-white/[0.10] dark:text-white">
             {initials}
           </span>
           <div className="min-w-0">

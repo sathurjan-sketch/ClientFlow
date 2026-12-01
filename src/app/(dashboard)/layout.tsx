@@ -44,7 +44,7 @@ async function HeaderPublicLink() {
   return (
     <Link
       href={`/${slug}`}
-      className="hidden items-center gap-1.5 rounded-[8px] border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-heading transition-colors hover:border-primary/40 hover:text-primary sm:inline-flex"
+      className="hidden items-center gap-1.5 rounded-[8px] border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-heading transition-colors hover:border-primary/40 hover:text-primary dark:border-white/15 dark:bg-white/[0.05] dark:text-white dark:hover:border-white/30 dark:hover:bg-white/[0.10] sm:inline-flex"
     >
       <span className="max-w-[140px] truncate font-mono">/{slug}</span>
       <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -118,7 +118,7 @@ export default function DashboardLayout({
               href="/dashboard/settings"
               aria-label="Workspace settings"
               title="Workspace settings"
-              className="hidden h-9 w-9 items-center justify-center rounded-[8px] border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-heading sm:inline-flex"
+              className="hidden h-9 w-9 items-center justify-center rounded-[8px] border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-heading dark:border-white/15 dark:bg-white/[0.05] dark:text-white/80 dark:hover:bg-white/[0.12] dark:hover:text-white sm:inline-flex"
             >
               <Settings className="h-4 w-4" aria-hidden="true" />
             </Link>

@@ -31,7 +31,7 @@ export function Input({
       .join(" ") || undefined;
 
   const baseControl =
-    "min-h-[44px] sm:min-h-[40px] w-full bg-surface text-sm text-heading placeholder:text-muted/80 transition-colors duration-150 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60";
+    "min-h-[44px] sm:min-h-[40px] w-full bg-surface text-sm text-heading placeholder:text-muted/80 transition-colors duration-150 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white/[0.04]";
 
   return (
     <div className={containerClassName}>
@@ -49,20 +49,20 @@ export function Input({
 
       {leadingAddon ? (
         <div
-          className={`flex overflow-hidden rounded-[8px] border bg-surface shadow-xs transition-all duration-150 focus-within:ring-2 ${
+          className={`flex overflow-hidden rounded-[8px] border bg-surface shadow-xs transition-all duration-150 focus-within:ring-2 dark:bg-white/[0.04] ${
             error
               ? "border-danger focus-within:border-danger focus-within:ring-danger/20"
-              : "border-border focus-within:border-primary focus-within:ring-primary/20"
+              : "border-border focus-within:border-primary focus-within:ring-primary/20 dark:border-white/15"
           }`}
         >
-          <span className="inline-flex select-none items-center border-r border-border bg-surface-elevated px-3.5 text-sm font-medium text-muted">
+          <span className="inline-flex select-none items-center border-r border-border bg-surface-elevated px-3.5 text-sm font-medium text-muted dark:border-white/15 dark:bg-white/[0.05]">
             {leadingAddon}
           </span>
           <input
             id={inputId}
             aria-invalid={Boolean(error) || props["aria-invalid"]}
             aria-describedby={describedBy}
-            className={`${baseControl} rounded-r-[8px] px-3.5 py-2 ${className}`}
+            className={`${baseControl} rounded-r-[8px] px-3.5 py-2 dark:bg-transparent ${className}`}
             {...props}
           />
         </div>
@@ -74,7 +74,7 @@ export function Input({
           className={`${baseControl} rounded-[8px] border px-3.5 py-2 shadow-xs focus:ring-2 ${
             error
               ? "border-danger focus:border-danger focus:ring-danger/20"
-              : "border-border focus:border-primary focus:ring-primary/20"
+              : "border-border focus:border-primary focus:ring-primary/20 dark:border-white/15"
           } ${className}`}
           {...props}
         />

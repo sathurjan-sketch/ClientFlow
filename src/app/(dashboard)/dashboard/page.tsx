@@ -411,7 +411,7 @@ async function DashboardOverviewContent() {
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                   {label}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground">
+                <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
               </div>
@@ -489,7 +489,7 @@ async function DashboardOverviewContent() {
                   className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-surface-elevated/50 sm:flex-row sm:items-center sm:justify-between sm:px-6"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="inline-flex shrink-0 rounded-[8px] bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-heading tabular-nums">
+                    <span className="inline-flex shrink-0 rounded-[8px] bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-heading tabular-nums dark:border dark:border-white/10 dark:bg-white/[0.07] dark:text-white">
                       {startLabel}
                     </span>
                     <div className="min-w-0">

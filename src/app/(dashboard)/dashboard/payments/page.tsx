@@ -212,7 +212,7 @@ async function PaymentsContent() {
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                     {card.label}
                   </span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                 </div>

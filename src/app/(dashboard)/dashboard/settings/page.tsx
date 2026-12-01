@@ -63,8 +63,8 @@ export default function DashboardSettingsPage() {
         <CardHeader>
           <CardTitle>Appearance</CardTitle>
           <CardDescription>
-            Choose how ClientFlow looks on this device: crisp Light, Midnight
-            Navy Dark, or match your system preference.
+            Choose how ClientFlow looks on this device: crisp Light, Obsidian
+            Dark, or match your system preference.
           </CardDescription>
         </CardHeader>
         <CardContent>

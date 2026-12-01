@@ -38,33 +38,33 @@ html.dark .light {
 html.dark,
 .dark {
   color-scheme: dark;
-  --background: #071329;
-  --surface: #0d2142;
-  --surface-elevated: #142d57;
+  --background: #0b0f17;
+  --surface: #121824;
+  --surface-elevated: #1a2232;
   --primary: #4db5ff;
   --primary-hover: #7cc8ff;
   --primary-foreground: #071329;
-  --primary-soft: #133463;
-  --primary-soft-foreground: #7cc8ff;
-  --primary-border: #1e4b85;
+  --primary-soft: rgba(255, 255, 255, 0.1);
+  --primary-soft-foreground: #ffffff;
+  --primary-border: rgba(255, 255, 255, 0.2);
   --accent: #4db5ff;
   --brand-navy: #0b1f44;
   --brand-sky: #4db5ff;
   --brand-icon: #4db5ff;
   --brand-wordmark: #ffffff;
-  --heading: #f8fafc;
-  --foreground: #f8fafc;
-  --muted: #94a8c9;
-  --border: #1e3a66;
+  --heading: #ffffff;
+  --foreground: #ffffff;
+  --muted: #a1acb8;
+  --border: rgba(255, 255, 255, 0.12);
   --success: #22c55e;
-  --success-soft: #133a27;
-  --success-border: #1d5e3c;
+  --success-soft: rgba(34, 197, 94, 0.14);
+  --success-border: rgba(34, 197, 94, 0.28);
   --warning: #f59e0b;
-  --warning-soft: #3b2f14;
-  --warning-border: #664c18;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --warning-border: rgba(245, 158, 11, 0.28);
   --danger: #f87171;
-  --danger-soft: #3d1a21;
-  --danger-border: #6b2834;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --danger-border: rgba(248, 113, 113, 0.28);
 }
 
 @theme inline {

@@ -45,14 +45,14 @@ export function Drawer({
         type="button"
         aria-label="Close drawer"
         onClick={onClose}
-        className="fixed inset-0 bg-heading/45 backdrop-blur-xs"
+        className="fixed inset-0 bg-[#0B1F44]/45 backdrop-blur-xs dark:bg-black/70"
       />
 
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative z-10 flex h-full w-full max-w-md flex-col overflow-y-auto bg-surface p-5 shadow-2xl sm:p-6 ${
+        className={`relative z-10 flex h-full w-full max-w-md flex-col overflow-y-auto bg-surface p-5 shadow-2xl dark:border-white/15 sm:p-6 ${
           side === "left"
             ? "border-r border-border"
             : "border-l border-border"

@@ -84,8 +84,8 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
               aria-pressed={isSelected}
               className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer ${
                 isSelected
-                  ? "bg-surface text-primary shadow-xs ring-1 ring-border"
-                  : "text-muted hover:text-heading"
+                  ? "bg-surface text-primary shadow-xs ring-1 ring-border dark:bg-white/[0.12] dark:text-white dark:ring-white/20"
+                  : "text-muted hover:text-heading dark:text-slate-300 dark:hover:text-white"
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -115,8 +115,8 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
               aria-label={`${label} theme`}
               className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-[6px] px-2.5 text-xs font-medium whitespace-nowrap transition-all duration-150 cursor-pointer ${
                 isSelected
-                  ? "bg-surface text-primary shadow-xs ring-1 ring-border"
-                  : "text-muted hover:text-heading"
+                  ? "bg-surface text-primary shadow-xs ring-1 ring-border dark:bg-white/[0.12] dark:text-white dark:ring-white/20"
+                  : "text-muted hover:text-heading dark:text-slate-300 dark:hover:text-white"
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -136,7 +136,7 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Theme: ${activeOption.label}`}
-        className="inline-flex min-h-[40px] items-center gap-2 rounded-[8px] border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-heading shadow-xs transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 cursor-pointer"
+        className="inline-flex min-h-[40px] items-center gap-2 rounded-[8px] border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-heading shadow-xs transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/[0.12] cursor-pointer"
       >
         <ActiveIcon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
         <span className="whitespace-nowrap">{activeOption.label}</span>

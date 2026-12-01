@@ -41,14 +41,14 @@ export function Dialog({
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className="fixed inset-0 bg-heading/45 backdrop-blur-xs"
+        className="fixed inset-0 bg-[#0B1F44]/45 backdrop-blur-xs dark:bg-black/70"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative z-10 max-h-[90vh] w-full ${maxWidthClass} overflow-y-auto rounded-[12px] border border-border bg-surface p-5 shadow-xl sm:p-6`}
+        className={`relative z-10 max-h-[90vh] w-full ${maxWidthClass} overflow-y-auto rounded-[12px] border border-border bg-surface p-5 shadow-xl dark:border-white/15 sm:p-6`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
           <div className="min-w-0">

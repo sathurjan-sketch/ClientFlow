@@ -42,7 +42,7 @@ export function BookingActivityChart({
     <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
@@ -62,7 +62,7 @@ export function BookingActivityChart({
           <div
             role="group"
             aria-label="Chart date range"
-            className="inline-flex rounded-[8px] border border-border bg-surface-elevated p-1"
+            className="inline-flex rounded-[8px] border border-border bg-surface-elevated p-1 dark:border-white/15 dark:bg-white/[0.04]"
           >
             {([7, 14] as const).map((days) => {
               const active = range === days;
@@ -75,7 +75,7 @@ export function BookingActivityChart({
                   className={`min-h-[36px] rounded-[6px] px-3 py-1 text-xs font-semibold transition-all duration-150 cursor-pointer ${
                     active
                       ? "bg-primary text-primary-foreground shadow-xs"
-                      : "text-muted hover:text-heading"
+                      : "text-muted hover:text-heading dark:text-slate-300 dark:hover:text-white"
                   }`}
                 >
                   {days} Days
@@ -121,25 +121,27 @@ export function BookingActivityChart({
                   key={point.dateStr}
                   className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
                 >
-                  <span className="text-[11px] font-semibold text-heading tabular-nums">
+                  <span className="text-[11px] font-semibold text-heading tabular-nums dark:text-white">
                     {point.count > 0 ? point.count : ""}
                   </span>
 
-                  <div className="flex h-28 w-full items-end rounded-t-[6px] bg-surface-elevated/60 px-0.5">
+                  <div className="flex h-28 w-full items-end rounded-t-[6px] bg-surface-elevated/60 px-0.5 dark:bg-white/[0.04]">
                     <div
                       title={`${point.dayName} ${point.shortLabel}: ${point.count} booking${point.count === 1 ? "" : "s"}`}
                       className={`w-full rounded-t-[6px] transition-all duration-300 ${
-                        point.count > 0 ? "bg-primary" : "bg-border/70"
+                        point.count > 0
+                          ? "bg-primary dark:bg-[#4DB5FF] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.75)]"
+                          : "bg-border/70 dark:bg-white/[0.06]"
                       }`}
                       style={{ height: `${heightPercent}%` }}
                     />
                   </div>
 
                   <div className="text-center leading-tight">
-                    <span className="block text-[10px] font-medium text-muted">
+                    <span className="block text-[10px] font-medium text-muted dark:text-slate-300">
                       {point.dayName}
                     </span>
-                    <span className="hidden text-[10px] text-muted/80 sm:block">
+                    <span className="hidden text-[10px] text-muted/80 dark:text-slate-400 sm:block">
                       {point.shortLabel}
                     </span>
                   </div>

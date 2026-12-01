@@ -145,7 +145,7 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-xs font-bold text-primary-soft-foreground">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-xs font-bold text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
                   {getMonogram(service.title)}
                 </span>
                 <div className="min-w-0">
