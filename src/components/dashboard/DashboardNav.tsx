@@ -17,6 +17,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { Drawer } from "@/components/ui/Drawer";
@@ -68,7 +69,7 @@ function getCurrentPageLabel(pathname: string): string {
 
 function getInitials(name: string | null | undefined): string {
   const cleaned = name?.trim();
-  if (!cleaned) return "CF";
+  if (!cleaned) return "PR";
   const words = cleaned.split(/\s+/).filter(Boolean);
   if (words.length >= 2) {
     return `${words[0][0]}${words[1][0]}`.toUpperCase();
@@ -199,6 +200,9 @@ export function DashboardNav({
         >
           <div className="flex flex-1 flex-col justify-between gap-6">
             <div className="space-y-4">
+              <div className="flex items-center justify-between px-1">
+                <ClientFlowLogo variant="horizontal" theme="auto" size="xs" />
+              </div>
               <div className="flex items-center gap-3 rounded-[10px] border border-border bg-surface-elevated/60 p-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-xs font-bold text-primary-soft-foreground">
                   {initials}

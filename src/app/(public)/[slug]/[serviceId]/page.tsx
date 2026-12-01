@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Clock, MapPin } from "lucide-react";
+import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { BookingScheduler } from "@/components/public/BookingScheduler";
 import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
 import { Badge } from "@/components/ui/Badge";
@@ -71,13 +72,18 @@ async function ServiceBookingContent({
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          href={`/${service.user.slug}`}
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-heading"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Back to {providerName}</span>
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href={`/${service.user.slug}`}
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-heading"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Back to {providerName}</span>
+          </Link>
+          <Link href="/" className="inline-flex items-center">
+            <ClientFlowLogo variant="horizontal" theme="light" size="xs" />
+          </Link>
+        </div>
 
         <Card className="mt-2 overflow-hidden">
           <div className="h-1 w-full bg-primary" />
@@ -110,7 +116,7 @@ async function ServiceBookingContent({
                   <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <span>{getServiceLocationLabel(service.locationType)}</span>
                 </Badge>
-                <Badge variant="teal">
+                <Badge variant="primary">
                   {formatPriceFromCents(service.price, service.currency)}
                 </Badge>
                 <Badge

@@ -79,14 +79,14 @@ export type GuestBookingData = {
 const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   CONFIRMED: "success",
   PENDING: "warning",
-  COMPLETED: "teal",
+  COMPLETED: "primary",
   CANCELLED: "danger",
   NO_SHOW: "default",
 };
 
 const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   PAID: "success",
-  DEPOSIT_PAID: "teal",
+  DEPOSIT_PAID: "primary",
   UNPAID: "warning",
   REFUND_PENDING: "danger",
   REFUNDED: "default",

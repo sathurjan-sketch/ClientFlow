@@ -9,6 +9,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { LandingAuthActions } from "@/components/auth/LandingAuthActions";
+import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -63,7 +64,7 @@ const STEPS = [
     step: "02",
     title: "Share your storefront or QR kit",
     description:
-      "Download your teal desk QR poster or send direct WhatsApp booking links—no app download or client login required.",
+      "Download your branded desk QR poster or send direct WhatsApp booking links—no app download or client login required.",
   },
   {
     step: "03",
@@ -75,17 +76,14 @@ const STEPS = [
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="light flex min-h-screen flex-col bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-heading"
+            className="inline-flex items-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary text-xs font-bold text-primary-foreground shadow-xs">
-              CF
-            </span>
-            <span>ClientFlow</span>
+            <ClientFlowLogo variant="horizontal" theme="light" size="md" />
           </Link>
 
           <nav aria-label="Primary">
@@ -98,10 +96,10 @@ export default function HomePage() {
         <section className="relative overflow-hidden border-b border-border bg-surface">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(20,184,166,0.14),transparent_70%)]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(18,70,168,0.12),rgba(77,181,255,0.06)_45%,transparent_75%)]"
           />
           <div className="relative mx-auto max-w-5xl px-4 py-16 text-center sm:px-6 sm:py-24">
-            <Badge variant="teal" className="px-3 py-1 text-xs">
+            <Badge variant="primary" className="px-3 py-1 text-xs">
               Built for solo studios, tutors, consultants &amp; salons
             </Badge>
 
@@ -215,7 +213,15 @@ export default function HomePage() {
 
       <footer className="border-t border-border bg-surface py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-muted sm:flex-row sm:px-6">
-          <p>ClientFlow &mdash; Service Booking &amp; Client Management</p>
+          <div className="flex items-center gap-2.5">
+            <Link href="/" className="inline-flex items-center">
+              <ClientFlowLogo variant="horizontal" theme="light" size="xs" />
+            </Link>
+            <span className="text-border" aria-hidden="true">
+              &middot;
+            </span>
+            <p>Service Booking &amp; Client Management</p>
+          </div>
           <div className="flex flex-wrap items-center gap-5">
             <LandingAuthActions variant="footer" />
             <Link

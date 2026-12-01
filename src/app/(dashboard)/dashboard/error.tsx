@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
+import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 
@@ -20,6 +21,9 @@ export default function DashboardError({
   return (
     <Card className="mx-auto max-w-lg text-center">
       <CardContent className="p-8">
+        <Link href="/dashboard" className="mb-5 inline-flex items-center">
+          <ClientFlowLogo variant="horizontal" theme="auto" size="sm" />
+        </Link>
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger">
           <AlertTriangle className="h-6 w-6" aria-hidden="true" />
         </div>

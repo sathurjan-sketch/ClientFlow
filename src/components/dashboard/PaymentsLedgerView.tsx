@@ -43,7 +43,7 @@ type PaymentsLedgerViewProps = {
 
 const TYPE_BADGE_VARIANT: Record<string, BadgeVariant> = {
   PAYMENT: "success",
-  DEPOSIT: "teal",
+  DEPOSIT: "primary",
   REFUND: "danger",
 };
 

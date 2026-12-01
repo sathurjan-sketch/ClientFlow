@@ -91,7 +91,7 @@ const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
 
 const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   PAID: "success",
-  DEPOSIT_PAID: "teal",
+  DEPOSIT_PAID: "primary",
   UNPAID: "warning",
   REFUND_PENDING: "danger",
   REFUNDED: "default",

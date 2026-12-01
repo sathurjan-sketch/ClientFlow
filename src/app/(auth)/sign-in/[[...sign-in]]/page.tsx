@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { SignIn } from "@clerk/nextjs";
+import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 
 const signInFallback = (
   <div
@@ -14,12 +16,26 @@ const signInFallback = (
 
 export default function SignInPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
+    <main className="light flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
+      <Link
+        href="/"
+        className="mb-6 inline-flex items-center rounded-[10px] p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        <ClientFlowLogo variant="stacked" theme="light" size="md" />
+      </Link>
       <Suspense fallback={signInFallback}>
         <SignIn
           fallback={signInFallback}
           fallbackRedirectUrl="/dashboard"
           signUpUrl="/sign-up"
+          appearance={{
+            variables: {
+              colorPrimary: "#1246A8",
+              colorPrimaryForeground: "#FFFFFF",
+              colorForeground: "#0B1F44",
+              colorMutedForeground: "#5B6B88",
+            },
+          }}
         />
       </Suspense>
     </main>

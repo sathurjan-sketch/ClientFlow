@@ -54,7 +54,7 @@ async function ScheduleContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Badge variant="teal">
+          <Badge variant="primary">
             <Globe className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{user.timezone}</span>
           </Badge>

@@ -11,6 +11,7 @@ import {
   Navigation,
   XCircle,
 } from "lucide-react";
+import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { PrintReceiptButton } from "@/components/public/PrintReceiptButton";
 import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
@@ -32,14 +33,14 @@ import {
 const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   CONFIRMED: "success",
   PENDING: "warning",
-  COMPLETED: "teal",
+  COMPLETED: "primary",
   CANCELLED: "danger",
   NO_SHOW: "default",
 };
 
 const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   PAID: "success",
-  DEPOSIT_PAID: "teal",
+  DEPOSIT_PAID: "primary",
   UNPAID: "warning",
   REFUND_PENDING: "danger",
   REFUNDED: "default",
@@ -131,6 +132,15 @@ async function ConfirmationContent({
     <Card className="overflow-hidden print:border-zinc-300 print:shadow-none">
       <div className="h-1.5 w-full bg-primary print:hidden" />
       <CardContent className="p-6 sm:p-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+          <Link href="/" className="inline-flex items-center">
+            <ClientFlowLogo variant="horizontal" theme="light" size="xs" />
+          </Link>
+          <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+            Official Booking Receipt
+          </span>
+        </div>
+
         <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3.5">
             <span

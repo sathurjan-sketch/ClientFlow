@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Navigation,
 } from "lucide-react";
+import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -81,13 +82,13 @@ async function PublicProviderContent({
         <CardContent className="space-y-5 p-6 sm:p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-primary text-[10px] font-bold text-primary-foreground">
-                  CF
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/" className="inline-flex items-center">
+                  <ClientFlowLogo variant="horizontal" theme="light" size="xs" />
+                </Link>
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  &middot; Booking
                 </span>
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                  ClientFlow Booking
-                </p>
               </div>
               <h1 className="text-2xl font-semibold tracking-tight text-heading sm:text-3xl">
                 {displayName}
@@ -168,7 +169,7 @@ async function PublicProviderContent({
                   <h2 className="text-lg font-semibold text-heading transition-colors group-hover:text-primary">
                     {service.title}
                   </h2>
-                  <Badge variant="teal" className="shrink-0">
+                  <Badge variant="primary" className="shrink-0">
                     {formatPriceFromCents(service.price, service.currency)}
                   </Badge>
                 </div>

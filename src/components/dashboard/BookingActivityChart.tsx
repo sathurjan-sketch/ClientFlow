@@ -48,7 +48,7 @@ export function BookingActivityChart({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle>Booking Activity (Last {range} Days)</CardTitle>
-              <Badge variant="teal" className="tabular-nums">
+              <Badge variant="primary" className="tabular-nums">
                 {totalCount} {totalCount === 1 ? "booking" : "bookings"}
               </Badge>
             </div>

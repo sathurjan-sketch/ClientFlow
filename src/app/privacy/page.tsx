@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
 import {
   SignedInDashboardLink,
@@ -17,14 +18,19 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <main className="min-h-screen bg-background px-4 py-10 sm:px-6 lg:py-14">
+    <main className="light min-h-screen bg-background px-4 py-10 sm:px-6 lg:py-14">
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <SmartBackButton />
+          <div className="flex items-center gap-4">
+            <Link href="/" className="inline-flex items-center">
+              <ClientFlowLogo variant="horizontal" theme="light" size="sm" />
+            </Link>
+            <SmartBackButton />
+          </div>
 
           <div className="flex items-center gap-2.5">
             <SignedInDashboardLink />
-            <Badge variant="teal">
+            <Badge variant="primary">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sri Lanka PDPA Aligned</span>
             </Badge>

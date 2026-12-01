@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { GuestBookingManager } from "@/components/public/GuestBookingManager";
 import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -129,7 +131,15 @@ export default function GuestManageBookingPage({
 }) {
   return (
     <main className="min-h-screen bg-background px-4 py-10 sm:px-6 lg:py-14">
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <div className="flex items-center justify-between">
+          <Link href="/" className="inline-flex items-center">
+            <ClientFlowLogo variant="horizontal" theme="light" size="sm" />
+          </Link>
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+            Manage Booking
+          </span>
+        </div>
         <Suspense fallback={<ManageBookingSkeleton />}>
           <ManageBookingContent params={params} />
         </Suspense>

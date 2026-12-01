@@ -2,6 +2,7 @@ import { cache, Suspense } from "react";
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
 import { ExternalLink, Settings } from "lucide-react";
+import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import {
   DashboardNav,
   WorkspaceBreadcrumb,
@@ -78,12 +79,9 @@ export default function DashboardLayout({
         <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
           <Link
             href="/dashboard"
-            className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-heading"
+            className="inline-flex items-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary text-xs font-bold text-primary-foreground shadow-xs">
-              CF
-            </span>
-            <span>ClientFlow</span>
+            <ClientFlowLogo variant="horizontal" theme="auto" size="md" />
           </Link>
         </div>
 
@@ -99,12 +97,9 @@ export default function DashboardLayout({
           <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
             <Link
               href="/dashboard"
-              className="flex items-center gap-2 text-base font-semibold tracking-tight text-heading"
+              className="inline-flex items-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary text-xs font-bold text-primary-foreground">
-                CF
-              </span>
-              <span className="truncate">ClientFlow</span>
+              <ClientFlowLogo variant="horizontal" theme="auto" size="sm" />
             </Link>
           </div>
 

@@ -186,7 +186,7 @@ async function PaymentsContent() {
             <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-heading sm:text-[30px]">
               Payments
             </h1>
-            <Badge variant="teal">{user.currency}</Badge>
+            <Badge variant="primary">{user.currency}</Badge>
           </div>
           <p className="mt-1 text-sm text-muted">
             Log cash payments, bank transfers, advance deposits, and refunds.

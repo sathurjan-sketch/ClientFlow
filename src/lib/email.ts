@@ -9,6 +9,13 @@ export type EmailDeliveryOutcome = {
   error?: string;
 };
 
+const EMAIL_NAVY = "#0B1F44";
+const EMAIL_ROYAL_BLUE = "#1246A8";
+const EMAIL_SKY_BLUE = "#4DB5FF";
+const EMAIL_BORDER = "#DCE3F0";
+const EMAIL_SURFACE_SOFT = "#F6F8FC";
+const EMAIL_MUTED = "#5B6B88";
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -16,6 +23,24 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function wrapBrandEmail(params: { heading: string; bodyHtml: string }): string {
+  return `
+    <div style="font-family: Arial, Helvetica, sans-serif; color: ${EMAIL_NAVY}; line-height: 1.5; max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid ${EMAIL_BORDER}; border-radius: 12px; overflow: hidden;">
+      <div style="background: ${EMAIL_NAVY}; border-bottom: 3px solid ${EMAIL_ROYAL_BLUE}; padding: 16px 24px;">
+        <span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: ${EMAIL_SKY_BLUE}; margin-right: 8px; vertical-align: middle;"></span>
+        <span style="font-size: 19px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em; vertical-align: middle;">clientflow</span>
+      </div>
+      <div style="padding: 24px;">
+        <h2 style="margin: 0 0 12px; font-size: 20px; color: ${EMAIL_ROYAL_BLUE};">${params.heading}</h2>
+        ${params.bodyHtml}
+      </div>
+      <div style="background: ${EMAIL_SURFACE_SOFT}; border-top: 1px solid ${EMAIL_BORDER}; padding: 12px 24px; font-size: 12px; color: ${EMAIL_MUTED};">
+        ClientFlow &mdash; Service Booking &amp; Client Management
+      </div>
+    </div>
+  `;
 }
 
 function getEmailClient(): { resend: Resend; from: string } | null {
@@ -163,12 +188,12 @@ export async function sendBookingConfirmationEmails(params: {
     ? `Your appointment with <strong>${safeProviderName}</strong> has been updated to a new date and time.`
     : `Your appointment with <strong>${safeProviderName}</strong> is confirmed.`;
 
-  const clientHtml = `
-    <div style="font-family: Arial, sans-serif; color: #101828; line-height: 1.5; max-width: 560px; margin: 0 auto;">
-      <h2 style="margin-bottom: 8px; color: #0F766E;">${clientHeading}</h2>
+  const clientHtml = wrapBrandEmail({
+    heading: clientHeading,
+    bodyHtml: `
       <p>Hi ${safeClientName},</p>
       <p>${clientLead}</p>
-      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px; margin: 16px 0; background: #F6F8FA;">
+      <div style="border: 1px solid ${EMAIL_BORDER}; border-radius: 10px; padding: 16px; margin: 16px 0; background: ${EMAIL_SURFACE_SOFT};">
         <p style="margin: 4px 0;"><strong>Service:</strong> ${safeServiceTitle} (${safeDuration} &middot; ${safePrice})</p>
         <p style="margin: 4px 0;"><strong>Date:</strong> ${safeDateLabel}</p>
         <p style="margin: 4px 0;"><strong>Time:</strong> ${safeTimeRange} (${safeTimezone})</p>
@@ -177,33 +202,33 @@ export async function sendBookingConfirmationEmails(params: {
       </div>
       ${
         confirmationUrl || manageUrl
-          ? `<p style="margin-top: 12px;">
-              ${confirmationUrl ? `<a href="${escapeHtml(confirmationUrl)}" style="color: #0F766E; font-weight: 600; margin-right: 16px;">View Receipt</a>` : ""}
-              ${manageUrl ? `<a href="${escapeHtml(manageUrl)}" style="color: #0F766E; font-weight: 600;">Reschedule or Cancel</a>` : ""}
+          ? `<p style="margin: 18px 0 4px;">
+              ${confirmationUrl ? `<a href="${escapeHtml(confirmationUrl)}" style="display: inline-block; background: ${EMAIL_ROYAL_BLUE}; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 10px 16px; border-radius: 8px; margin-right: 12px;">View Receipt</a>` : ""}
+              ${manageUrl ? `<a href="${escapeHtml(manageUrl)}" style="color: ${EMAIL_ROYAL_BLUE}; font-weight: 600; text-decoration: underline;">Reschedule or Cancel</a>` : ""}
             </p>`
           : ""
       }
-    </div>
-  `;
+    `,
+  });
 
   const providerHeading = isRescheduled
     ? "Booking Rescheduled"
     : "New Booking Received";
 
-  const providerHtml = `
-    <div style="font-family: Arial, sans-serif; color: #101828; line-height: 1.5; max-width: 560px; margin: 0 auto;">
-      <h2 style="margin-bottom: 8px; color: #0F766E;">${providerHeading}</h2>
+  const providerHtml = wrapBrandEmail({
+    heading: providerHeading,
+    bodyHtml: `
       <p>Hi ${safeProviderName},</p>
       <p><strong>${safeClientName}</strong> (${safeContactSummary}) ${isRescheduled ? "rescheduled" : "booked"} <strong>${safeServiceTitle}</strong>.</p>
-      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px; margin: 16px 0; background: #F6F8FA;">
+      <div style="border: 1px solid ${EMAIL_BORDER}; border-radius: 10px; padding: 16px; margin: 16px 0; background: ${EMAIL_SURFACE_SOFT};">
         <p style="margin: 4px 0;"><strong>Date:</strong> ${safeDateLabel}</p>
         <p style="margin: 4px 0;"><strong>Time:</strong> ${safeTimeRange} (${safeTimezone})</p>
         <p style="margin: 4px 0;"><strong>Duration / Price:</strong> ${safeDuration} &middot; ${safePrice}</p>
         <p style="margin: 4px 0;"><strong>Reference:</strong> ${safeBookingId}</p>
         ${safeNotes ? `<p style="margin: 8px 0 0;"><strong>Client Notes:</strong> ${safeNotes}</p>` : ""}
       </div>
-    </div>
-  `;
+    `,
+  });
 
   const [clientOutcome, providerOutcome] = await Promise.all([
     clientEmail
@@ -275,18 +300,18 @@ export async function sendBookingCancellationEmail(params: {
   const safeTimeRange = escapeHtml(`${startLabel} - ${endLabel}`);
   const safeTimezone = escapeHtml(providerTimezone);
 
-  const html = `
-    <div style="font-family: Arial, sans-serif; color: #101828; line-height: 1.5; max-width: 560px; margin: 0 auto;">
-      <h2 style="margin-bottom: 8px; color: #0F766E;">Appointment Cancelled</h2>
+  const html = wrapBrandEmail({
+    heading: "Appointment Cancelled",
+    bodyHtml: `
       <p>Hi ${safeClientName},</p>
       <p>Your appointment for <strong>${safeServiceTitle}</strong> with <strong>${safeProviderName}</strong> has been cancelled.</p>
-      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px; margin: 16px 0; background: #F6F8FA;">
+      <div style="border: 1px solid ${EMAIL_BORDER}; border-radius: 10px; padding: 16px; margin: 16px 0; background: ${EMAIL_SURFACE_SOFT};">
         <p style="margin: 4px 0;"><strong>Original Date:</strong> ${safeDateLabel}</p>
         <p style="margin: 4px 0;"><strong>Original Time:</strong> ${safeTimeRange} (${safeTimezone})</p>
       </div>
       <p>If you would like to reschedule, please visit ${safeProviderName}&apos;s booking page.</p>
-    </div>
-  `;
+    `,
+  });
 
   return sendSingleEmail(client, {
     to: clientEmail,
@@ -348,12 +373,12 @@ export async function sendBookingReminderEmail(params: {
     ? `${appUrl}/booking/manage/${encodeURIComponent(manageToken)}`
     : null;
 
-  const html = `
-    <div style="font-family: Arial, sans-serif; color: #101828; line-height: 1.5; max-width: 560px; margin: 0 auto;">
-      <h2 style="margin-bottom: 8px; color: #0F766E;">Upcoming Appointment Reminder</h2>
+  const html = wrapBrandEmail({
+    heading: "Upcoming Appointment Reminder",
+    bodyHtml: `
       <p>Hi ${safeClientName},</p>
       <p>This is a friendly reminder for your upcoming appointment with <strong>${safeProviderName}</strong> (${escapeHtml(reminderWindowLabel)}).</p>
-      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px; margin: 16px 0; background: #F6F8FA;">
+      <div style="border: 1px solid ${EMAIL_BORDER}; border-radius: 10px; padding: 16px; margin: 16px 0; background: ${EMAIL_SURFACE_SOFT};">
         <p style="margin: 4px 0;"><strong>Service:</strong> ${safeServiceTitle} (${escapeHtml(durationLabel)})</p>
         <p style="margin: 4px 0;"><strong>Date:</strong> ${safeDateLabel}</p>
         <p style="margin: 4px 0;"><strong>Time:</strong> ${safeTimeRange} (${safeTimezone})</p>
@@ -361,11 +386,11 @@ export async function sendBookingReminderEmail(params: {
       </div>
       ${
         manageUrl
-          ? `<p><a href="${escapeHtml(manageUrl)}" style="color: #0F766E; font-weight: 600;">Reschedule or Cancel Booking</a></p>`
+          ? `<p style="margin: 18px 0 4px;"><a href="${escapeHtml(manageUrl)}" style="display: inline-block; background: ${EMAIL_ROYAL_BLUE}; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 10px 16px; border-radius: 8px;">Reschedule or Cancel Booking</a></p>`
           : ""
       }
-    </div>
-  `;
+    `,
+  });
 
   return sendSingleEmail(client, {
     to: clientEmail,

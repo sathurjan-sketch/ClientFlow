@@ -6,20 +6,24 @@
 .light,
 html.dark .light {
   color-scheme: light;
-  --background: #f5f7fa;
+  --background: #f6f8fc;
   --surface: #ffffff;
-  --surface-elevated: #f8fafc;
-  --primary: #0f766e;
-  --primary-hover: #115e59;
+  --surface-elevated: #f0f4fa;
+  --primary: #1246a8;
+  --primary-hover: #0e3787;
   --primary-foreground: #ffffff;
-  --primary-soft: #e0f2f1;
-  --primary-soft-foreground: #0f766e;
-  --primary-border: #99f6e4;
-  --accent: #14b8a6;
-  --heading: #101828;
-  --foreground: #101828;
-  --muted: #64748b;
-  --border: #e2e8f0;
+  --primary-soft: #e8f0fe;
+  --primary-soft-foreground: #1246a8;
+  --primary-border: #bfd5fb;
+  --accent: #4db5ff;
+  --brand-navy: #0b1f44;
+  --brand-sky: #4db5ff;
+  --brand-icon: #0b1f44;
+  --brand-wordmark: #1246a8;
+  --heading: #0b1f44;
+  --foreground: #0b1f44;
+  --muted: #5b6b88;
+  --border: #dce3f0;
   --success: #16a34a;
   --success-soft: #dcfce7;
   --success-border: #bbf7d0;
@@ -34,20 +38,24 @@ html.dark .light {
 html.dark,
 .dark {
   color-scheme: dark;
-  --background: #0b1120;
-  --surface: #151f2e;
-  --surface-elevated: #1c293d;
-  --primary: #2dd4bf;
-  --primary-hover: #5eead4;
-  --primary-foreground: #0b1120;
-  --primary-soft: #173d3d;
-  --primary-soft-foreground: #2dd4bf;
-  --primary-border: #1f5753;
-  --accent: #2dd4bf;
-  --heading: #f1f5f9;
-  --foreground: #f1f5f9;
-  --muted: #94a3b8;
-  --border: #263548;
+  --background: #071329;
+  --surface: #0d2142;
+  --surface-elevated: #142d57;
+  --primary: #4db5ff;
+  --primary-hover: #7cc8ff;
+  --primary-foreground: #071329;
+  --primary-soft: #133463;
+  --primary-soft-foreground: #7cc8ff;
+  --primary-border: #1e4b85;
+  --accent: #4db5ff;
+  --brand-navy: #0b1f44;
+  --brand-sky: #4db5ff;
+  --brand-icon: #4db5ff;
+  --brand-wordmark: #ffffff;
+  --heading: #f8fafc;
+  --foreground: #f8fafc;
+  --muted: #94a8c9;
+  --border: #1e3a66;
   --success: #22c55e;
   --success-soft: #133a27;
   --success-border: #1d5e3c;
@@ -70,6 +78,8 @@ html.dark,
   --color-primary-soft-foreground: var(--primary-soft-foreground);
   --color-primary-border: var(--primary-border);
   --color-accent: var(--accent);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-sky: var(--brand-sky);
   --color-heading: var(--heading);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
@@ -101,6 +111,11 @@ html.dark,
       border-color 150ms ease;
   }
 
+  ::selection {
+    background-color: var(--primary-soft);
+    color: var(--primary-soft-foreground);
+  }
+
   h1 {
     letter-spacing: -0.02em;
   }
@@ -129,6 +144,6 @@ html.dark,
 @media print {
   body {
     background: #ffffff !important;
-    color: #101828 !important;
+    color: #0b1f44 !important;
   }
 }

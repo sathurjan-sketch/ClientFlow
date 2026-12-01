@@ -75,7 +75,7 @@ const BOOKING_STATUS_VARIANT: Record<string, BadgeVariant> = {
 
 const PAYMENT_STATUS_VARIANT: Record<string, BadgeVariant> = {
   PAID: "success",
-  DEPOSIT_PAID: "teal",
+  DEPOSIT_PAID: "primary",
   UNPAID: "warning",
   REFUND_PENDING: "danger",
   REFUNDED: "default",
@@ -267,7 +267,7 @@ export function ClientsDirectory({
                                 {client.displayName}
                               </span>
                               {client.isReturning ? (
-                                <Badge variant="teal">Returning</Badge>
+                                <Badge variant="primary">Returning</Badge>
                               ) : null}
                             </div>
                             <p className="truncate text-xs text-muted">
@@ -307,7 +307,7 @@ export function ClientsDirectory({
                       </TableCell>
 
                       <TableCell className="text-right">
-                        <Badge variant="teal" className="tabular-nums">
+                        <Badge variant="primary" className="tabular-nums">
                           {client.totalBookings} / {spendLabel}
                         </Badge>
                       </TableCell>
@@ -356,7 +356,7 @@ export function ClientsDirectory({
                           </p>
                         </div>
                       </div>
-                      <Badge variant="teal" className="shrink-0 tabular-nums">
+                      <Badge variant="primary" className="shrink-0 tabular-nums">
                         {client.totalBookings} / {spendLabel}
                       </Badge>
                     </div>

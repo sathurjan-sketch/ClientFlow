@@ -311,7 +311,7 @@ async function DashboardOverviewContent() {
             {completedSteps} of {onboardingSteps.length} milestones completed
           </p>
         </div>
-        <Badge variant="teal" className="tabular-nums">
+        <Badge variant="primary" className="tabular-nums">
           {progressPercent}% Ready
         </Badge>
       </CardHeader>

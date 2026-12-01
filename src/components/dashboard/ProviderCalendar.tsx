@@ -761,7 +761,7 @@ export function ProviderCalendar({
                         {formatYYYYMMDDToDDMMYYYY(dateStr)}
                       </span>
                       {dateStr === todayDateStr ? (
-                        <Badge variant="teal">Today</Badge>
+                        <Badge variant="primary">Today</Badge>
                       ) : null}
                       <Badge
                         variant={
