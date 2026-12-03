@@ -110,7 +110,7 @@ export function PaymentsLedgerView({ entries }: PaymentsLedgerViewProps) {
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search payment ledger"
             placeholder="Search client, service, bank slip #, or notes..."
-            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/15 dark:bg-white/[0.04]"
           />
         </div>
 
@@ -119,7 +119,7 @@ export function PaymentsLedgerView({ entries }: PaymentsLedgerViewProps) {
             value={methodFilter}
             onChange={(e) => setMethodFilter(e.target.value)}
             aria-label="Filter by payment method"
-            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/15 dark:bg-white/[0.04]"
           >
             {METHOD_FILTERS.map((opt) => (
               <option key={opt.key} value={opt.key}>
@@ -132,7 +132,7 @@ export function PaymentsLedgerView({ entries }: PaymentsLedgerViewProps) {
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
             aria-label="Filter by payment entry type"
-            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/15 dark:bg-white/[0.04]"
           >
             {TYPE_FILTERS.map((opt) => (
               <option key={opt.key} value={opt.key}>

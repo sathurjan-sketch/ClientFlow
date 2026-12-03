@@ -84,6 +84,7 @@ export function NewBookingModal({
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
+  const [computedTodayStr, setComputedTodayStr] = useState(defaultDate ?? "");
 
   if (services.length === 0) {
     return (
@@ -106,6 +107,7 @@ export function NewBookingModal({
         variant={buttonVariant}
         size={buttonSize}
         onClick={() => {
+          setComputedTodayStr(getTodayInZone(providerTimezone));
           setFormKey((prev) => prev + 1);
           setIsOpen(true);
         }}
@@ -121,7 +123,8 @@ export function NewBookingModal({
           providerTimezone={providerTimezone}
           services={services}
           enabledDaysOfWeek={enabledDaysOfWeek}
-          defaultDate={defaultDate}
+          defaultDate={defaultDate || computedTodayStr}
+          todayDateStr={computedTodayStr}
           onClose={() => {
             setIsOpen(false);
             router.refresh();
@@ -138,13 +141,15 @@ function NewBookingModalInner({
   services,
   enabledDaysOfWeek,
   defaultDate,
+  todayDateStr,
   onClose,
 }: {
   providerId: string;
   providerTimezone: string;
   services: ManualBookingServiceOption[];
   enabledDaysOfWeek?: number[];
-  defaultDate?: string;
+  defaultDate: string;
+  todayDateStr: string;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -154,9 +159,7 @@ function NewBookingModalInner({
   );
 
   const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
-  const [selectedDate, setSelectedDate] = useState(
-    () => defaultDate || getTodayInZone(providerTimezone)
-  );
+  const [selectedDate, setSelectedDate] = useState(defaultDate);
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [source, setSource] = useState<
     "MANUAL_PHONE" | "WHATSAPP" | "WALK_IN"
@@ -178,14 +181,14 @@ function NewBookingModalInner({
         type="button"
         aria-label="Close modal"
         onClick={onClose}
-        className="fixed inset-0 bg-heading/45 backdrop-blur-xs"
+        className="fixed inset-0 bg-[#0B1F44]/45 backdrop-blur-xs dark:bg-black/70"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Create manual booking"
-        className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[16px] border border-border bg-surface p-6 shadow-xl"
+        className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[16px] border border-border bg-surface p-6 shadow-xl dark:border-white/15"
       >
         <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
@@ -306,6 +309,7 @@ function NewBookingModalInner({
                   onSelectSlot={setSelectedSlot}
                   enabledDaysOfWeek={enabledDaysOfWeek}
                   maxDays={activeService.maxHorizonDays}
+                  todayDateStr={todayDateStr}
                 />
               </div>
             ) : null}

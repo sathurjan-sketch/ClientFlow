@@ -291,14 +291,14 @@ function BookingDetailModalBody({
         type="button"
         aria-label="Close booking details"
         onClick={onClose}
-        className="fixed inset-0 bg-heading/45 backdrop-blur-xs"
+        className="fixed inset-0 bg-[#0B1F44]/45 backdrop-blur-xs dark:bg-black/70"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`Appointment details for ${booking.clientName}`}
-        className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[16px] border border-border bg-surface p-6 shadow-xl"
+        className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[16px] border border-border bg-surface p-6 shadow-xl dark:border-white/15"
       >
         <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
           <div className="space-y-1">
@@ -662,6 +662,10 @@ function BookingDetailModalBody({
                 onSelectDate={setSelectedDate}
                 selectedSlotIso={selectedSlot?.startTimeIso ?? ""}
                 onSelectSlot={setSelectedSlot}
+                todayDateStr={formatDateYYYYMMDDInZone(
+                  new Date(nowMs),
+                  providerTimezone
+                )}
               />
 
               <div className="flex justify-end gap-2">
@@ -690,7 +694,7 @@ function BookingDetailModalBody({
                   size="sm"
                   isLoading={isPending}
                   onClick={() => handleStatusUpdate("CANCELLED")}
-                  className="bg-danger text-white hover:opacity-90"
+                  className="border-red-600 bg-red-600 text-white hover:bg-red-700"
                 >
                   Confirm Cancel
                 </Button>

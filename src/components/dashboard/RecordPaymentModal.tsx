@@ -154,14 +154,14 @@ function RecordPaymentModalInner({
         type="button"
         aria-label="Close payment modal"
         onClick={onClose}
-        className="fixed inset-0 bg-heading/45 backdrop-blur-xs"
+        className="fixed inset-0 bg-[#0B1F44]/45 backdrop-blur-xs dark:bg-black/70"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Record cash or bank transfer payment"
-        className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[16px] border border-border bg-surface p-6 shadow-xl"
+        className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[16px] border border-border bg-surface p-6 shadow-xl dark:border-white/15"
       >
         <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
           <div>

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Download, Link2, MessageCircle, QrCode } from "lucide-react";
-import QRCode from "qrcode";
 import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
@@ -115,6 +114,7 @@ async function renderBrandedQrPosterDataUrl(params: {
   fullUrl: string;
   title: string;
 }): Promise<string> {
+  const QRCode = (await import("qrcode")).default;
   const posterWidth = 720;
   const posterHeight = 880;
   const posterCanvas = document.createElement("canvas");
@@ -255,18 +255,23 @@ export function ShareBookingKit({
     }
 
     let cancelled = false;
-    void QRCode.toCanvas(canvas, fullUrl, {
-      width: 176,
-      margin: 1,
-      color: {
-        dark: QR_DARK_NAVY,
-        light: "#FFFFFF",
-      },
-    }).catch(() => {
-      if (!cancelled) {
-        // Ignore transient canvas render failures
-      }
-    });
+    void import("qrcode")
+      .then((mod) => {
+        if (cancelled) return;
+        return mod.default.toCanvas(canvas, fullUrl, {
+          width: 176,
+          margin: 1,
+          color: {
+            dark: QR_DARK_NAVY,
+            light: "#FFFFFF",
+          },
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          // Ignore transient canvas render failures
+        }
+      });
 
     return () => {
       cancelled = true;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -18,13 +19,19 @@ import {
   cancelGuestBookingAction,
   rescheduleGuestBookingAction,
 } from "@/actions/booking";
-import {
-  invalidateSlotCache,
-  SlotPicker,
-} from "@/components/booking/SlotPicker";
+import { invalidateSlotCache } from "@/components/booking/SlotPicker";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { Skeleton } from "@/components/ui/Skeleton";
+
+const SlotPicker = dynamic(
+  () => import("@/components/booking/SlotPicker").then((m) => m.SlotPicker),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-56" />,
+  }
+);
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import {
   formatDateWithDayDDMMYYYY,
@@ -352,6 +359,7 @@ export function GuestBookingManager({
                     onSelectSlot={setSelectedSlot}
                     enabledDaysOfWeek={booking.provider.enabledDaysOfWeek}
                     maxDays={booking.service.maxHorizonDays}
+                    todayDateStr={formatDateYYYYMMDDInZone(new Date(nowMs), tz)}
                   />
 
                   <div className="flex justify-end">
@@ -377,7 +385,7 @@ export function GuestBookingManager({
                       size="sm"
                       isLoading={isPending}
                       onClick={handleCancel}
-                      className="bg-danger text-white hover:opacity-90"
+                      className="border-red-600 bg-red-600 text-white hover:bg-red-700"
                     >
                       Confirm Cancellation
                     </Button>

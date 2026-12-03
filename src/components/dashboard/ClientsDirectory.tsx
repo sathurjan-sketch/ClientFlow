@@ -175,7 +175,7 @@ export function ClientsDirectory({
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search client directory"
             placeholder="Search name, +94 mobile, or email..."
-            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/15 dark:bg-white/[0.04]"
           />
         </div>
 

@@ -37,6 +37,7 @@ type BookingSchedulerProps = {
   providerId: string;
   providerName: string;
   providerTimezone: string;
+  todayDateStr: string;
   service: {
     id: string;
     title: string;
@@ -54,29 +55,10 @@ const INITIAL_STATE: BookingActionState = {
   success: false,
 };
 
-function getInitialDateStringInZone(
-  timeZone: string,
+function getInitialDateFromToday(
+  todayStr: string,
   enabledDaysOfWeek: number[]
 ): string {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-
-  let todayStr: string;
-  try {
-    todayStr = formatter.format(new Date());
-  } catch {
-    todayStr = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "UTC",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
-  }
-
   const [y, m, d] = todayStr.split("-").map(Number);
   const enabledSet = new Set(enabledDaysOfWeek);
   for (let offset = 0; offset < 30; offset += 1) {
@@ -95,6 +77,7 @@ export function BookingScheduler({
   providerId,
   providerName,
   providerTimezone,
+  todayDateStr,
   service,
   enabledDaysOfWeek,
 }: BookingSchedulerProps) {
@@ -107,7 +90,7 @@ export function BookingScheduler({
   // Active flow step: 2 (Date & Time), 3 (Your Details), 4 (Confirm)
   const [step, setStep] = useState<2 | 3 | 4>(2);
   const [selectedDate, setSelectedDate] = useState<string>(() =>
-    getInitialDateStringInZone(providerTimezone, enabledDaysOfWeek)
+    getInitialDateFromToday(todayDateStr, enabledDaysOfWeek)
   );
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -256,6 +239,7 @@ export function BookingScheduler({
               enabledDaysOfWeek={enabledDaysOfWeek}
               maxDays={Math.min(service.maxHorizonDays, 30)}
               refreshKey={refreshKey}
+              todayDateStr={todayDateStr}
             />
 
             <div className="flex items-center justify-end border-t border-border pt-4">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   CalendarClock,
@@ -13,16 +14,21 @@ import {
   XCircle,
 } from "lucide-react";
 import { updateBookingStatusAction } from "@/actions/booking";
-import {
-  BookingDetailModal,
-  type DashboardBookingDetail,
-} from "@/components/dashboard/BookingDetailModal";
+import type { DashboardBookingDetail } from "@/components/dashboard/BookingDetailModal";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import type { BookingStatus } from "@/generated/prisma/client";
 import { formatDateWithDayDDMMYYYY, formatUtcTimeInZone } from "@/lib/slots";
 import { buildWhatsAppUrl } from "@/lib/sri-lanka";
+
+const BookingDetailModal = dynamic(
+  () =>
+    import("@/components/dashboard/BookingDetailModal").then(
+      (m) => m.BookingDetailModal
+    ),
+  { ssr: false }
+);
 
 type BookingRowActionsProps = {
   booking: DashboardBookingDetail;
@@ -116,7 +122,7 @@ export function BookingRowActions({
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-label={`More actions for ${booking.clientName}`}
-              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[8px] border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-heading cursor-pointer"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[8px] border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-heading dark:border-white/15 dark:bg-white/[0.04] dark:hover:bg-white/[0.10] dark:hover:text-white cursor-pointer"
             >
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -125,7 +131,7 @@ export function BookingRowActions({
               <div
                 role="menu"
                 aria-label="Booking actions"
-                className="absolute right-0 z-30 mt-1.5 w-48 rounded-[10px] border border-border bg-surface p-1 shadow-lg"
+                className="absolute right-0 z-30 mt-1.5 w-48 rounded-[10px] border border-border bg-surface p-1 shadow-lg dark:border-white/15"
               >
                 {booking.clientPhone ? (
                   <a
@@ -406,15 +412,17 @@ export function BookingRowActions({
         </div>
       </Dialog>
 
-      <BookingDetailModal
-        booking={booking}
-        providerId={providerId}
-        providerTimezone={providerTimezone}
-        nowMs={nowMs}
-        isOpen={modalState.open}
-        initialMode={modalState.mode}
-        onClose={() => setModalState((prev) => ({ ...prev, open: false }))}
-      />
+      {modalState.open ? (
+        <BookingDetailModal
+          booking={booking}
+          providerId={providerId}
+          providerTimezone={providerTimezone}
+          nowMs={nowMs}
+          isOpen
+          initialMode={modalState.mode}
+          onClose={() => setModalState((prev) => ({ ...prev, open: false }))}
+        />
+      ) : null}
     </div>
   );
 }

@@ -54,6 +54,7 @@ type SlotPickerProps = {
   enabledDaysOfWeek?: number[];
   maxDays?: number;
   refreshKey?: number;
+  todayDateStr: string;
 };
 
 type CalendarDay = {
@@ -66,30 +67,14 @@ type CalendarDay = {
   isEnabled: boolean;
 };
 
-function getTodayDateStringInZone(timeZone: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
-  } catch {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: "UTC",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
-  }
-}
-
 function buildCalendarDays(
-  providerTimezone: string,
+  todayStr: string,
   maxDays: number,
   enabledDaysOfWeek?: number[]
 ): CalendarDay[] {
-  const todayStr = getTodayDateStringInZone(providerTimezone);
+  if (!todayStr) {
+    return [];
+  }
   const [yearStr, monthStr, dayStr] = todayStr.split("-");
   const baseYear = Number(yearStr);
   const baseMonth = Number(monthStr);
@@ -150,15 +135,13 @@ export function SlotPicker({
   enabledDaysOfWeek,
   maxDays = 30,
   refreshKey = 0,
+  todayDateStr,
 }: SlotPickerProps) {
-  const todayStr = useMemo(
-    () => getTodayDateStringInZone(providerTimezone),
-    [providerTimezone]
-  );
+  const todayStr = todayDateStr || selectedDate;
 
   const quickDays = useMemo(
-    () => buildCalendarDays(providerTimezone, maxDays, enabledDaysOfWeek),
-    [providerTimezone, maxDays, enabledDaysOfWeek]
+    () => buildCalendarDays(todayStr, maxDays, enabledDaysOfWeek),
+    [todayStr, maxDays, enabledDaysOfWeek]
   );
 
   const initialCacheKey =
@@ -297,10 +280,10 @@ export function SlotPicker({
           <input
             id={`slot-date-${serviceId}`}
             type="date"
-            min={todayStr}
+            min={todayStr || undefined}
             value={selectedDate}
             onChange={(e) => triggerDateChange(e.target.value)}
-            className="min-h-[44px] rounded-[10px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="min-h-[44px] rounded-[10px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/15 dark:bg-white/[0.04]"
           />
         </div>
 

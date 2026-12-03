@@ -238,7 +238,7 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
                   aria-label={`More actions for ${service.title}`}
-                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[8px] border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-heading disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[8px] border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-heading disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/15 dark:bg-white/[0.04] dark:hover:bg-white/[0.10] dark:hover:text-white cursor-pointer"
                 >
                   <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -247,7 +247,7 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
                   <div
                     role="menu"
                     aria-label="Service actions"
-                    className="absolute right-0 z-20 mt-1.5 w-44 rounded-[10px] border border-border bg-surface p-1 shadow-lg"
+                    className="absolute right-0 z-20 mt-1.5 w-44 rounded-[10px] border border-border bg-surface p-1 shadow-lg dark:border-white/15"
                   >
                     <button
                       type="button"

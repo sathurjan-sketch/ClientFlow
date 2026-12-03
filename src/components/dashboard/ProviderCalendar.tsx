@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,10 +11,7 @@ import {
 } from "lucide-react";
 import { createScheduleOverrideAction } from "@/actions/availability";
 import { formatYYYYMMDDToDDMMYYYY } from "@/components/booking/SlotPicker";
-import {
-  BookingDetailModal,
-  type DashboardBookingDetail,
-} from "@/components/dashboard/BookingDetailModal";
+import type { DashboardBookingDetail } from "@/components/dashboard/BookingDetailModal";
 import {
   NewBookingModal,
   type ManualBookingServiceOption,
@@ -31,6 +29,14 @@ import {
   type ScheduleOverrideActionState,
   timeToMinutes,
 } from "@/lib/validations/availability";
+
+const BookingDetailModal = dynamic(
+  () =>
+    import("@/components/dashboard/BookingDetailModal").then(
+      (m) => m.BookingDetailModal
+    ),
+  { ssr: false }
+);
 
 export type CalendarAvailabilityInterval = {
   dayOfWeek: number;
@@ -1024,7 +1030,7 @@ function BlockTimeForm({
               id="cal-override-start"
               name="startTime"
               defaultValue="12:00"
-              className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading"
+              className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading dark:border-white/15 dark:bg-white/[0.04]"
             >
               {TIME_OPTIONS.map((t) => (
                 <option key={t} value={t}>
@@ -1044,7 +1050,7 @@ function BlockTimeForm({
               id="cal-override-end"
               name="endTime"
               defaultValue="14:00"
-              className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading"
+              className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading dark:border-white/15 dark:bg-white/[0.04]"
             >
               {TIME_OPTIONS.map((t) => (
                 <option key={t} value={t}>

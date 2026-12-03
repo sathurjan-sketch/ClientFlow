@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDuration, formatPriceFromCents } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import { formatDateYYYYMMDDInZone } from "@/lib/slots";
 import {
   getServiceLocationLabel,
   getServicePaymentPolicyShortLabel,
@@ -65,6 +66,10 @@ async function ServiceBookingContent({
   }
 
   const providerName = service.user.name || service.user.slug;
+  const todayDateStr = formatDateYYYYMMDDInZone(
+    new Date(),
+    service.user.timezone
+  );
   const enabledDaysOfWeek = Array.from(
     new Set(service.user.availabilities.map((item) => item.dayOfWeek))
   );
@@ -144,6 +149,7 @@ async function ServiceBookingContent({
         providerId={service.user.id}
         providerName={providerName}
         providerTimezone={service.user.timezone}
+        todayDateStr={todayDateStr}
         service={{
           id: service.id,
           title: service.title,

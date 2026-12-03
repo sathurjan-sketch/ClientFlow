@@ -26,6 +26,7 @@ export default function SignInPage() {
       <Suspense fallback={signInFallback}>
         <SignIn
           fallback={signInFallback}
+          forceRedirectUrl="/dashboard"
           fallbackRedirectUrl="/dashboard"
           signUpUrl="/sign-up"
           appearance={{

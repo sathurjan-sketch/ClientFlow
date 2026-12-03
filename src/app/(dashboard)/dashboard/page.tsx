@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -10,10 +11,7 @@ import {
   Layers,
   Wallet,
 } from "lucide-react";
-import {
-  BookingActivityChart,
-  type DailyBookingPoint,
-} from "@/components/dashboard/BookingActivityChart";
+import type { DailyBookingPoint } from "@/components/dashboard/BookingActivityChart";
 import { NewBookingModal } from "@/components/dashboard/NewBookingModal";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
@@ -21,6 +19,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ShareBookingKit } from "@/components/ui/ShareBookingKit";
 import { Skeleton } from "@/components/ui/Skeleton";
+
+const BookingActivityChart = dynamic(
+  () =>
+    import("@/components/dashboard/BookingActivityChart").then(
+      (m) => m.BookingActivityChart
+    ),
+  {
+    loading: () => <Skeleton className="h-64" />,
+  }
+);
 import { requireCurrentUser } from "@/lib/auth";
 import {
   computePaymentLedgerSummary,
@@ -44,22 +52,6 @@ function buildRecentDateKeys(todayStr: string, totalDays: number): string[] {
     keys.push(`${yy}-${mm}-${dd}`);
   }
   return keys;
-}
-
-function getTimeGreeting(timeZone: string, now: Date): string {
-  try {
-    const hourStr = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hour: "numeric",
-      hour12: false,
-    }).format(now);
-    const hour = Number(hourStr) % 24;
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
-  } catch {
-    return "Welcome back";
-  }
 }
 
 const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
@@ -181,8 +173,9 @@ async function DashboardOverviewContent() {
   );
   const availabilityCount = enabledDays.length;
 
-  const greeting = getTimeGreeting(user.timezone, now);
-  const displayName = user.name?.trim() || "Provider";
+  const trimmedName = user.name?.trim() || "";
+  const displayName = trimmedName || "Provider";
+  const greetingHeading = trimmedName ? `Hii, ${trimmedName}` : "Hii";
 
   const monthlySummary = computePaymentLedgerSummary({
     records: monthPaymentRecords,
@@ -382,7 +375,7 @@ async function DashboardOverviewContent() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-heading sm:text-[30px]">
-            {greeting}, {displayName}
+            {greetingHeading}
           </h1>
           <p className="mt-1 text-sm text-muted">
             Here is what is happening with your business.

@@ -16,6 +16,7 @@ export function LandingAuthActions({ variant }: LandingAuthActionsProps) {
         <Show when="signed-in">
           <Link
             href="/dashboard"
+            prefetch={true}
             className={buttonVariants({
               variant: "primary",
               size: "lg",
@@ -83,6 +84,7 @@ export function LandingAuthActions({ variant }: LandingAuthActionsProps) {
       <Show when="signed-in">
         <Link
           href="/dashboard"
+          prefetch={true}
           className={buttonVariants({ variant: "primary", size: "sm" })}
         >
           <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
