@@ -254,7 +254,7 @@ export function DashboardNav({
                       aria-current={active ? "page" : undefined}
                       className={`flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 py-2 text-sm font-medium transition-colors duration-150 ${
                         active
-                          ? "bg-primary-soft font-semibold text-primary dark:bg-white/[0.11] dark:text-white dark:ring-1 dark:ring-white/15"
+                          ? "bg-primary-soft font-semibold text-primary dark:bg-primary-soft dark:text-white dark:ring-1 dark:ring-primary/35"
                           : "text-muted hover:bg-surface-elevated hover:text-heading dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                       }`}
                     >
@@ -306,7 +306,7 @@ export function DashboardNav({
                       aria-current={active ? "page" : undefined}
                       className={`flex min-h-[36px] items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-[13.5px] transition-colors duration-150 ${
                         active
-                          ? "bg-primary-soft font-semibold text-primary dark:bg-white/[0.11] dark:text-white dark:ring-1 dark:ring-white/15"
+                          ? "bg-primary-soft font-semibold text-primary dark:bg-primary-soft dark:text-white dark:ring-1 dark:ring-primary/35"
                           : "font-medium text-muted hover:bg-surface-elevated/80 hover:text-heading dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                       }`}
                     >

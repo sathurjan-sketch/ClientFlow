@@ -45,7 +45,7 @@ export function Drawer({
         type="button"
         aria-label="Close drawer"
         onClick={onClose}
-        className="fixed inset-0 bg-[#0B1F44]/40 backdrop-blur-[2px] transition-opacity duration-150 dark:bg-black/65"
+        className="fixed inset-0 bg-[#172554]/40 backdrop-blur-[2px] transition-opacity duration-150 dark:bg-black/65"
       />
 
       <aside

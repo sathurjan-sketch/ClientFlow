@@ -131,7 +131,7 @@ export function BookingActivityChart({
                       title={`${point.dayName} ${point.shortLabel}: ${point.count} booking${point.count === 1 ? "" : "s"}`}
                       className={`w-full rounded-t-[6px] transition-all duration-300 ${
                         point.count > 0
-                          ? "bg-primary dark:bg-[#4DB5FF] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.75)]"
+                          ? "bg-primary dark:bg-[#6366F1] dark:shadow-[inset_0_2px_0_rgba(255,255,255,0.45)]"
                           : "bg-border/70 dark:bg-white/[0.06]"
                       }`}
                       style={{ height: `${heightPercent}%` }}

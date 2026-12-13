@@ -9,12 +9,12 @@ export type EmailDeliveryOutcome = {
   error?: string;
 };
 
-const EMAIL_NAVY = "#0B1F44";
-const EMAIL_ROYAL_BLUE = "#1246A8";
-const EMAIL_SKY_BLUE = "#4DB5FF";
-const EMAIL_BORDER = "#DCE3F0";
-const EMAIL_SURFACE_SOFT = "#F6F8FC";
-const EMAIL_MUTED = "#5B6B88";
+const EMAIL_NAVY = "#172554";
+const EMAIL_INDIGO = "#4F46E5";
+const EMAIL_INDIGO_ACCENT = "#6366F1";
+const EMAIL_BORDER = "#E5E7EB";
+const EMAIL_SURFACE_SOFT = "#F5F6FA";
+const EMAIL_MUTED = "#64748B";
 
 function escapeHtml(value: string): string {
   return value
@@ -27,13 +27,13 @@ function escapeHtml(value: string): string {
 
 function wrapBrandEmail(params: { heading: string; bodyHtml: string }): string {
   return `
-    <div style="font-family: Arial, Helvetica, sans-serif; color: ${EMAIL_NAVY}; line-height: 1.5; max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid ${EMAIL_BORDER}; border-radius: 12px; overflow: hidden;">
-      <div style="background: ${EMAIL_NAVY}; border-bottom: 3px solid ${EMAIL_ROYAL_BLUE}; padding: 16px 24px;">
-        <span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: ${EMAIL_SKY_BLUE}; margin-right: 8px; vertical-align: middle;"></span>
-        <span style="font-size: 19px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em; vertical-align: middle;">clientflow</span>
+    <div style="font-family: Inter, Arial, Helvetica, sans-serif; color: ${EMAIL_NAVY}; line-height: 1.5; max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 1px solid ${EMAIL_BORDER}; border-radius: 12px; overflow: hidden;">
+      <div style="background: ${EMAIL_NAVY}; border-bottom: 3px solid ${EMAIL_INDIGO}; padding: 16px 24px;">
+        <span style="display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: ${EMAIL_INDIGO_ACCENT}; margin-right: 8px; vertical-align: middle;"></span>
+        <span style="font-size: 19px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em; vertical-align: middle;">clientflow<span style="color: ${EMAIL_INDIGO_ACCENT};">.</span></span>
       </div>
       <div style="padding: 24px;">
-        <h2 style="margin: 0 0 12px; font-size: 20px; color: ${EMAIL_ROYAL_BLUE};">${params.heading}</h2>
+        <h2 style="margin: 0 0 12px; font-size: 20px; color: ${EMAIL_INDIGO};">${params.heading}</h2>
         ${params.bodyHtml}
       </div>
       <div style="background: ${EMAIL_SURFACE_SOFT}; border-top: 1px solid ${EMAIL_BORDER}; padding: 12px 24px; font-size: 12px; color: ${EMAIL_MUTED};">
@@ -203,8 +203,8 @@ export async function sendBookingConfirmationEmails(params: {
       ${
         confirmationUrl || manageUrl
           ? `<p style="margin: 18px 0 4px;">
-              ${confirmationUrl ? `<a href="${escapeHtml(confirmationUrl)}" style="display: inline-block; background: ${EMAIL_ROYAL_BLUE}; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 10px 16px; border-radius: 8px; margin-right: 12px;">View Receipt</a>` : ""}
-              ${manageUrl ? `<a href="${escapeHtml(manageUrl)}" style="color: ${EMAIL_ROYAL_BLUE}; font-weight: 600; text-decoration: underline;">Reschedule or Cancel</a>` : ""}
+              ${confirmationUrl ? `<a href="${escapeHtml(confirmationUrl)}" style="display: inline-block; background: ${EMAIL_INDIGO}; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 10px 16px; border-radius: 8px; margin-right: 12px;">View Receipt</a>` : ""}
+              ${manageUrl ? `<a href="${escapeHtml(manageUrl)}" style="color: ${EMAIL_INDIGO}; font-weight: 600; text-decoration: underline;">Reschedule or Cancel</a>` : ""}
             </p>`
           : ""
       }
@@ -386,7 +386,7 @@ export async function sendBookingReminderEmail(params: {
       </div>
       ${
         manageUrl
-          ? `<p style="margin: 18px 0 4px;"><a href="${escapeHtml(manageUrl)}" style="display: inline-block; background: ${EMAIL_ROYAL_BLUE}; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 10px 16px; border-radius: 8px;">Reschedule or Cancel Booking</a></p>`
+          ? `<p style="margin: 18px 0 4px;"><a href="${escapeHtml(manageUrl)}" style="display: inline-block; background: ${EMAIL_INDIGO}; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 10px 16px; border-radius: 8px;">Reschedule or Cancel Booking</a></p>`
           : ""
       }
     `,

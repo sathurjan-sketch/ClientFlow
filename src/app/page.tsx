@@ -96,7 +96,7 @@ export default function HomePage() {
         <section className="relative overflow-hidden border-b border-border bg-surface">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(18,70,168,0.12),rgba(77,181,255,0.06)_45%,transparent_75%)]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(79,70,229,0.12),rgba(99,102,241,0.06)_45%,transparent_75%)]"
           />
           <div className="relative mx-auto max-w-5xl px-4 py-16 text-center sm:px-6 sm:py-24">
             <Badge variant="primary" className="px-3 py-1 text-xs">

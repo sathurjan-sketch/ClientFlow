@@ -522,7 +522,7 @@ export function CommandPalette({
             type="button"
             aria-label="Close command palette"
             onClick={closePalette}
-            className="fixed inset-0 bg-[#0B1F44]/40 backdrop-blur-[2px] dark:bg-black/65"
+            className="fixed inset-0 bg-[#172554]/40 backdrop-blur-[2px] dark:bg-black/65"
           />
 
           <div
@@ -612,7 +612,7 @@ export function CommandPalette({
                               onClick={() => executeEntry(entry)}
                               className={`flex w-full items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-left transition-colors duration-150 cursor-pointer ${
                                 isSelected
-                                  ? "bg-primary-soft text-primary dark:bg-white/[0.11] dark:text-white"
+                                  ? "bg-primary-soft text-primary dark:bg-primary-soft dark:text-white"
                                   : "text-heading hover:bg-surface-elevated/70 dark:hover:bg-white/[0.06]"
                               }`}
                             >
@@ -620,7 +620,7 @@ export function CommandPalette({
                                 <Icon
                                   className={`h-4 w-4 shrink-0 ${
                                     isSelected
-                                      ? "text-primary dark:text-[#4DB5FF]"
+                                      ? "text-primary dark:text-[#818CF8]"
                                       : "text-muted"
                                   }`}
                                   aria-hidden="true"

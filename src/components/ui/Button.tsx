@@ -13,7 +13,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-primary-foreground shadow-[0_1px_2px_rgba(11,31,68,0.14)] hover:bg-primary-hover focus-visible:ring-primary/40",
+    "bg-primary text-primary-foreground shadow-[0_1px_2px_rgba(23,37,84,0.16)] hover:bg-primary-hover focus-visible:ring-primary/40",
   secondary:
     "border border-border bg-surface text-heading shadow-[var(--shadow-card)] hover:bg-surface-elevated focus-visible:ring-primary/30 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/28 dark:hover:bg-white/[0.11]",
   outline:

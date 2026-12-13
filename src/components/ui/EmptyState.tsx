@@ -20,7 +20,7 @@ export function EmptyState({
       className={`flex flex-col items-center justify-center rounded-[12px] border border-border bg-surface px-5 py-8 text-center shadow-[var(--shadow-card)] ${className}`}
     >
       {icon ? (
-        <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-[10px] border border-border bg-surface-elevated text-primary dark:border-white/15 dark:bg-white/[0.06] dark:text-[#4DB5FF]">
+        <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-[10px] border border-border bg-surface-elevated text-primary dark:border-white/15 dark:bg-white/[0.06] dark:text-[#818CF8]">
           {icon}
         </div>
       ) : null}

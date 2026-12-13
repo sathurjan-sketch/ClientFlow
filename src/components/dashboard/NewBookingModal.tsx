@@ -203,7 +203,7 @@ function NewBookingModalInner({
         type="button"
         aria-label="Close modal"
         onClick={onClose}
-        className="fixed inset-0 bg-[#0B1F44]/40 backdrop-blur-[2px] dark:bg-black/65"
+        className="fixed inset-0 bg-[#172554]/40 backdrop-blur-[2px] dark:bg-black/65"
       />
 
       <div

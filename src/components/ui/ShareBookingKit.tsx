@@ -18,12 +18,9 @@ type ShareBookingKitProps = {
 
 const emptySubscribe = () => () => {};
 
-const QR_DARK_NAVY = "#0B1F44";
-const QR_ROYAL_BLUE = "#1246A8";
-const QR_SKY_BLUE = "#4DB5FF";
-
-const GEAR_PATH =
-  "M 19.90 10.08 L 22.86 10.44 L 22.86 13.56 L 19.90 13.92 L 19.52 14.81 L 21.37 17.16 L 19.16 19.37 L 16.81 17.52 L 15.92 17.90 L 15.56 20.86 L 12.44 20.86 L 12.08 17.90 L 11.19 17.52 L 8.84 19.37 L 6.63 17.16 L 8.48 14.81 L 8.10 13.92 L 5.14 13.56 L 5.14 10.44 L 8.10 10.08 L 8.48 9.19 L 6.63 6.84 L 8.84 4.63 L 11.19 6.48 L 12.08 6.10 L 12.44 3.14 L 15.56 3.14 L 15.92 6.10 L 16.81 6.48 L 19.16 4.63 L 21.37 6.84 L 19.52 9.19 Z";
+const QR_MIDNIGHT_NAVY = "#172554";
+const QR_INDIGO = "#4F46E5";
+const QR_INDIGO_ACCENT = "#6366F1";
 
 function drawRoundedRectPath(
   ctx: CanvasRenderingContext2D,
@@ -55,57 +52,36 @@ function drawBrandmarkOnCanvas(
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  ctx.strokeStyle = QR_SKY_BLUE;
-  ctx.lineWidth = 2.6;
+
+  // Badge container (40x40 coordinate system)
+  drawRoundedRectPath(ctx, 2, 2, 36, 36, 10);
+  ctx.fillStyle = "#1E293B";
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = QR_INDIGO_ACCENT;
+  ctx.stroke();
+
+  // Indigo workflow slot nodes
+  ctx.fillStyle = QR_INDIGO_ACCENT;
+  drawRoundedRectPath(ctx, 8.5, 8.25, 12.5, 5.5, 2.75);
+  ctx.fill();
+  drawRoundedRectPath(ctx, 19.5, 23.25, 11.5, 9.5, 3);
+  ctx.fill();
+
+  // Flow path & precision checkmark
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = 2.4;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
   if (typeof Path2D !== "undefined") {
-    ctx.stroke(new Path2D(GEAR_PATH));
-    ctx.stroke(new Path2D("M 22.86 12 H 28"));
     ctx.stroke(
-      new Path2D("M 52 12 H 54 A 4 4 0 0 1 58 16 V 24 A 4 4 0 0 1 54 28 H 45")
+      new Path2D(
+        "M 21 11 H 25.5 A 4.25 4.25 0 0 1 29.75 15.25 A 4.25 4.25 0 0 1 25.5 19.5 H 14.5 A 4.25 4.25 0 0 0 10.25 23.75 A 4.25 4.25 0 0 0 14.5 28 H 19.5"
+      )
     );
-    ctx.stroke(
-      new Path2D("M 21 28 H 10 A 4 4 0 0 0 6 32 V 40 A 4 4 0 0 0 10 44 H 14")
-    );
-    ctx.stroke(new Path2D("M 38 44 H 43"));
-    ctx.stroke(new Path2D("M 46.2 44.3 L 48.3 46.5 L 52.2 41.7"));
+    ctx.stroke(new Path2D("M 22.6 28.1 L 24.5 29.9 L 28.2 25.9"));
   }
-
-  ctx.beginPath();
-  ctx.arc(14, 12, 3, 0, Math.PI * 2);
-  ctx.stroke();
-
-  drawRoundedRectPath(ctx, 28, 6.8, 24, 10.4, 2.5);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(33, 12);
-  ctx.lineTo(39.5, 12);
-  ctx.moveTo(42.8, 12);
-  ctx.lineTo(46, 12);
-  ctx.stroke();
-
-  drawRoundedRectPath(ctx, 21, 22.8, 24, 10.4, 2.5);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(26, 28);
-  ctx.lineTo(32.5, 28);
-  ctx.moveTo(35.8, 28);
-  ctx.lineTo(39, 28);
-  ctx.stroke();
-
-  drawRoundedRectPath(ctx, 14, 38.8, 24, 10.4, 2.5);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(19, 44);
-  ctx.lineTo(25.5, 44);
-  ctx.moveTo(28.8, 44);
-  ctx.lineTo(32, 44);
-  ctx.stroke();
-
-  drawRoundedRectPath(ctx, 43, 38, 12, 12, 1.8);
-  ctx.stroke();
 
   ctx.restore();
 }
@@ -127,13 +103,13 @@ async function renderBrandedQrPosterDataUrl(params: {
       width: 600,
       margin: 2,
       color: {
-        dark: QR_DARK_NAVY,
+        dark: QR_MIDNIGHT_NAVY,
         light: "#FFFFFF",
       },
     });
   }
 
-  ctx.fillStyle = "#F6F8FC";
+  ctx.fillStyle = "#F5F6FA";
   ctx.fillRect(0, 0, posterWidth, posterHeight);
 
   // Main white poster card
@@ -141,39 +117,42 @@ async function renderBrandedQrPosterDataUrl(params: {
   drawRoundedRectPath(ctx, 28, 28, posterWidth - 56, posterHeight - 56, 24);
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = "#DCE3F0";
+  ctx.strokeStyle = "#E5E7EB";
   ctx.stroke();
 
-  // Deep Navy brand header strip
+  // Midnight Navy brand header strip with Indigo accent bar
   ctx.save();
   drawRoundedRectPath(ctx, 28, 28, posterWidth - 56, 112, 24);
   ctx.clip();
-  ctx.fillStyle = QR_DARK_NAVY;
+  ctx.fillStyle = QR_MIDNIGHT_NAVY;
   ctx.fillRect(28, 28, posterWidth - 56, 112);
-  ctx.fillStyle = QR_ROYAL_BLUE;
+  ctx.fillStyle = QR_INDIGO;
   ctx.fillRect(28, 134, posterWidth - 56, 6);
   ctx.restore();
 
   // Brandmark + wordmark inside header
-  drawBrandmarkOnCanvas(ctx, 244, 58, 0.92);
+  drawBrandmarkOnCanvas(ctx, 236, 56, 1.35);
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = "700 40px system-ui, -apple-system, 'Segoe UI', sans-serif";
+  ctx.font = "700 40px Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  ctx.fillText("clientflow", 314, 86);
+  ctx.fillText("clientflow", 304, 84);
+  const wordWidth = ctx.measureText("clientflow").width;
+  ctx.fillStyle = QR_INDIGO_ACCENT;
+  ctx.fillText(".", 304 + wordWidth, 84);
 
   // Pill badge below header
-  ctx.fillStyle = "#E8F0FE";
+  ctx.fillStyle = "#EEF2FF";
   drawRoundedRectPath(ctx, 260, 172, 200, 34, 17);
   ctx.fill();
-  ctx.fillStyle = QR_ROYAL_BLUE;
-  ctx.font = "700 13px system-ui, -apple-system, 'Segoe UI', sans-serif";
+  ctx.fillStyle = QR_INDIGO;
+  ctx.font = "700 13px Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("ONLINE BOOKING", posterWidth / 2, 190);
 
   // Provider / business title
-  ctx.fillStyle = QR_DARK_NAVY;
-  ctx.font = "700 30px system-ui, -apple-system, 'Segoe UI', sans-serif";
+  ctx.fillStyle = QR_MIDNIGHT_NAVY;
+  ctx.font = "700 30px Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
   const displayTitle =
     params.title.length > 34
       ? `${params.title.slice(0, 31).trimEnd()}...`
@@ -187,7 +166,7 @@ async function renderBrandedQrPosterDataUrl(params: {
     width: qrSize,
     margin: 1,
     color: {
-      dark: QR_DARK_NAVY,
+      dark: QR_MIDNIGHT_NAVY,
       light: "#FFFFFF",
     },
   });
@@ -198,21 +177,21 @@ async function renderBrandedQrPosterDataUrl(params: {
   drawRoundedRectPath(ctx, qrBoxX, qrBoxY, qrSize + 36, qrSize + 36, 20);
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = "#DCE3F0";
+  ctx.strokeStyle = "#E5E7EB";
   ctx.stroke();
 
   ctx.drawImage(qrCanvas, qrBoxX + 18, qrBoxY + 18, qrSize, qrSize);
 
   // Footer instructions & booking URL
-  ctx.fillStyle = "#5B6B88";
-  ctx.font = "500 18px system-ui, -apple-system, 'Segoe UI', sans-serif";
+  ctx.fillStyle = "#64748B";
+  ctx.font = "500 18px Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
   ctx.fillText(
     "Scan with your phone camera to book an appointment",
     posterWidth / 2,
     788
   );
 
-  ctx.fillStyle = QR_ROYAL_BLUE;
+  ctx.fillStyle = QR_INDIGO;
   ctx.font = "600 16px ui-monospace, SFMono-Regular, Menlo, monospace";
   const displayUrl =
     params.fullUrl.length > 56
@@ -262,7 +241,7 @@ export function ShareBookingKit({
           width: 176,
           margin: 1,
           color: {
-            dark: QR_DARK_NAVY,
+            dark: QR_MIDNIGHT_NAVY,
             light: "#FFFFFF",
           },
         });

@@ -291,7 +291,7 @@ function BookingDetailModalBody({
         type="button"
         aria-label="Close booking details"
         onClick={onClose}
-        className="fixed inset-0 bg-[#0B1F44]/45 backdrop-blur-xs dark:bg-black/70"
+        className="fixed inset-0 bg-[#172554]/40 backdrop-blur-[2px] dark:bg-black/65"
       />
 
       <div

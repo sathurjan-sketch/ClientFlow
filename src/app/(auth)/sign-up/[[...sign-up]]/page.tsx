@@ -31,10 +31,10 @@ export default function SignUpPage() {
           signInUrl="/sign-in"
           appearance={{
             variables: {
-              colorPrimary: "#1246A8",
+              colorPrimary: "#4F46E5",
               colorPrimaryForeground: "#FFFFFF",
-              colorForeground: "#0B1F44",
-              colorMutedForeground: "#5B6B88",
+              colorForeground: "#172554",
+              colorMutedForeground: "#64748B",
             },
           }}
         />

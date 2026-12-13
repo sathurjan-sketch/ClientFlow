@@ -17,23 +17,23 @@ const HORIZONTAL_SIZES: Record<
 > = {
   xs: {
     gap: "gap-1.5",
-    mark: "h-4 w-auto",
+    mark: "h-5 w-5",
     wordmark: "text-[15px]",
   },
   sm: {
     gap: "gap-2",
-    mark: "h-6 w-auto",
-    wordmark: "text-[19px]",
+    mark: "h-6 w-6",
+    wordmark: "text-[18px]",
   },
   md: {
     gap: "gap-2.5",
-    mark: "h-8 w-auto",
-    wordmark: "text-[23px]",
+    mark: "h-7 w-7",
+    wordmark: "text-[21px]",
   },
   lg: {
     gap: "gap-3",
-    mark: "h-10 w-auto",
-    wordmark: "text-[29px]",
+    mark: "h-9 w-9",
+    wordmark: "text-[27px]",
   },
 };
 
@@ -43,109 +43,131 @@ const STACKED_SIZES: Record<
 > = {
   xs: {
     gap: "gap-1.5",
-    mark: "h-7 w-auto",
+    mark: "h-7 w-7",
     wordmark: "text-base",
   },
   sm: {
     gap: "gap-2",
-    mark: "h-9 w-auto",
+    mark: "h-9 w-9",
     wordmark: "text-xl",
   },
   md: {
     gap: "gap-2.5",
-    mark: "h-12 w-auto",
-    wordmark: "text-[26px]",
+    mark: "h-11 w-11",
+    wordmark: "text-[24px]",
   },
   lg: {
     gap: "gap-3",
-    mark: "h-16 w-auto",
-    wordmark: "text-[34px]",
+    mark: "h-14 w-14",
+    wordmark: "text-[32px]",
   },
 };
 
 const MARK_BARE_SIZES: Record<ClientFlowLogoSize, string> = {
-  xs: "h-4 w-auto",
-  sm: "h-6 w-auto",
-  md: "h-8 w-auto",
-  lg: "h-11 w-auto",
+  xs: "h-5 w-5",
+  sm: "h-6 w-6",
+  md: "h-8 w-8",
+  lg: "h-11 w-11",
 };
 
 const MARK_CONTAINER_SIZES: Record<ClientFlowLogoSize, string> = {
-  xs: "h-6 w-6 p-1",
-  sm: "h-8 w-8 p-1.5",
-  md: "h-10 w-10 p-2",
-  lg: "h-14 w-14 p-2.5",
+  xs: "h-6 w-6 p-0.5",
+  sm: "h-8 w-8 p-1",
+  md: "h-10 w-10 p-1.5",
+  lg: "h-14 w-14 p-2",
 };
 
-function getThemeColors(theme: ClientFlowLogoTheme): {
-  icon: string;
+function getBadgePalette(theme: ClientFlowLogoTheme): {
+  badgeFill: string;
+  badgeStroke: string;
+  nodeFill: string;
   wordmark: string;
+  dot: string;
 } {
   if (theme === "light") {
     return {
-      icon: "text-[#0B1F44]",
-      wordmark: "text-[#1246A8]",
+      badgeFill: "fill-[#172554]",
+      badgeStroke: "stroke-[#4F46E5]/30",
+      nodeFill: "fill-[#4F46E5]",
+      wordmark: "text-[#172554]",
+      dot: "text-[#4F46E5]",
     };
   }
   if (theme === "dark") {
     return {
-      icon: "text-[#4DB5FF]",
+      badgeFill: "fill-[#6366F1]",
+      badgeStroke: "stroke-[#818CF8]",
+      nodeFill: "fill-[#172554]",
       wordmark: "text-white",
+      dot: "text-[#818CF8]",
     };
   }
   return {
-    icon: "text-[var(--brand-icon)]",
-    wordmark: "text-[var(--brand-wordmark)]",
+    badgeFill: "fill-[#172554] dark:fill-[#6366F1]",
+    badgeStroke: "stroke-[#4F46E5]/30 dark:stroke-[#818CF8]",
+    nodeFill: "fill-[#4F46E5] dark:fill-[#172554]",
+    wordmark: "text-[#172554] dark:text-white",
+    dot: "text-[#4F46E5] dark:text-[#818CF8]",
   };
 }
 
-const GEAR_PATH =
-  "M 19.90 10.08 L 22.86 10.44 L 22.86 13.56 L 19.90 13.92 L 19.52 14.81 L 21.37 17.16 L 19.16 19.37 L 16.81 17.52 L 15.92 17.90 L 15.56 20.86 L 12.44 20.86 L 12.08 17.90 L 11.19 17.52 L 8.84 19.37 L 6.63 17.16 L 8.48 14.81 L 8.10 13.92 L 5.14 13.56 L 5.14 10.44 L 8.10 10.08 L 8.48 9.19 L 6.63 6.84 L 8.84 4.63 L 11.19 6.48 L 12.08 6.10 L 12.44 3.14 L 15.56 3.14 L 15.92 6.10 L 16.81 6.48 L 19.16 4.63 L 21.37 6.84 L 19.52 9.19 Z";
-
 export function ClientFlowBrandmark({
-  className = "h-8 w-auto",
+  className = "h-7 w-7",
+  theme = "auto",
 }: {
   className?: string;
+  theme?: ClientFlowLogoTheme;
 }) {
+  const palette = getBadgePalette(theme);
+
   return (
     <svg
-      viewBox="0 0 63 53"
+      viewBox="0 0 40 40"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
     >
+      {/* Midnight Navy / Indigo geometric badge container */}
+      <rect
+        x="2"
+        y="2"
+        width="36"
+        height="36"
+        rx="10"
+        strokeWidth="1.25"
+        className={`${palette.badgeFill} ${palette.badgeStroke}`}
+      />
+
+      {/* Top-left scheduling slot node */}
+      <rect
+        x="8.5"
+        y="8.25"
+        width="12.5"
+        height="5.5"
+        rx="2.75"
+        className={palette.nodeFill}
+      />
+
+      {/* Bottom-right confirmed slot node */}
+      <rect
+        x="19.5"
+        y="23.25"
+        width="11.5"
+        height="9.5"
+        rx="3"
+        className={palette.nodeFill}
+      />
+
+      {/* Interlocking workflow flow path & precision checkmark */}
       <g
-        stroke="currentColor"
-        strokeWidth="2.4"
+        stroke="#FFFFFF"
+        strokeWidth="2.3"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <path d={GEAR_PATH} />
-        <circle cx="14" cy="12" r="3" />
-
-        <path d="M 22.86 12 H 28" />
-
-        <rect x="28" y="6.8" width="24" height="10.4" rx="2.5" />
-        <path d="M 33 12 H 39.5" />
-        <path d="M 42.8 12 H 46" />
-
-        <path d="M 52 12 H 54 A 4 4 0 0 1 58 16 V 24 A 4 4 0 0 1 54 28 H 45" />
-
-        <rect x="21" y="22.8" width="24" height="10.4" rx="2.5" />
-        <path d="M 26 28 H 32.5" />
-        <path d="M 35.8 28 H 39" />
-
-        <path d="M 21 28 H 10 A 4 4 0 0 0 6 32 V 40 A 4 4 0 0 0 10 44 H 14" />
-
-        <rect x="14" y="38.8" width="24" height="10.4" rx="2.5" />
-        <path d="M 19 44 H 25.5" />
-        <path d="M 28.8 44 H 32" />
-
-        <path d="M 38 44 H 43" />
-
-        <rect x="43" y="38" width="12" height="12" rx="1.8" />
-        <path d="M 46.2 44.3 L 48.3 46.5 L 52.2 41.7" />
+        <path d="M 21 11 H 25.5 A 4.25 4.25 0 0 1 29.75 15.25 A 4.25 4.25 0 0 1 25.5 19.5 H 14.5 A 4.25 4.25 0 0 0 10.25 23.75 A 4.25 4.25 0 0 0 14.5 28 H 19.5" />
+        <path d="M 22.6 28.1 L 24.5 29.9 L 28.2 25.9" />
       </g>
     </svg>
   );
@@ -158,15 +180,15 @@ export function ClientFlowLogo({
   container = "none",
   className = "",
 }: ClientFlowLogoProps) {
-  const colors = getThemeColors(theme);
+  const palette = getBadgePalette(theme);
 
   if (variant === "mark") {
     if (container === "circle-light") {
       return (
         <span
-          className={`inline-flex shrink-0 items-center justify-center rounded-full border border-[#DCE3F0] bg-white text-[#0B1F44] shadow-xs ${MARK_CONTAINER_SIZES[size]} ${className}`}
+          className={`inline-flex shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white shadow-xs ${MARK_CONTAINER_SIZES[size]} ${className}`}
         >
-          <ClientFlowBrandmark className="h-full w-full" />
+          <ClientFlowBrandmark className="h-full w-full" theme="light" />
           <span className="sr-only">ClientFlow</span>
         </span>
       );
@@ -175,9 +197,9 @@ export function ClientFlowLogo({
     if (container === "square-dark") {
       return (
         <span
-          className={`inline-flex shrink-0 items-center justify-center rounded-[10px] bg-[#0B1F44] text-[#4DB5FF] shadow-xs ${MARK_CONTAINER_SIZES[size]} ${className}`}
+          className={`inline-flex shrink-0 items-center justify-center rounded-[10px] bg-[#172554] shadow-xs ${MARK_CONTAINER_SIZES[size]} ${className}`}
         >
-          <ClientFlowBrandmark className="h-full w-full" />
+          <ClientFlowBrandmark className="h-full w-full" theme="dark" />
           <span className="sr-only">ClientFlow</span>
         </span>
       );
@@ -185,9 +207,9 @@ export function ClientFlowLogo({
 
     return (
       <span
-        className={`inline-flex shrink-0 items-center justify-center ${colors.icon} ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center ${className}`}
       >
-        <ClientFlowBrandmark className={MARK_BARE_SIZES[size]} />
+        <ClientFlowBrandmark className={MARK_BARE_SIZES[size]} theme={theme} />
         <span className="sr-only">ClientFlow</span>
       </span>
     );
@@ -199,13 +221,16 @@ export function ClientFlowLogo({
       <span
         className={`inline-flex flex-col items-center justify-center text-center select-none ${stacked.gap} ${className}`}
       >
-        <span className={`inline-flex items-center justify-center ${colors.icon}`}>
-          <ClientFlowBrandmark className={stacked.mark} />
+        <span className="inline-flex items-center justify-center">
+          <ClientFlowBrandmark className={stacked.mark} theme={theme} />
         </span>
         <span
-          className={`font-sans font-bold lowercase leading-none tracking-[-0.03em] ${stacked.wordmark} ${colors.wordmark}`}
+          className={`font-sans font-bold lowercase leading-none tracking-tight ${stacked.wordmark} ${palette.wordmark}`}
         >
           clientflow
+          <span aria-hidden="true" className={palette.dot}>
+            .
+          </span>
         </span>
       </span>
     );
@@ -216,15 +241,16 @@ export function ClientFlowLogo({
     <span
       className={`inline-flex items-center select-none ${horizontal.gap} ${className}`}
     >
-      <span
-        className={`inline-flex shrink-0 items-center justify-center ${colors.icon}`}
-      >
-        <ClientFlowBrandmark className={horizontal.mark} />
+      <span className="inline-flex shrink-0 items-center justify-center">
+        <ClientFlowBrandmark className={horizontal.mark} theme={theme} />
       </span>
       <span
-        className={`font-sans font-bold lowercase leading-none tracking-[-0.03em] ${horizontal.wordmark} ${colors.wordmark}`}
+        className={`font-sans font-bold lowercase leading-none tracking-tight ${horizontal.wordmark} ${palette.wordmark}`}
       >
         clientflow
+        <span aria-hidden="true" className={palette.dot}>
+          .
+        </span>
       </span>
     </span>
   );
