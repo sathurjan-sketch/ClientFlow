@@ -247,7 +247,7 @@ export function BookingScheduler({
         {/* Left Service Summary Sidebar */}
         <aside aria-label="Service summary">
           <Card className="overflow-hidden lg:sticky lg:top-6">
-            <div className="h-1 w-full bg-[#172554]" />
+            <div className="h-1 w-full bg-[#172B4D]" />
             <CardContent className="space-y-4 p-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-primary">

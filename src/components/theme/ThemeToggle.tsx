@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
+import { Check, ChevronDown, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
-type ThemeOption = "light" | "dark" | "system";
+type ThemeOption = "light" | "dark";
 
 const OPTIONS: ReadonlyArray<{
   value: ThemeOption;
@@ -13,7 +13,6 @@ const OPTIONS: ReadonlyArray<{
 }> = [
   { value: "light", label: "Light", Icon: Sun },
   { value: "dark", label: "Dark", Icon: Moon },
-  { value: "system", label: "System", Icon: Monitor },
 ];
 
 const emptySubscribe = () => () => {};
@@ -23,7 +22,7 @@ type ThemeToggleProps = {
 };
 
 export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
-  const { theme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -59,8 +58,8 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
   }, [open]);
 
   const activeTheme: ThemeOption =
-    mounted && (theme === "dark" || theme === "light" || theme === "system")
-      ? theme
+    mounted && (theme === "dark" || (theme !== "light" && resolvedTheme === "dark"))
+      ? "dark"
       : "light";
 
   const activeOption =
@@ -72,7 +71,7 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
       <div
         role="group"
         aria-label="Appearance theme"
-        className="grid grid-cols-3 gap-1.5 rounded-[10px] border border-border bg-surface-elevated p-1"
+        className="grid grid-cols-2 gap-1.5 rounded-[10px] border border-border bg-surface-elevated p-1"
       >
         {OPTIONS.map(({ value, label, Icon }) => {
           const isSelected = activeTheme === value;
@@ -82,10 +81,10 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
               type="button"
               onClick={() => setTheme(value)}
               aria-pressed={isSelected}
-              className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer ${
+              className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer ${
                 isSelected
-                  ? "bg-surface text-primary shadow-xs ring-1 ring-border dark:bg-white/[0.12] dark:text-white dark:ring-white/20"
-                  : "text-muted hover:text-heading dark:text-slate-300 dark:hover:text-white"
+                  ? "bg-surface text-primary shadow-[var(--shadow-card)] ring-1 ring-border"
+                  : "text-muted hover:text-heading"
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -115,8 +114,8 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
               aria-label={`${label} theme`}
               className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-[6px] px-2.5 text-xs font-medium whitespace-nowrap transition-all duration-150 cursor-pointer ${
                 isSelected
-                  ? "bg-surface text-primary shadow-xs ring-1 ring-border dark:bg-white/[0.12] dark:text-white dark:ring-white/20"
-                  : "text-muted hover:text-heading dark:text-slate-300 dark:hover:text-white"
+                  ? "bg-surface text-primary shadow-[var(--shadow-card)] ring-1 ring-border"
+                  : "text-muted hover:text-heading"
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -136,10 +135,15 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Theme: ${activeOption.label}`}
-        className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[13px] font-medium text-heading shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-white/15 dark:bg-white/[0.05] dark:text-white dark:hover:bg-white/[0.10] cursor-pointer"
+        className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[13px] font-medium text-heading shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 cursor-pointer"
       >
-        <ActiveIcon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-        <span className="hidden whitespace-nowrap sm:inline">{activeOption.label}</span>
+        <ActiveIcon
+          className="h-3.5 w-3.5 shrink-0 text-primary"
+          aria-hidden="true"
+        />
+        <span className="hidden whitespace-nowrap sm:inline">
+          {activeOption.label}
+        </span>
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform duration-150 ${
             open ? "rotate-180" : ""
@@ -152,7 +156,7 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
         <div
           role="menu"
           aria-label="Select appearance theme"
-          className="absolute right-0 z-50 mt-2 w-40 rounded-[12px] border border-border bg-surface p-1 shadow-[var(--shadow-popover)]"
+          className="absolute right-0 z-50 mt-2 w-36 rounded-[12px] border border-border bg-surface p-1 shadow-[var(--shadow-popover)]"
         >
           {OPTIONS.map(({ value, label, Icon }) => {
             const isSelected = activeTheme === value;

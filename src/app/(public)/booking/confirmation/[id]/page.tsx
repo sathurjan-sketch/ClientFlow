@@ -130,7 +130,7 @@ async function ConfirmationContent({
 
   return (
     <Card className="overflow-hidden border-border print:border-zinc-300 print:shadow-none">
-      <div className="bg-[#172554] px-6 py-4 text-white border-b-2 border-[#4F46E5] print:border-b print:border-zinc-300 print:bg-white print:text-[#172554] sm:px-8">
+      <div className="bg-[#172B4D] px-6 py-4 text-white border-b-2 border-[#3157D5] print:border-b print:border-zinc-300 print:bg-white print:text-[#172B4D] sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link href="/" className="inline-flex items-center">
             <span className="print:hidden">
@@ -140,7 +140,7 @@ async function ConfirmationContent({
               <ClientFlowLogo variant="horizontal" theme="light" size="sm" />
             </span>
           </Link>
-          <span className="inline-flex items-center rounded-full border border-[#818CF8]/40 bg-[#4F46E5]/20 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#E0E7FF] print:border-zinc-300 print:bg-transparent print:text-[#172554]">
+          <span className="inline-flex items-center rounded-full border border-[#35C5B9]/40 bg-[#0E9F9A]/20 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#E6F7F6] print:border-zinc-300 print:bg-transparent print:text-[#172B4D]">
             Official Booking Receipt
           </span>
         </div>
@@ -359,7 +359,7 @@ async function ConfirmationContent({
 function ConfirmationSkeleton() {
   return (
     <Card className="overflow-hidden border-border">
-      <div className="h-14 w-full bg-[#172554]/90 border-b-2 border-[#4F46E5]" />
+      <div className="h-14 w-full bg-[#172B4D]/90 border-b-2 border-[#3157D5]" />
       <CardContent className="space-y-6 p-6 sm:p-8">
         <div className="flex items-start justify-between gap-4 border-b border-border pb-6">
           <div className="flex items-start gap-3.5">

@@ -495,7 +495,7 @@ export function CommandPalette({
         onClick={openPalette}
         aria-label="Open command palette"
         aria-keyshortcuts="Control+K Meta+K"
-        className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-border bg-surface px-2.5 text-[13px] text-muted shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-surface-elevated hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/[0.10] dark:hover:text-white sm:w-52 md:w-60 cursor-pointer"
+        className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-border bg-surface px-2.5 text-[13px] text-muted shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-surface-elevated hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-52 md:w-60 cursor-pointer"
       >
         <Search className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
         <span className="hidden truncate text-left sm:inline flex-1">
@@ -507,7 +507,7 @@ export function CommandPalette({
             aria-hidden="true"
           />
         ) : (
-          <kbd className="hidden shrink-0 rounded-[5px] border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted dark:border-white/15 dark:bg-white/[0.08] sm:inline">
+          <kbd className="hidden shrink-0 rounded-[5px] border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted sm:inline">
             {shortcutHint}
           </kbd>
         )}
@@ -522,14 +522,14 @@ export function CommandPalette({
             type="button"
             aria-label="Close command palette"
             onClick={closePalette}
-            className="fixed inset-0 bg-[#172554]/40 backdrop-blur-[2px] dark:bg-black/65"
+            className="fixed inset-0 bg-[#172B4D]/45 backdrop-blur-[2px] dark:bg-black/65"
           />
 
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Command palette"
-            className="relative z-10 w-full max-w-xl overflow-hidden rounded-[12px] border border-border bg-surface shadow-[var(--shadow-popover)] dark:border-white/15"
+            className="relative z-10 w-full max-w-xl overflow-hidden rounded-[12px] border border-border bg-surface shadow-[var(--shadow-popover)]"
           >
             <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-2.5">
               <Search
@@ -612,16 +612,14 @@ export function CommandPalette({
                               onClick={() => executeEntry(entry)}
                               className={`flex w-full items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-left transition-colors duration-150 cursor-pointer ${
                                 isSelected
-                                  ? "bg-primary-soft text-primary dark:bg-primary-soft dark:text-white"
-                                  : "text-heading hover:bg-surface-elevated/70 dark:hover:bg-white/[0.06]"
+                                  ? "bg-primary-soft text-primary-soft-foreground"
+                                  : "text-heading hover:bg-surface-elevated/70"
                               }`}
                             >
                               <div className="flex min-w-0 items-center gap-2.5">
                                 <Icon
                                   className={`h-4 w-4 shrink-0 ${
-                                    isSelected
-                                      ? "text-primary dark:text-[#818CF8]"
-                                      : "text-muted"
+                                    isSelected ? "text-primary" : "text-muted"
                                   }`}
                                   aria-hidden="true"
                                 />

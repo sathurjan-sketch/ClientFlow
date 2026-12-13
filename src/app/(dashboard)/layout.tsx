@@ -86,7 +86,7 @@ async function HeaderPublicLink() {
   return (
     <Link
       href={`/${slug}`}
-      className="hidden items-center gap-1.5 rounded-[8px] border border-border bg-surface-elevated/70 px-2.5 h-9 text-[12px] font-medium text-heading transition-colors duration-150 hover:border-primary/40 hover:text-primary dark:border-white/15 dark:bg-white/[0.05] dark:text-white dark:hover:border-white/30 dark:hover:bg-white/[0.10] xl:inline-flex"
+      className="hidden items-center gap-1.5 rounded-[8px] border border-border bg-surface-elevated/70 px-2.5 h-9 text-[12px] font-medium text-heading transition-colors duration-150 hover:border-primary/40 hover:text-primary xl:inline-flex"
     >
       <span className="max-w-[136px] truncate font-mono">/{slug}</span>
       <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -428,7 +428,7 @@ export default function DashboardLayout({
 }) {
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground lg:flex">
-      <aside className="hidden lg:flex lg:w-[250px] lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-surface print:hidden">
+      <aside className="hidden lg:flex lg:w-[250px] lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-sidebar print:hidden">
         <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
           <Link
             href="/dashboard"

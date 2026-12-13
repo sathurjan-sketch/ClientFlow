@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 export type BadgeVariant =
   | "default"
   | "primary"
+  | "accent"
   | "success"
   | "warning"
   | "danger"
@@ -13,6 +14,8 @@ const BADGE_VARIANTS: Record<BadgeVariant, string> = {
     "bg-surface-elevated text-heading ring-1 ring-inset ring-border",
   primary:
     "bg-primary-soft text-primary-soft-foreground ring-1 ring-inset ring-primary-border",
+  accent:
+    "bg-accent-soft text-accent-soft-foreground ring-1 ring-inset ring-accent-border",
   success:
     "bg-success-soft text-success ring-1 ring-inset ring-success-border",
   warning:

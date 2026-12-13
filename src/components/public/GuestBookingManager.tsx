@@ -185,8 +185,8 @@ export function GuestBookingManager({
       ) : null}
 
       <Card className="overflow-hidden border-border">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#4F46E5] bg-[#172554] px-6 py-3.5 text-white sm:px-8">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#E0E7FF]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#3157D5] bg-[#172B4D] px-6 py-3.5 text-white sm:px-8">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#EBF0FF]">
             Manage Appointment
           </span>
           <span className="font-mono text-[11px] tabular-nums text-white/80">

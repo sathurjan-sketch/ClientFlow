@@ -183,13 +183,13 @@ export function NotificationCenter({
             : "Notifications"
         }
         title="Recent activity"
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-border bg-surface text-muted shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-surface-elevated hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/[0.10] dark:hover:text-white cursor-pointer"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-border bg-surface text-muted shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-surface-elevated hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 cursor-pointer"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 ? (
           <span
             aria-hidden="true"
-            className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-surface dark:bg-[#6366F1]"
+            className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent ring-2 ring-surface"
           />
         ) : null}
       </button>
@@ -198,7 +198,7 @@ export function NotificationCenter({
         <div
           role="dialog"
           aria-label="Notification center"
-          className="absolute right-0 z-50 mt-2 w-[330px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[12px] border border-border bg-surface shadow-[var(--shadow-popover)] dark:border-white/15 sm:w-[376px]"
+          className="absolute right-0 z-50 mt-2 w-[330px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[12px] border border-border bg-surface shadow-[var(--shadow-popover)] sm:w-[376px]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <div className="flex items-center gap-2">
@@ -216,7 +216,7 @@ export function NotificationCenter({
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="inline-flex items-center gap-1 rounded-[6px] px-2 py-1 text-[12px] font-medium text-primary transition-colors duration-150 hover:bg-primary-soft dark:text-[#818CF8] dark:hover:bg-white/[0.08] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-[6px] px-2 py-1 text-[12px] font-medium text-primary transition-colors duration-150 hover:bg-primary-soft cursor-pointer"
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Mark all read</span>
@@ -252,8 +252,8 @@ export function NotificationCenter({
                   item.kind === "CANCELLATION"
                     ? "text-danger"
                     : item.kind === "PAYMENT"
-                      ? "text-success"
-                      : "text-primary dark:text-[#818CF8]";
+                      ? "text-accent"
+                      : "text-primary";
 
                 return (
                   <li key={item.id}>
@@ -261,7 +261,7 @@ export function NotificationCenter({
                       href={item.href}
                       onClick={() => handleMarkItemRead(item.id)}
                       className={`flex items-start gap-3 px-4 py-3 transition-colors duration-150 hover:bg-surface-hover ${
-                        isUnread ? "bg-primary-soft/25 dark:bg-white/[0.03]" : ""
+                        isUnread ? "bg-primary-soft/25" : ""
                       }`}
                     >
                       <Icon
@@ -276,7 +276,7 @@ export function NotificationCenter({
                             {isUnread ? (
                               <span
                                 aria-label="Unread"
-                                className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary dark:bg-[#6366F1]"
+                                className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
                               />
                             ) : null}
                           </p>
@@ -313,7 +313,7 @@ export function NotificationCenter({
             <Link
               href="/dashboard/payments"
               onClick={() => setOpen(false)}
-              className="text-primary transition-colors duration-150 hover:underline dark:text-[#818CF8]"
+              className="text-primary transition-colors duration-150 hover:underline"
             >
               Payment ledger
             </Link>

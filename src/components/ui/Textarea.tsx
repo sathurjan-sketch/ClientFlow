@@ -46,10 +46,10 @@ export function Textarea({
         id={textareaId}
         aria-invalid={Boolean(error) || props["aria-invalid"]}
         aria-describedby={describedBy}
-        className={`w-full rounded-[8px] border bg-surface px-3.5 py-2.5 text-sm text-heading placeholder:text-muted/75 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,background-color] duration-150 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white/[0.04] ${
+        className={`w-full rounded-[8px] border bg-surface px-3.5 py-2.5 text-sm text-heading placeholder:text-muted/75 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,background-color] duration-150 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 ${
           error
             ? "border-danger focus:border-danger focus:ring-danger/20"
-            : "border-border focus:border-primary focus:ring-primary/15 dark:border-white/15"
+            : "border-border focus:border-primary focus:ring-primary/15"
         } ${className}`}
         {...props}
       />

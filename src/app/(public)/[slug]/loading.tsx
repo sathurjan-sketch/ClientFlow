@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 export default function PublicProviderLoading() {
   return (
-    <main className="min-h-screen bg-[#F5F6FA] px-4 py-8 sm:px-6 lg:py-12">
+    <main className="min-h-screen bg-background px-4 py-8 sm:px-6 lg:py-12">
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex items-center justify-between">
           <Skeleton className="h-7 w-28" />

@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 
 export type ButtonVariant =
   | "primary"
+  | "accent"
   | "secondary"
   | "outline"
   | "ghost"
@@ -13,13 +14,15 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-primary-foreground shadow-[0_1px_2px_rgba(23,37,84,0.16)] hover:bg-primary-hover focus-visible:ring-primary/40",
+    "bg-primary text-primary-foreground shadow-[0_1px_2px_rgba(23,43,77,0.16)] hover:bg-primary-hover focus-visible:ring-primary/40",
+  accent:
+    "bg-accent text-accent-foreground shadow-[0_1px_2px_rgba(23,43,77,0.12)] hover:bg-accent-hover focus-visible:ring-accent/40",
   secondary:
-    "border border-border bg-surface text-heading shadow-[var(--shadow-card)] hover:bg-surface-elevated focus-visible:ring-primary/30 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/28 dark:hover:bg-white/[0.11]",
+    "border border-border bg-surface text-heading shadow-[var(--shadow-card)] hover:bg-surface-elevated focus-visible:ring-primary/30",
   outline:
-    "border border-border bg-surface text-heading shadow-[var(--shadow-card)] hover:bg-surface-elevated focus-visible:ring-primary/30 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/28 dark:hover:bg-white/[0.11]",
+    "border border-border bg-surface text-heading shadow-[var(--shadow-card)] hover:bg-surface-elevated focus-visible:ring-primary/30",
   ghost:
-    "bg-transparent text-muted hover:bg-surface-elevated hover:text-heading focus-visible:ring-primary/30 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white",
+    "bg-transparent text-muted hover:bg-surface-elevated hover:text-heading focus-visible:ring-primary/30",
   "danger-soft":
     "border border-danger-border/60 bg-danger-soft text-danger hover:bg-danger/15 focus-visible:ring-danger/30",
   danger:

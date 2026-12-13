@@ -5,12 +5,12 @@
     width="60"
     height="60"
     rx="16"
-    fill="#172554"
-    stroke="#6366F1"
+    fill="#172B4D"
+    stroke="#3157D5"
     stroke-width="2"
   />
-  <rect x="13.6" y="13.2" width="20" height="8.8" rx="4.4" fill="#6366F1" />
-  <rect x="31.2" y="37.2" width="18.4" height="15.2" rx="4.8" fill="#6366F1" />
+  <rect x="13.2" y="13.2" width="20.4" height="8.8" rx="4.4" fill="#3157D5" />
+  <rect x="31.2" y="36.8" width="18.8" height="15.6" rx="4.8" fill="#35C5B9" />
   <g
     stroke="#FFFFFF"
     stroke-width="3.7"

@@ -77,37 +77,45 @@ const MARK_CONTAINER_SIZES: Record<ClientFlowLogoSize, string> = {
   lg: "h-14 w-14 p-2",
 };
 
-function getBadgePalette(theme: ClientFlowLogoTheme): {
+function getBrandPalette(theme: ClientFlowLogoTheme): {
   badgeFill: string;
   badgeStroke: string;
-  nodeFill: string;
+  primaryNode: string;
+  accentNode: string;
+  flowStroke: string;
   wordmark: string;
   dot: string;
 } {
   if (theme === "light") {
     return {
-      badgeFill: "fill-[#172554]",
-      badgeStroke: "stroke-[#4F46E5]/30",
-      nodeFill: "fill-[#4F46E5]",
-      wordmark: "text-[#172554]",
-      dot: "text-[#4F46E5]",
+      badgeFill: "fill-[#172B4D]",
+      badgeStroke: "stroke-[#3157D5]/40",
+      primaryNode: "fill-[#3157D5]",
+      accentNode: "fill-[#0E9F9A]",
+      flowStroke: "stroke-[#FFFFFF]",
+      wordmark: "text-[#172B4D]",
+      dot: "text-[#0E9F9A]",
     };
   }
   if (theme === "dark") {
     return {
-      badgeFill: "fill-[#6366F1]",
-      badgeStroke: "stroke-[#818CF8]",
-      nodeFill: "fill-[#172554]",
-      wordmark: "text-white",
-      dot: "text-[#818CF8]",
+      badgeFill: "fill-[#1F2E47]",
+      badgeStroke: "stroke-[#7995FF]/55",
+      primaryNode: "fill-[#7995FF]",
+      accentNode: "fill-[#35C5B9]",
+      flowStroke: "stroke-[#F1F5F9]",
+      wordmark: "text-[#F1F5F9]",
+      dot: "text-[#35C5B9]",
     };
   }
   return {
-    badgeFill: "fill-[#172554] dark:fill-[#6366F1]",
-    badgeStroke: "stroke-[#4F46E5]/30 dark:stroke-[#818CF8]",
-    nodeFill: "fill-[#4F46E5] dark:fill-[#172554]",
-    wordmark: "text-[#172554] dark:text-white",
-    dot: "text-[#4F46E5] dark:text-[#818CF8]",
+    badgeFill: "fill-[#172B4D] dark:fill-[#1F2E47]",
+    badgeStroke: "stroke-[#3157D5]/40 dark:stroke-[#7995FF]/55",
+    primaryNode: "fill-[#3157D5] dark:fill-[#7995FF]",
+    accentNode: "fill-[#0E9F9A] dark:fill-[#35C5B9]",
+    flowStroke: "stroke-[#FFFFFF] dark:stroke-[#F1F5F9]",
+    wordmark: "text-[#172B4D] dark:text-[#F1F5F9]",
+    dot: "text-[#0E9F9A] dark:text-[#35C5B9]",
   };
 }
 
@@ -118,7 +126,7 @@ export function ClientFlowBrandmark({
   className?: string;
   theme?: ClientFlowLogoTheme;
 }) {
-  const palette = getBadgePalette(theme);
+  const palette = getBrandPalette(theme);
 
   return (
     <svg
@@ -128,7 +136,7 @@ export function ClientFlowBrandmark({
       className={className}
       aria-hidden="true"
     >
-      {/* Midnight Navy / Indigo geometric badge container */}
+      {/* Midnight Navy geometric frame */}
       <rect
         x="2"
         y="2"
@@ -139,35 +147,35 @@ export function ClientFlowBrandmark({
         className={`${palette.badgeFill} ${palette.badgeStroke}`}
       />
 
-      {/* Top-left scheduling slot node */}
+      {/* Top-left Royal Blue scheduling slot */}
       <rect
-        x="8.5"
+        x="8.25"
         y="8.25"
-        width="12.5"
+        width="12.75"
         height="5.5"
         rx="2.75"
-        className={palette.nodeFill}
+        className={palette.primaryNode}
       />
 
-      {/* Bottom-right confirmed slot node */}
+      {/* Bottom-right Teal confirmed slot */}
       <rect
         x="19.5"
-        y="23.25"
-        width="11.5"
-        height="9.5"
+        y="23"
+        width="11.75"
+        height="9.75"
         rx="3"
-        className={palette.nodeFill}
+        className={palette.accentNode}
       />
 
-      {/* Interlocking workflow flow path & precision checkmark */}
+      {/* Precision workflow connector & confirmed checkmark */}
       <g
-        stroke="#FFFFFF"
         strokeWidth="2.3"
         strokeLinecap="round"
         strokeLinejoin="round"
+        className={palette.flowStroke}
       >
         <path d="M 21 11 H 25.5 A 4.25 4.25 0 0 1 29.75 15.25 A 4.25 4.25 0 0 1 25.5 19.5 H 14.5 A 4.25 4.25 0 0 0 10.25 23.75 A 4.25 4.25 0 0 0 14.5 28 H 19.5" />
-        <path d="M 22.6 28.1 L 24.5 29.9 L 28.2 25.9" />
+        <path d="M 22.6 28.05 L 24.5 29.85 L 28.2 25.85" />
       </g>
     </svg>
   );
@@ -180,13 +188,13 @@ export function ClientFlowLogo({
   container = "none",
   className = "",
 }: ClientFlowLogoProps) {
-  const palette = getBadgePalette(theme);
+  const palette = getBrandPalette(theme);
 
   if (variant === "mark") {
     if (container === "circle-light") {
       return (
         <span
-          className={`inline-flex shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white shadow-xs ${MARK_CONTAINER_SIZES[size]} ${className}`}
+          className={`inline-flex shrink-0 items-center justify-center rounded-full border border-[#E6EAF2] bg-white shadow-xs ${MARK_CONTAINER_SIZES[size]} ${className}`}
         >
           <ClientFlowBrandmark className="h-full w-full" theme="light" />
           <span className="sr-only">ClientFlow</span>
@@ -197,7 +205,7 @@ export function ClientFlowLogo({
     if (container === "square-dark") {
       return (
         <span
-          className={`inline-flex shrink-0 items-center justify-center rounded-[10px] bg-[#172554] shadow-xs ${MARK_CONTAINER_SIZES[size]} ${className}`}
+          className={`inline-flex shrink-0 items-center justify-center rounded-[10px] bg-[#172B4D] shadow-xs ${MARK_CONTAINER_SIZES[size]} ${className}`}
         >
           <ClientFlowBrandmark className="h-full w-full" theme="dark" />
           <span className="sr-only">ClientFlow</span>

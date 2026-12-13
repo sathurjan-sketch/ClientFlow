@@ -101,11 +101,11 @@ async function PublicProviderContent({
 
       {/* High-trust Cal.com-inspired Provider Workspace Header */}
       <Card className="overflow-hidden">
-        <div className="h-1 w-full bg-[#172554]" />
+        <div className="h-1 w-full bg-[#172B4D]" />
         <CardContent className="space-y-5 p-6 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-[#172554] text-lg font-bold tracking-tight text-white shadow-[var(--shadow-card)]">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-[#172B4D] text-lg font-bold tracking-tight text-white shadow-[var(--shadow-card)]">
                 {initials}
               </span>
               <div className="min-w-0 space-y-1.5">

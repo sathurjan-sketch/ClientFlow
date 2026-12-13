@@ -376,7 +376,7 @@ export function SlotPicker({
                   aria-pressed={isSelected}
                   className={`min-h-[42px] rounded-[8px] border px-3 py-2 text-sm font-semibold tabular-nums transition-all duration-150 cursor-pointer ${
                     isSelected
-                      ? "border-[#4F46E5] bg-[#4F46E5] text-white shadow-[0_1px_2px_rgba(23,37,84,0.16)]"
+                      ? "border-primary bg-primary text-primary-foreground shadow-[0_1px_2px_rgba(23,43,77,0.16)]"
                       : "border-border bg-surface text-heading hover:border-primary/60 hover:bg-primary-soft/50"
                   }`}
                 >

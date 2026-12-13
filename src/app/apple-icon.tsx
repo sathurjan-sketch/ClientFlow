@@ -17,9 +17,9 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#172554",
+          backgroundColor: "#172B4D",
           borderRadius: "40px",
-          border: "4px solid #6366F1",
+          border: "4px solid #3157D5",
         }}
       >
         <svg
@@ -35,7 +35,7 @@ export default function AppleIcon() {
             width="13.5"
             height="6"
             rx="3"
-            fill="#6366F1"
+            fill="#3157D5"
           />
           <rect
             x="20"
@@ -43,7 +43,7 @@ export default function AppleIcon() {
             width="13"
             height="10.5"
             rx="3.2"
-            fill="#6366F1"
+            fill="#35C5B9"
           />
           <g
             stroke="#FFFFFF"

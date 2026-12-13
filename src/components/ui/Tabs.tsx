@@ -39,13 +39,13 @@ export function Tabs({
           variant === "underline"
             ? `inline-flex min-h-[44px] sm:min-h-[38px] shrink-0 items-center gap-2 border-b-2 px-3 py-2 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 ${
                 isActive
-                  ? "border-primary font-semibold text-primary dark:border-[#6366F1] dark:text-white"
-                  : "border-transparent text-muted hover:text-heading dark:text-slate-300 dark:hover:text-white"
+                  ? "border-primary font-semibold text-primary"
+                  : "border-transparent text-muted hover:text-heading"
               }`
             : `inline-flex min-h-[38px] sm:min-h-[34px] shrink-0 items-center gap-2 rounded-[7px] px-3 py-1 text-[12px] font-medium whitespace-nowrap transition-all duration-150 ${
                 isActive
-                  ? "bg-surface text-heading shadow-[var(--shadow-card)] ring-1 ring-border font-semibold dark:bg-white/[0.12] dark:text-white dark:ring-white/20"
-                  : "text-muted hover:text-heading dark:text-slate-300 dark:hover:text-white"
+                  ? "bg-surface text-heading shadow-[var(--shadow-card)] ring-1 ring-border font-semibold"
+                  : "text-muted hover:text-heading"
               }`;
 
         const countBadge =
@@ -53,8 +53,8 @@ export function Tabs({
             <span
               className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
                 isActive
-                  ? "bg-primary-soft text-primary-soft-foreground dark:bg-white/[0.14] dark:text-white"
-                  : "bg-surface-elevated text-muted dark:bg-white/[0.06] dark:text-slate-300"
+                  ? "bg-primary-soft text-primary-soft-foreground"
+                  : "bg-surface-elevated text-muted"
               }`}
             >
               {item.count}
