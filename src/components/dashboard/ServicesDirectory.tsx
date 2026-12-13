@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Briefcase, Search } from "lucide-react";
 import { NewServiceButton } from "@/components/dashboard/NewServiceButton";
 import {
@@ -21,7 +21,15 @@ export function ServicesDirectory({
   providerSlug: string | null;
 }) {
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   const activeCount = useMemo(
     () => services.filter((s) => s.isActive).length,
@@ -30,7 +38,7 @@ export function ServicesDirectory({
   const inactiveCount = services.length - activeCount;
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return services.filter((service) => {
       if (statusFilter === "active" && !service.isActive) return false;
       if (statusFilter === "inactive" && service.isActive) return false;
@@ -41,7 +49,7 @@ export function ServicesDirectory({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [services, search, statusFilter]);
+  }, [services, debouncedSearch, statusFilter]);
 
   if (services.length === 0) {
     return (
@@ -98,6 +106,7 @@ export function ServicesDirectory({
               size="sm"
               onClick={() => {
                 setSearch("");
+                setDebouncedSearch("");
                 setStatusFilter("all");
               }}
             >

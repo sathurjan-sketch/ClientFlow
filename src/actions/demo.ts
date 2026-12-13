@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireCurrentUser } from "@/lib/auth";
 import {
-  DEMO_WORKSPACE_CLERK_ID,
+  isDemoResetAuthorized,
   resetAndSeedDemoWorkspace,
 } from "@/lib/demo-seed";
 
@@ -19,7 +19,7 @@ export type ResetDemoActionResult = {
 export async function resetDemoWorkspaceAction(): Promise<ResetDemoActionResult> {
   const user = await requireCurrentUser();
 
-  if (!user.isDemo || user.clerkId !== DEMO_WORKSPACE_CLERK_ID) {
+  if (!isDemoResetAuthorized(user)) {
     return {
       success: false,
       message: "Unauthorized: Reset is only permitted for the Demo Workspace.",

@@ -48,7 +48,7 @@ export function BookingsFilterBar({
     }
     const timer = window.setTimeout(() => {
       pushFilters({ q: trimmed, serviceId, range });
-    }, 280);
+    }, 250);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);

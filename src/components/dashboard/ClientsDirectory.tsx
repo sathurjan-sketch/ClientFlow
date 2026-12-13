@@ -129,7 +129,7 @@ export function ClientsDirectory({
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(search);
-    }, 220);
+    }, 250);
     return () => window.clearTimeout(timer);
   }, [search]);
 

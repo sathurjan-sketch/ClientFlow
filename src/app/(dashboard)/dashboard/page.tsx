@@ -16,8 +16,15 @@ import { NewBookingModal } from "@/components/dashboard/NewBookingModal";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { ShareBookingKit } from "@/components/ui/ShareBookingKit";
 import { Skeleton } from "@/components/ui/Skeleton";
+
+const ShareBookingKit = dynamic(
+  () =>
+    import("@/components/ui/ShareBookingKit").then((m) => m.ShareBookingKit),
+  {
+    loading: () => <Skeleton className="h-44" />,
+  }
+);
 
 const BookingActivityChart = dynamic(
   () =>

@@ -8,6 +8,15 @@ import {
   buildClientContactKey,
   getProviderCrmClients,
 } from "@/lib/crm";
+import {
+  DEMO_WORKSPACE_CLERK_ID,
+  isDemoResetAuthorized,
+  resetAndSeedDemoWorkspace,
+} from "@/lib/demo-seed";
+import {
+  createSignedDemoToken,
+  verifySignedDemoToken,
+} from "@/lib/demo-session";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
@@ -676,6 +685,102 @@ async function runAcceptanceSuite() {
     assert.equal(blocked.allowed, false);
     assert.ok(blocked.retryAfterSeconds >= 1);
     console.log("[PASS] Test 4: PDPA Anonymization & Rate Limiter");
+
+    // ------------------------------------------------------------------
+    // TEST 5: Demo Workspace Seed Idempotency & Backend Reset Security
+    // ------------------------------------------------------------------
+    const providerABeforeDemoReset = await prisma.user.findUniqueOrThrow({
+      where: { id: providerA.id },
+      select: {
+        isDemo: true,
+        clerkId: true,
+        _count: {
+          select: {
+            services: true,
+            bookings: true,
+            paymentRecords: true,
+          },
+        },
+      },
+    });
+    assert.equal(providerABeforeDemoReset.isDemo, false);
+    assert.equal(
+      isDemoResetAuthorized(providerABeforeDemoReset),
+      false,
+      "Non-demo users must never pass backend demo reset authorization."
+    );
+    assert.equal(
+      isDemoResetAuthorized({
+        isDemo: true,
+        clerkId: "fake_clerk_attempt",
+      }),
+      false,
+      "Forged isDemo flag with mismatched clerkId must fail backend reset authorization."
+    );
+
+    await resetAndSeedDemoWorkspace();
+    const demoUser = await resetAndSeedDemoWorkspace();
+    assert.equal(demoUser.isDemo, true);
+    assert.equal(demoUser.clerkId, DEMO_WORKSPACE_CLERK_ID);
+    assert.equal(isDemoResetAuthorized(demoUser), true);
+
+    const [
+      demoServiceCount,
+      demoClientNoteCount,
+      demoBookingCount,
+      demoPaymentCount,
+      demoAvailabilityCount,
+    ] = await Promise.all([
+      prisma.service.count({ where: { userId: demoUser.id } }),
+      prisma.clientNote.count({ where: { userId: demoUser.id } }),
+      prisma.booking.count({ where: { userId: demoUser.id } }),
+      prisma.paymentRecord.count({ where: { userId: demoUser.id } }),
+      prisma.availability.count({ where: { userId: demoUser.id } }),
+    ]);
+
+    assert.equal(demoServiceCount, 6, "Idempotent demo seed must keep 6 services.");
+    assert.equal(demoClientNoteCount, 14, "Idempotent demo seed must keep 14 clients.");
+    assert.equal(demoBookingCount, 24, "Idempotent demo seed must keep 24 bookings.");
+    assert.equal(demoPaymentCount, 18, "Idempotent demo seed must keep 18 payments.");
+    assert.equal(demoAvailabilityCount, 12, "Idempotent demo seed must keep 12 split weekly intervals.");
+
+    // Ensure Provider A records remained completely untouched by demo resets
+    const providerAAfterDemoReset = await prisma.user.findUniqueOrThrow({
+      where: { id: providerA.id },
+      select: {
+        _count: {
+          select: {
+            services: true,
+            bookings: true,
+            paymentRecords: true,
+          },
+        },
+      },
+    });
+    assert.deepEqual(
+      providerAAfterDemoReset._count,
+      providerABeforeDemoReset._count,
+      "Demo reset must not alter real provider records."
+    );
+
+    if (process.env.CLERK_SECRET_KEY) {
+      const signedToken = await createSignedDemoToken(now.getTime());
+      assert.ok(signedToken, "Expected signed demo token when CLERK_SECRET_KEY is configured.");
+      assert.equal(
+        await verifySignedDemoToken(signedToken, now.getTime()),
+        true
+      );
+      assert.equal(
+        await verifySignedDemoToken(`${signedToken}tampered`, now.getTime()),
+        false
+      );
+      assert.equal(
+        await verifySignedDemoToken(signedToken, now.getTime() + 8 * 86_400_000),
+        false
+      );
+    }
+
+    console.log("[PASS] Test 5: Demo Workspace Seed & Backend Reset Security");
   } finally {
     if (createdUserIds.length > 0) {
       await prisma.notificationJob.deleteMany({

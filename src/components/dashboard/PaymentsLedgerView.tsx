@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   CreditCard,
@@ -103,6 +103,7 @@ export function PaymentsLedgerView({
   monthPrefix,
 }: PaymentsLedgerViewProps) {
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [methodFilter, setMethodFilter] = useState<string>("ALL");
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
   const [dateFilter, setDateFilter] = useState<DateRangeFilter>("ALL");
@@ -110,8 +111,15 @@ export function PaymentsLedgerView({
     null
   );
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return entries.filter((entry) => {
       if (methodFilter !== "ALL" && entry.method !== methodFilter) {
         return false;
@@ -155,7 +163,7 @@ export function PaymentsLedgerView({
     methodFilter,
     typeFilter,
     dateFilter,
-    search,
+    debouncedSearch,
     todayDateStr,
     sevenDaysAgoStr,
     thirtyDaysAgoStr,
@@ -295,6 +303,7 @@ export function PaymentsLedgerView({
               size="sm"
               onClick={() => {
                 setSearch("");
+                setDebouncedSearch("");
                 setMethodFilter("ALL");
                 setTypeFilter("ALL");
                 setDateFilter("ALL");

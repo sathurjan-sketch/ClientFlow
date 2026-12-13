@@ -10,6 +10,17 @@ export const DEMO_WORKSPACE_EMAIL = "demo@clientflow.app";
 export const DEMO_WORKSPACE_SLUG = "studio-aura-colombo";
 export const DEMO_WORKSPACE_NAME = "Studio Aura — Colombo";
 
+/**
+ * Pure backend authorization guard verifying a user belongs strictly to the
+ * designated Demo Workspace before permitting demo reset operations.
+ */
+export function isDemoResetAuthorized(user: {
+  isDemo: boolean;
+  clerkId: string;
+}): boolean {
+  return Boolean(user.isDemo) && user.clerkId === DEMO_WORKSPACE_CLERK_ID;
+}
+
 type SeedClientSpec = {
   name: string;
   phone: string;
