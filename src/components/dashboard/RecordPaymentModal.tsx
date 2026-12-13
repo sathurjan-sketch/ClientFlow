@@ -161,7 +161,7 @@ function RecordPaymentModalInner({
         role="dialog"
         aria-modal="true"
         aria-label="Record cash or bank transfer payment"
-        className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[12px] border border-border bg-surface p-6 shadow-[var(--shadow-popover)] dark:border-white/15"
+        className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[12px] border border-border bg-surface p-6 shadow-[var(--shadow-popover)]"
       >
         <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
           <div>

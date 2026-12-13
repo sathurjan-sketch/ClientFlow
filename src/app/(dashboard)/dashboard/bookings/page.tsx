@@ -1,12 +1,10 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { Search } from "lucide-react";
+import { BookingsFilterBar } from "@/components/dashboard/BookingsFilterBar";
 import {
   BookingsListView,
   type BookingsListRowItem,
 } from "@/components/dashboard/BookingsListView";
 import { NewBookingModal } from "@/components/dashboard/NewBookingModal";
-import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import type { Prisma } from "@/generated/prisma/client";
@@ -29,6 +27,7 @@ import {
 type BookingFilter =
   | "all"
   | "upcoming"
+  | "confirmed"
   | "pending"
   | "completed"
   | "cancelled"
@@ -39,6 +38,7 @@ type DateRangeFilter = "all" | "today" | "week" | "month";
 function normalizeFilter(raw?: string): BookingFilter {
   if (
     raw === "all" ||
+    raw === "confirmed" ||
     raw === "pending" ||
     raw === "completed" ||
     raw === "cancelled" ||
@@ -84,6 +84,10 @@ const EMPTY_STATE_COPY: Record<
     title: "No upcoming bookings",
     description:
       "Confirmed or pending future appointments will appear here automatically.",
+  },
+  confirmed: {
+    title: "No confirmed bookings",
+    description: "Confirmed client appointments will appear here.",
   },
   pending: {
     title: "No pending bookings",
@@ -211,6 +215,11 @@ async function BookingsContent({
         }
       : {}),
   };
+  const confirmedWhere: Prisma.BookingWhereInput = {
+    userId: user.id,
+    status: "CONFIRMED",
+    ...searchFilterWhere,
+  };
   const pendingWhere: Prisma.BookingWhereInput = {
     userId: user.id,
     status: "PENDING",
@@ -235,15 +244,17 @@ async function BookingsContent({
   const activeWhere =
     filter === "all"
       ? allWhere
-      : filter === "pending"
-        ? pendingWhere
-        : filter === "completed"
-          ? completedWhere
-          : filter === "cancelled"
-            ? cancelledWhere
-            : filter === "no-show"
-              ? noShowWhere
-              : upcomingWhere;
+      : filter === "confirmed"
+        ? confirmedWhere
+        : filter === "pending"
+          ? pendingWhere
+          : filter === "completed"
+            ? completedWhere
+            : filter === "cancelled"
+              ? cancelledWhere
+              : filter === "no-show"
+                ? noShowWhere
+                : upcomingWhere;
 
   const [
     statusGroups,
@@ -322,12 +333,13 @@ async function BookingsContent({
   const countByStatus = new Map(
     statusGroups.map((group) => [group.status, group._count._all])
   );
+  const confirmedCount = countByStatus.get("CONFIRMED") ?? 0;
   const pendingCount = countByStatus.get("PENDING") ?? 0;
   const completedCount = countByStatus.get("COMPLETED") ?? 0;
   const cancelledCount = countByStatus.get("CANCELLED") ?? 0;
   const noShowCount = countByStatus.get("NO_SHOW") ?? 0;
   const allCount =
-    (countByStatus.get("CONFIRMED") ?? 0) +
+    confirmedCount +
     pendingCount +
     completedCount +
     cancelledCount +
@@ -351,11 +363,11 @@ async function BookingsContent({
       }),
     },
     {
-      key: "all",
-      label: "All",
-      count: allCount,
+      key: "confirmed",
+      label: "Confirmed",
+      count: confirmedCount,
       href: buildBookingsHref({
-        filter: "all",
+        filter: "confirmed",
         q: query,
         serviceId: serviceFilter,
         range: rangeFilter,
@@ -405,10 +417,20 @@ async function BookingsContent({
         range: rangeFilter,
       }),
     },
+    {
+      key: "all",
+      label: "All",
+      count: allCount,
+      href: buildBookingsHref({
+        filter: "all",
+        q: query,
+        serviceId: serviceFilter,
+        range: rangeFilter,
+      }),
+    },
   ];
 
   const emptyState = EMPTY_STATE_COPY[filter];
-  const hasFilters = Boolean(query || serviceFilter || rangeFilter !== "all");
 
   const bookingRows: BookingsListRowItem[] = bookings.map((booking) => {
     const formattedDate = formatDateDDMMYYYY(booking.startTime, user.timezone);
@@ -509,69 +531,14 @@ async function BookingsContent({
         />
       </div>
 
-      <form
-        action="/dashboard/bookings"
-        method="GET"
-        className="flex flex-col gap-2.5 lg:flex-row lg:items-center"
-      >
-        <input type="hidden" name="filter" value={filter} />
-
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            name="q"
-            defaultValue={query}
-            aria-label="Search clients or appointments"
-            placeholder="Search clients, phone, or email..."
-            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <select
-            name="serviceId"
-            defaultValue={serviceFilter}
-            aria-label="Filter by service"
-            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
-          >
-            <option value="">All services</option>
-            {services.map((svc) => (
-              <option key={svc.id} value={svc.id}>
-                {svc.title}
-              </option>
-            ))}
-          </select>
-
-          <select
-            name="range"
-            defaultValue={rangeFilter}
-            aria-label="Filter by date range"
-            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
-          >
-            <option value="all">All dates</option>
-            <option value="today">Today</option>
-            <option value="week">Next 7 days</option>
-            <option value="month">This month</option>
-          </select>
-
-          <Button type="submit" variant="secondary" size="sm">
-            Apply
-          </Button>
-
-          {hasFilters ? (
-            <Link
-              href={`/dashboard/bookings?filter=${filter}`}
-              className="inline-flex min-h-[36px] items-center px-2 text-xs font-semibold text-primary hover:underline"
-            >
-              Reset
-            </Link>
-          ) : null}
-        </div>
-      </form>
+      <BookingsFilterBar
+        key={`${filter}|${query}|${serviceFilter}|${rangeFilter}`}
+        filter={filter}
+        initialQuery={query}
+        initialServiceId={serviceFilter}
+        initialRange={rangeFilter}
+        services={services.map((svc) => ({ id: svc.id, title: svc.title }))}
+      />
 
       <Tabs
         items={tabItems}

@@ -803,7 +803,7 @@ export function ProviderCalendar({
               value={serviceFilter}
               onChange={(e) => setServiceFilter(e.target.value)}
               aria-label="Filter calendar by service"
-              className="min-h-[36px] rounded-[8px] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-heading shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
+              className="min-h-[36px] rounded-[8px] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-heading shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
             >
               <option value="ALL">All services</option>
               {serviceOptions.map((svc) => (
@@ -819,7 +819,7 @@ export function ProviderCalendar({
                 setStatusFilter(e.target.value as CalendarStatusFilter)
               }
               aria-label="Filter calendar by status"
-              className="min-h-[36px] rounded-[8px] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-heading shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
+              className="min-h-[36px] rounded-[8px] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-heading shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
             >
               <option value="ALL">All statuses</option>
               <option value="CONFIRMED">Confirmed</option>
@@ -1170,7 +1170,7 @@ function BlockTimeForm({
               id="cal-override-start"
               name="startTime"
               defaultValue="12:00"
-              className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading dark:border-white/15 dark:bg-white/[0.04]"
+              className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading"
             >
               {TIME_OPTIONS.map((t) => (
                 <option key={t} value={t}>
@@ -1190,7 +1190,7 @@ function BlockTimeForm({
               id="cal-override-end"
               name="endTime"
               defaultValue="14:00"
-              className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading dark:border-white/15 dark:bg-white/[0.04]"
+              className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading"
             >
               {TIME_OPTIONS.map((t) => (
                 <option key={t} value={t}>

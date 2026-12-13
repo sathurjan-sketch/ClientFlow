@@ -12,7 +12,7 @@ type ShareBookingKitProps = {
   path: string;
   title?: string;
   filenameSlug?: string;
-  mode?: "compact" | "full";
+  mode?: "compact" | "full" | "panel";
   compact?: boolean;
 };
 
@@ -211,6 +211,7 @@ export function ShareBookingKit({
   compact = false,
 }: ShareBookingKitProps) {
   const isCompact = mode ? mode === "compact" : compact;
+  const isPanel = mode === "panel";
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const origin = useSyncExternalStore(
     emptySubscribe,
@@ -223,7 +224,7 @@ export function ShareBookingKit({
   const [qrOpen, setQrOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const shouldRenderQr = isCompact ? qrOpen : true;
+  const shouldRenderQr = isCompact || isPanel ? qrOpen : true;
 
   useEffect(() => {
     if (!shouldRenderQr) {
@@ -291,53 +292,115 @@ export function ShareBookingKit({
     `Book an appointment online with ${title}: ${fullUrl}`
   );
 
-  if (isCompact) {
+  if (isCompact || isPanel) {
     return (
       <>
-        <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-surface px-5 py-3.5 shadow-[var(--shadow-card)] transition-colors duration-150 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="text-[12px] font-medium text-muted">
-                Public booking link
-              </p>
-              <p className="truncate font-mono text-[13px] font-semibold text-heading">
-                clientflow {normalizedPath}
+        {isPanel ? (
+          <div className="space-y-4 rounded-[12px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] transition-colors duration-150">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+                  Public Storefront
+                </p>
+                <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em] text-heading">
+                  Booking Link &amp; QR Kit
+                </h2>
+              </div>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-primary">
+                <Link2 className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </div>
+
+            <div className="rounded-[8px] border border-border bg-surface-elevated/70 px-3 py-2">
+              <p className="truncate font-mono text-xs font-semibold text-heading">
+                clientflow{normalizedPath}
               </p>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <CopyLinkButton
-              path={normalizedPath}
-              label="Copy link"
-              copiedLabel="Copied"
-              variant="secondary"
-              size="sm"
-            />
-            <a
-              href={whatsAppShareUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: "secondary", size: "sm" })}
-            >
-              <MessageCircle
-                className="h-4 w-4 text-primary"
-                aria-hidden="true"
+            <div className="grid grid-cols-2 gap-2">
+              <CopyLinkButton
+                path={normalizedPath}
+                label="Copy link"
+                copiedLabel="Copied"
+                variant="secondary"
+                size="sm"
+                className="w-full"
               />
-              <span>Share</span>
-            </a>
+              <a
+                href={whatsAppShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({
+                  variant: "secondary",
+                  size: "sm",
+                  className: "w-full",
+                })}
+              >
+                <MessageCircle
+                  className="h-4 w-4 text-accent"
+                  aria-hidden="true"
+                />
+                <span>WhatsApp</span>
+              </a>
+            </div>
+
             <Button
               type="button"
               variant="primary"
               size="sm"
+              className="w-full"
               onClick={() => setQrOpen(true)}
             >
               <QrCode className="h-4 w-4" aria-hidden="true" />
-              <span>QR code</span>
+              <span>Preview QR Code</span>
             </Button>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-surface px-5 py-3.5 shadow-[var(--shadow-card)] transition-colors duration-150 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <Link2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-[12px] font-medium text-muted">
+                  Public booking link
+                </p>
+                <p className="truncate font-mono text-[13px] font-semibold text-heading">
+                  clientflow {normalizedPath}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <CopyLinkButton
+                path={normalizedPath}
+                label="Copy link"
+                copiedLabel="Copied"
+                variant="secondary"
+                size="sm"
+              />
+              <a
+                href={whatsAppShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                <MessageCircle
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
+                <span>Share</span>
+              </a>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => setQrOpen(true)}
+              >
+                <QrCode className="h-4 w-4" aria-hidden="true" />
+                <span>QR code</span>
+              </Button>
+            </div>
+          </div>
+        )}
 
         <Dialog
           open={qrOpen}

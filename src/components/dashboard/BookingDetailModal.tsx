@@ -298,7 +298,7 @@ function BookingDetailModalBody({
         role="dialog"
         aria-modal="true"
         aria-label={`Appointment details for ${booking.clientName}`}
-        className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[16px] border border-border bg-surface p-6 shadow-xl dark:border-white/15"
+        className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[16px] border border-border bg-surface p-6 shadow-xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
           <div className="space-y-1">

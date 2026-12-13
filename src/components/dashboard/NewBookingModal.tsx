@@ -210,7 +210,7 @@ function NewBookingModalInner({
         role="dialog"
         aria-modal="true"
         aria-label="Create manual booking"
-        className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[12px] border border-border bg-surface p-6 shadow-[var(--shadow-popover)] dark:border-white/15"
+        className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[12px] border border-border bg-surface p-6 shadow-[var(--shadow-popover)]"
       >
         <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>

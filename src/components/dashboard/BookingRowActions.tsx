@@ -122,7 +122,7 @@ export function BookingRowActions({
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-label={`More actions for ${booking.clientName}`}
-              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[8px] border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-heading dark:border-white/15 dark:bg-white/[0.04] dark:hover:bg-white/[0.10] dark:hover:text-white cursor-pointer"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[8px] border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-heading cursor-pointer"
             >
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -131,7 +131,7 @@ export function BookingRowActions({
               <div
                 role="menu"
                 aria-label="Booking actions"
-                className="absolute right-0 z-30 mt-1.5 w-48 rounded-[12px] border border-border bg-surface p-1 shadow-[var(--shadow-popover)] dark:border-white/15"
+                className="absolute right-0 z-30 mt-1.5 w-48 rounded-[12px] border border-border bg-surface p-1 shadow-[var(--shadow-popover)]"
               >
                 {booking.clientPhone ? (
                   <a

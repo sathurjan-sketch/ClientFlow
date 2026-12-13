@@ -12,15 +12,22 @@ export default function DashboardOverviewLoading() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Skeleton className="h-24" />
-        <Skeleton className="h-24" />
-        <Skeleton className="h-24" />
-        <Skeleton className="h-24" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
       </div>
 
-      <Skeleton className="h-64" />
-      <Skeleton className="h-72" />
-      <Skeleton className="h-24" />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="space-y-6 xl:col-span-8">
+          <Skeleton className="h-64" />
+          <Skeleton className="h-48" />
+        </div>
+        <div className="space-y-6 xl:col-span-4">
+          <Skeleton className="h-44" />
+          <Skeleton className="h-52" />
+        </div>
+      </div>
     </div>
   );
 }

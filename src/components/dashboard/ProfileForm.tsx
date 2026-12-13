@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import {
   AlertTriangle,
   Bell,
@@ -15,6 +16,7 @@ import {
   Palette,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import { updateProfileAction } from "@/actions/profile";
@@ -58,7 +60,8 @@ type SettingsSection =
   | "booking"
   | "notifications"
   | "appearance"
-  | "security";
+  | "security"
+  | "demo";
 
 type TimezoneGroup = {
   label: string;
@@ -107,6 +110,7 @@ const SETTINGS_NAV: ReadonlyArray<{
   { key: "notifications", label: "Notifications", Icon: Bell },
   { key: "appearance", label: "Appearance", Icon: Palette },
   { key: "security", label: "Account & Security", Icon: ShieldCheck },
+  { key: "demo", label: "Demo Workspace", Icon: Sparkles },
 ];
 
 const FIELD_TO_SECTION: Record<ProfileField, SettingsSection> = {
@@ -124,6 +128,8 @@ const FIELD_TO_SECTION: Record<ProfileField, SettingsSection> = {
 const INITIAL_STATE: ProfileActionState = {
   success: false,
 };
+
+const emptySubscribe = () => () => {};
 
 export function ProfileForm({
   initialName,
@@ -151,6 +157,13 @@ export function ProfileForm({
     normalizeCurrency(initialCurrency)
   );
   const [timezoneSearch, setTimezoneSearch] = useState("");
+  const { theme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const currentTheme = mounted && theme === "dark" ? "dark" : "light";
 
   const previewSlug = slugInput.trim().toLowerCase() || "your-name";
   const savedSlug = initialSlug?.trim() || null;
@@ -216,14 +229,14 @@ export function ProfileForm({
               aria-current={isActive ? "page" : undefined}
               className={`flex min-h-[38px] shrink-0 items-center justify-between gap-2 rounded-[8px] px-3 py-2 text-left text-[13.5px] whitespace-nowrap transition-colors duration-150 cursor-pointer ${
                 isActive
-                  ? "bg-primary-soft font-semibold text-primary dark:bg-primary-soft dark:text-white dark:ring-1 dark:ring-primary/35"
-                  : "font-medium text-muted hover:bg-surface-elevated hover:text-heading dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                  ? "bg-primary-soft font-semibold text-primary-soft-foreground"
+                  : "font-medium text-muted hover:bg-surface-elevated hover:text-heading"
               }`}
             >
               <span className="inline-flex items-center gap-2.5">
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
-                    isActive ? "text-primary dark:text-white" : "text-muted"
+                    isActive ? "text-primary" : "text-muted"
                   }`}
                   aria-hidden="true"
                 />
@@ -608,11 +621,79 @@ export function ProfileForm({
             <CardHeader>
               <CardTitle>Appearance</CardTitle>
               <CardDescription>
-                Choose how ClientFlow looks on this device: Crisp Light,
-                Obsidian Dark, or System preference.
+                Choose how ClientFlow looks on this device: Crisp Light (default)
+                or Midnight Dark mode. Your preference saves automatically.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setTheme("light")}
+                  aria-pressed={currentTheme === "light"}
+                  className={`group rounded-[12px] border p-4 text-left transition-all duration-150 cursor-pointer ${
+                    currentTheme === "light"
+                      ? "border-primary bg-primary-soft/25 ring-2 ring-primary/20"
+                      : "border-border bg-surface hover:border-primary/40"
+                  }`}
+                >
+                  <div className="mb-3 overflow-hidden rounded-[8px] border border-[#E6EAF2] bg-[#F7F8FC] p-2.5">
+                    <div className="flex items-center justify-between rounded-[6px] border border-[#E6EAF2] bg-white px-2.5 py-2">
+                      <span className="h-2.5 w-14 rounded bg-[#172B4D]" />
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-8 rounded bg-[#3157D5]" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#0E9F9A]" />
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-heading">
+                      Light Mode
+                    </span>
+                    {currentTheme === "light" ? (
+                      <Badge variant="primary">Active</Badge>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-xs text-muted">
+                    Soft #F7F8FC canvas with crisp white cards &amp; Royal Blue
+                    accents.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTheme("dark")}
+                  aria-pressed={currentTheme === "dark"}
+                  className={`group rounded-[12px] border p-4 text-left transition-all duration-150 cursor-pointer ${
+                    currentTheme === "dark"
+                      ? "border-primary bg-primary-soft/25 ring-2 ring-primary/20"
+                      : "border-border bg-surface hover:border-primary/40"
+                  }`}
+                >
+                  <div className="mb-3 overflow-hidden rounded-[8px] border border-[#2B394D] bg-[#101827] p-2.5">
+                    <div className="flex items-center justify-between rounded-[6px] border border-[#2B394D] bg-[#182438] px-2.5 py-2">
+                      <span className="h-2.5 w-14 rounded bg-[#F1F5F9]" />
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-8 rounded bg-[#7995FF]" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#35C5B9]" />
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-heading">
+                      Dark Mode
+                    </span>
+                    {currentTheme === "dark" ? (
+                      <Badge variant="primary">Active</Badge>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-xs text-muted">
+                    Slate #101827 canvas with #182438 surfaces &amp; Royal Sky
+                    accents.
+                  </p>
+                </button>
+              </div>
+
               <ThemeToggle variant="segmented" />
             </CardContent>
           </Card>
@@ -685,6 +766,52 @@ export function ProfileForm({
                   />
                   <span>Help &amp; Setup Guide</span>
                 </Link>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {/* Section 7: Demo Workspace */}
+        {activeSection === "demo" ? (
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle>Demo Workspace &amp; Storefront Preview</CardTitle>
+                  <CardDescription>
+                    Inspect ClientFlow&apos;s public 4-step booking flow and sample
+                    studio storefront before sharing with clients.
+                  </CardDescription>
+                </div>
+                <Badge variant="accent">Preview Ready</Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="rounded-[10px] border border-border bg-surface-elevated/55 p-4 text-xs leading-relaxed text-muted">
+                Preview how clients experience service selection, real-time
+                slot booking, WhatsApp confirmations, and self-service
+                rescheduling without touching your live database records.
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  href="/sarah-jenkins"
+                  className={buttonVariants({ variant: "primary", size: "sm" })}
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  <span>Open Demo Storefront (/sarah-jenkins)</span>
+                </Link>
+                {savedSlug ? (
+                  <Link
+                    href={`/${savedSlug}`}
+                    className={buttonVariants({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
+                  >
+                    <span>Open Your Storefront (/{savedSlug})</span>
+                  </Link>
+                ) : null}
               </div>
             </CardContent>
           </Card>

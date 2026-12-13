@@ -119,14 +119,22 @@ export function ClientsDirectory({
   initialSearch = "",
 }: ClientsDirectoryProps) {
   const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [filter, setFilter] = useState<ClientFilter>("all");
   const [page, setPage] = useState(1);
   const [selectedContactKey, setSelectedContactKey] = useState<string | null>(
     null
   );
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
   const filteredClients = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return clients.filter((client) => {
       if (filter === "returning" && !client.isReturning) {
         return false;
@@ -148,7 +156,7 @@ export function ClientsDirectory({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [clients, filter, search]);
+  }, [clients, filter, debouncedSearch]);
 
   const selectedClient =
     clients.find((client) => client.contactKey === selectedContactKey) ?? null;
@@ -191,7 +199,7 @@ export function ClientsDirectory({
             }}
             aria-label="Search client directory"
             placeholder="Search name, +94 mobile, or email..."
-            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
+            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
           />
         </div>
 
@@ -278,7 +286,7 @@ export function ClientsDirectory({
                     >
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-soft-foreground">
                             {getClientInitials(client.displayName)}
                           </span>
                           <div className="flex min-w-0 items-center gap-2">
@@ -365,7 +373,7 @@ export function ClientsDirectory({
                   <CardContent className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-soft-foreground">
                           {getClientInitials(client.displayName)}
                         </span>
                         <div className="min-w-0">

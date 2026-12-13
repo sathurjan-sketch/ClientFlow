@@ -73,7 +73,7 @@ export function BookingActivityChart({
               </strong>
             </span>
             {hoveredPoint ? (
-              <span className="font-medium text-primary tabular-nums">
+              <span className="font-medium text-accent tabular-nums">
                 {hoveredPoint.dayName} {hoveredPoint.shortLabel}:{" "}
                 {hoveredPoint.count}{" "}
                 {hoveredPoint.count === 1 ? "booking" : "bookings"}
@@ -85,7 +85,7 @@ export function BookingActivityChart({
         <div
           role="group"
           aria-label="Chart date range"
-          className="inline-flex w-fit rounded-[8px] border border-border bg-surface-elevated p-1 dark:border-white/15 dark:bg-white/[0.04]"
+          className="inline-flex w-fit rounded-[8px] border border-border bg-surface-elevated p-1"
         >
           {RANGE_OPTIONS.map((days) => {
             const active = range === days;
@@ -98,7 +98,7 @@ export function BookingActivityChart({
                 className={`min-h-[32px] rounded-[6px] px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-all duration-150 cursor-pointer ${
                   active
                     ? "bg-primary text-primary-foreground shadow-[var(--shadow-card)]"
-                    : "text-muted hover:text-heading dark:text-slate-300 dark:hover:text-white"
+                    : "text-muted hover:text-heading"
                 }`}
               >
                 {days} days
@@ -159,24 +159,24 @@ export function BookingActivityChart({
                     className="pointer-events-none absolute -top-1 left-1/2 z-20 hidden -translate-x-1/2 whitespace-nowrap rounded-[6px] border border-border bg-surface px-2 py-1 text-[11px] font-medium text-heading shadow-[var(--shadow-popover)] tabular-nums group-hover:block"
                   >
                     {point.dayName} {point.shortLabel} &middot;{" "}
-                    <span className="font-semibold text-primary">
+                    <span className="font-semibold text-accent">
                       {point.count}
                     </span>
                   </div>
 
                   {range !== 30 ? (
-                    <span className="text-[11px] font-semibold text-heading tabular-nums dark:text-white">
+                    <span className="text-[11px] font-semibold text-heading tabular-nums">
                       {point.count > 0 ? point.count : ""}
                     </span>
                   ) : null}
 
-                  <div className="flex h-28 w-full items-end rounded-t-[6px] bg-surface-elevated/60 px-0.5 dark:bg-white/[0.04]">
+                  <div className="flex h-28 w-full items-end rounded-t-[6px] bg-surface-elevated/60 px-0.5">
                     <div
                       title={`${point.dayName} ${point.shortLabel}: ${point.count} booking${point.count === 1 ? "" : "s"}`}
                       className={`w-full rounded-t-[5px] transition-all duration-200 ${
                         point.count > 0
-                          ? "bg-primary group-hover:bg-primary-hover"
-                          : "bg-border/70 dark:bg-surface-elevated"
+                          ? "bg-primary group-hover:bg-accent"
+                          : "bg-border/70"
                       }`}
                       style={{ height: `${heightPercent}%` }}
                     />
@@ -185,11 +185,11 @@ export function BookingActivityChart({
                   <div className="h-7 text-center leading-tight">
                     {showAxisLabel ? (
                       <>
-                        <span className="block text-[10px] font-medium text-muted dark:text-slate-300">
+                        <span className="block text-[10px] font-medium text-muted">
                           {range === 30 ? point.shortLabel : point.dayName}
                         </span>
                         {range !== 30 ? (
-                          <span className="hidden text-[10px] text-muted/80 tabular-nums dark:text-slate-400 sm:block">
+                          <span className="hidden text-[10px] text-muted/80 tabular-nums sm:block">
                             {point.shortLabel}
                           </span>
                         ) : null}

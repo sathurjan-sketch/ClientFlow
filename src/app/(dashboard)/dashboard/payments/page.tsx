@@ -187,7 +187,7 @@ async function PaymentsContent() {
       secondary: recordedFormatted.secondary,
       hint: "Payments + deposits minus refunds",
       icon: Wallet,
-      iconTone: "text-success",
+      iconTone: "bg-success-soft text-success",
     },
     {
       label: "Paid payments",
@@ -195,7 +195,7 @@ async function PaymentsContent() {
       secondary: paidFormatted.secondary,
       hint: `Includes ${depositsFormatted.primary} in deposits`,
       icon: Landmark,
-      iconTone: "text-primary",
+      iconTone: "bg-primary-soft text-primary",
     },
     {
       label: "Pending payments",
@@ -203,7 +203,7 @@ async function PaymentsContent() {
       secondary: pendingFormatted.secondary,
       hint: "Uncollected fees on active bookings",
       icon: Clock,
-      iconTone: "text-warning",
+      iconTone: "bg-warning-soft text-warning",
     },
     {
       label: "Refunds",
@@ -211,7 +211,7 @@ async function PaymentsContent() {
       secondary: refundsFormatted.secondary,
       hint: "Total logged refunds",
       icon: ArrowDownLeft,
-      iconTone: "text-danger",
+      iconTone: "bg-danger-soft text-danger",
     },
   ];
 
@@ -245,16 +245,17 @@ async function PaymentsContent() {
           return (
             <Card key={card.label}>
               <CardContent className="p-5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-start justify-between gap-3">
                   <span className="text-[12.5px] font-medium text-muted">
                     {card.label}
                   </span>
-                  <Icon
-                    className={`h-4 w-4 shrink-0 ${card.iconTone}`}
-                    aria-hidden="true"
-                  />
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${card.iconTone}`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
                 </div>
-                <p className="mt-3 text-[30px] font-bold leading-none tracking-[-0.025em] text-heading tabular-nums sm:text-[32px]">
+                <p className="mt-2.5 text-[30px] font-bold leading-none tracking-[-0.025em] text-heading tabular-nums sm:text-[32px]">
                   {card.value}
                 </p>
                 {card.secondary ? (
