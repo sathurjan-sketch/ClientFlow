@@ -1,7 +1,7 @@
 import { cache, Suspense } from "react";
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
-import { ExternalLink, Search, Bell } from "lucide-react";
+import { ExternalLink, Search, Bell, Sparkles } from "lucide-react";
 import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import {
   CommandPalette,
@@ -12,6 +12,7 @@ import {
   DashboardNav,
   WorkspaceBreadcrumb,
 } from "@/components/dashboard/DashboardNav";
+import { DemoWorkspaceBanner } from "@/components/dashboard/DemoWorkspaceBanner";
 import {
   NotificationCenter,
   type NotificationActivityItem,
@@ -30,11 +31,16 @@ import {
 import { formatSriLankanPhone, getPaymentMethodLabel } from "@/lib/sri-lanka";
 
 const getOptionalWorkspaceSummary = cache(
-  async (): Promise<{ slug: string | null; name: string | null }> => {
+  async (): Promise<{
+    slug: string | null;
+    name: string | null;
+    isDemo: boolean;
+  }> => {
     const user = await getCurrentUser();
     return {
       slug: user?.slug ?? null,
       name: user?.name ?? null,
+      isDemo: Boolean(user?.isDemo),
     };
   }
 );
@@ -92,6 +98,33 @@ async function HeaderPublicLink() {
       <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
     </Link>
   );
+}
+
+async function HeaderDemoBanner() {
+  const { isDemo } = await getOptionalWorkspaceSummary();
+  if (!isDemo) {
+    return null;
+  }
+
+  return <DemoWorkspaceBanner />;
+}
+
+async function HeaderUserMenu() {
+  const { isDemo } = await getOptionalWorkspaceSummary();
+  if (isDemo) {
+    return (
+      <Link
+        href="/dashboard/settings"
+        className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-accent-border bg-accent-soft px-2.5 text-xs font-semibold text-accent-soft-foreground transition-colors hover:opacity-90"
+        title="Demo Visitor session"
+      >
+        <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span className="hidden sm:inline">Demo Visitor</span>
+      </Link>
+    );
+  }
+
+  return <UserButton />;
 }
 
 async function HeaderCommandPalette() {
@@ -473,9 +506,15 @@ export default function DashboardLayout({
             <Suspense fallback={null}>
               <HeaderPublicLink />
             </Suspense>
-            <UserButton />
+            <Suspense fallback={<Skeleton className="h-8 w-8 rounded-full" />}>
+              <HeaderUserMenu />
+            </Suspense>
           </div>
         </header>
+
+        <Suspense fallback={null}>
+          <HeaderDemoBanner />
+        </Suspense>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:py-8">
           {children}

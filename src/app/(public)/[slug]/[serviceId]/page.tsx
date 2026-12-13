@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { BookingScheduler } from "@/components/public/BookingScheduler";
 import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { prisma } from "@/lib/prisma";
 import { formatDateYYYYMMDDInZone } from "@/lib/slots";
@@ -78,9 +79,12 @@ async function ServiceBookingContent({
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to {providerName}</span>
         </Link>
-        <Link href="/" className="inline-flex items-center">
-          <ClientFlowLogo variant="horizontal" theme="light" size="sm" />
-        </Link>
+        <div className="flex items-center gap-2.5">
+          <Link href="/" className="inline-flex items-center">
+            <ClientFlowLogo variant="horizontal" theme="auto" size="sm" />
+          </Link>
+          <ThemeToggle variant="dropdown" />
+        </div>
       </div>
 
       <BookingScheduler

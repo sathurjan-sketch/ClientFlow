@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Show, UserButton } from "@clerk/nextjs";
 import { ArrowRight, LayoutDashboard } from "lucide-react";
+import { ExploreDemoButton } from "@/components/auth/ExploreDemoButton";
 import { buttonVariants } from "@/components/ui/Button";
 
 type LandingAuthActionsProps = {
@@ -42,6 +43,12 @@ export function LandingAuthActions({ variant }: LandingAuthActionsProps) {
             <span>Start Free</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>
+          <ExploreDemoButton
+            label="Explore Demo"
+            variant="accent"
+            size="lg"
+            className="w-full sm:w-auto"
+          />
         </Show>
       </>
     );

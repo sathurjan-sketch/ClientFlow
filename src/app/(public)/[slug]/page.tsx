@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -86,26 +87,29 @@ async function PublicProviderContent({
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
           className="inline-flex items-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
-          <ClientFlowLogo variant="horizontal" theme="light" size="sm" />
+          <ClientFlowLogo variant="horizontal" theme="auto" size="sm" />
         </Link>
-        <Badge variant="outline" className="px-2.5 py-1 text-xs">
-          <Globe className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          <span>{provider.timezone}</span>
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="px-2.5 py-1 text-xs">
+            <Globe className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span>{provider.timezone}</span>
+          </Badge>
+          <ThemeToggle variant="dropdown" />
+        </div>
       </div>
 
       {/* High-trust Cal.com-inspired Provider Workspace Header */}
       <Card className="overflow-hidden">
-        <div className="h-1 w-full bg-[#172B4D]" />
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#172B4D] via-[#3157D5] to-[#0E9F9A]" />
         <CardContent className="space-y-5 p-6 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-[#172B4D] text-lg font-bold tracking-tight text-white shadow-[var(--shadow-card)]">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] bg-[#172B4D] text-lg font-bold tracking-tight text-white shadow-[var(--shadow-card)] dark:border dark:border-border">
                 {initials}
               </span>
               <div className="min-w-0 space-y-1.5">

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { SignUp } from "@clerk/nextjs";
+import { ExploreDemoButton } from "@/components/auth/ExploreDemoButton";
 import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 
 const signUpFallback = (
@@ -39,6 +40,19 @@ export default function SignUpPage() {
           }}
         />
       </Suspense>
+
+      <div className="mt-6 w-full max-w-md rounded-[12px] border border-border bg-surface p-4 text-center shadow-[var(--shadow-card)]">
+        <p className="text-xs font-medium text-muted">
+          Want to test ClientFlow with live sample bookings first?
+        </p>
+        <div className="mt-3 flex justify-center">
+          <ExploreDemoButton
+            label="Explore Demo Workspace"
+            variant="accent"
+            size="sm"
+          />
+        </div>
+      </div>
     </main>
   );
 }

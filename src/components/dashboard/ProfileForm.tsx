@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
+import { useActionState, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   AlertTriangle,
@@ -14,13 +15,16 @@ import {
   FileText,
   HelpCircle,
   Palette,
+  RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
+import { resetDemoWorkspaceAction } from "@/actions/demo";
 import { updateProfileAction } from "@/actions/profile";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import {
@@ -30,6 +34,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/Card";
+import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { ShareBookingKit } from "@/components/ui/ShareBookingKit";
@@ -52,6 +57,7 @@ type ProfileFormProps = {
   initialBusinessAddress: string | null;
   initialMapUrl: string | null;
   userEmail?: string;
+  isDemo?: boolean;
 };
 
 type SettingsSection =
@@ -142,9 +148,17 @@ export function ProfileForm({
   initialBusinessAddress,
   initialMapUrl,
   userEmail,
+  isDemo = false,
 }: ProfileFormProps) {
+  const router = useRouter();
   const [activeSection, setActiveSection] =
     useState<SettingsSection>("general");
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [isResettingDemo, startResetDemoTransition] = useTransition();
+  const [demoResetFeedback, setDemoResetFeedback] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
   const [state, formAction, isPending] = useActionState(
     updateProfileAction,
     INITIAL_STATE
@@ -777,42 +791,142 @@ export function ProfileForm({
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <CardTitle>Demo Workspace &amp; Storefront Preview</CardTitle>
+                  <CardTitle>Demo Workspace Controls</CardTitle>
                   <CardDescription>
-                    Inspect ClientFlow&apos;s public 4-step booking flow and sample
-                    studio storefront before sharing with clients.
+                    Manage sample studio data and inspect the 4-step public
+                    booking storefront.
                   </CardDescription>
                 </div>
-                <Badge variant="accent">Preview Ready</Badge>
+                <Badge variant={isDemo ? "accent" : "outline"}>
+                  {isDemo ? "Demo Session Active" : "Live Workspace"}
+                </Badge>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="rounded-[10px] border border-border bg-surface-elevated/55 p-4 text-xs leading-relaxed text-muted">
-                Preview how clients experience service selection, real-time
-                slot booking, WhatsApp confirmations, and self-service
-                rescheduling without touching your live database records.
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Link
-                  href="/sarah-jenkins"
-                  className={buttonVariants({ variant: "primary", size: "sm" })}
+            <CardContent className="space-y-5">
+              {demoResetFeedback ? (
+                <Alert
+                  variant={demoResetFeedback.success ? "success" : "danger"}
                 >
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  <span>Open Demo Storefront (/sarah-jenkins)</span>
-                </Link>
-                {savedSlug ? (
-                  <Link
-                    href={`/${savedSlug}`}
-                    className={buttonVariants({
-                      variant: "secondary",
-                      size: "sm",
-                    })}
+                  {demoResetFeedback.message}
+                </Alert>
+              ) : null}
+
+              {isDemo ? (
+                <>
+                  <div className="rounded-[10px] border border-accent-border bg-accent-soft/50 p-4 text-xs leading-relaxed text-heading">
+                    You are currently exploring the{" "}
+                    <strong>Studio Aura — Colombo</strong> demo workspace.
+                    You can freely test creating bookings, recording payments,
+                    editing services, and updating availability, then restore
+                    the original 24 bookings, 14 clients, and 18 ledger entries
+                    at any time.
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setDemoResetFeedback(null);
+                        setResetDialogOpen(true);
+                      }}
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      <span>Reset Demo Data</span>
+                    </Button>
+                    <Link
+                      href="/studio-aura-colombo"
+                      className={buttonVariants({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
+                    >
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      <span>Open Demo Storefront (/studio-aura-colombo)</span>
+                    </Link>
+                  </div>
+
+                  <Dialog
+                    open={resetDialogOpen}
+                    onClose={() => !isResettingDemo && setResetDialogOpen(false)}
+                    title="Reset Demo Workspace Data?"
+                    subtitle="Studio Aura — Colombo"
+                    maxWidthClass="max-w-md"
                   >
-                    <span>Open Your Storefront (/{savedSlug})</span>
-                  </Link>
-                ) : null}
-              </div>
+                    <div className="space-y-4">
+                      <Alert variant="warning">
+                        This will restore the original demo workspace data. Any
+                        edits made during this demo preview will be replaced
+                        with the baseline sample dataset.
+                      </Alert>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={isResettingDemo}
+                          onClick={() => setResetDialogOpen(false)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          isLoading={isResettingDemo}
+                          onClick={() => {
+                            startResetDemoTransition(async () => {
+                              const res = await resetDemoWorkspaceAction();
+                              setDemoResetFeedback(res);
+                              if (res.success) {
+                                setResetDialogOpen(false);
+                                router.refresh();
+                              }
+                            });
+                          }}
+                        >
+                          {isResettingDemo
+                            ? "Restoring..."
+                            : "Confirm Reset Demo"}
+                        </Button>
+                      </div>
+                    </div>
+                  </Dialog>
+                </>
+              ) : (
+                <>
+                  <div className="rounded-[10px] border border-border bg-surface-elevated/55 p-4 text-xs leading-relaxed text-muted">
+                    This is your live authenticated workspace. Backend security
+                    rules disable demo data resets on live accounts so your real
+                    bookings, client records, and ledger entries stay protected.
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Link
+                      href="/studio-aura-colombo"
+                      className={buttonVariants({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
+                    >
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      <span>Preview Demo Storefront (/studio-aura-colombo)</span>
+                    </Link>
+                    {savedSlug ? (
+                      <Link
+                        href={`/${savedSlug}`}
+                        className={buttonVariants({
+                          variant: "primary",
+                          size: "sm",
+                        })}
+                      >
+                        <span>Open Your Storefront (/{savedSlug})</span>
+                      </Link>
+                    ) : null}
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
         ) : null}

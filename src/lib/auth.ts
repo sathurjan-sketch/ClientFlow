@@ -1,6 +1,12 @@
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { ensureDemoWorkspaceInitialized } from "@/lib/demo-seed";
+import {
+  DEMO_SESSION_COOKIE_NAME,
+  verifySignedDemoToken,
+} from "@/lib/demo-session";
 import { prisma } from "@/lib/prisma";
 
 const USER_AUTH_SELECT = {
@@ -16,6 +22,7 @@ const USER_AUTH_SELECT = {
   businessAddress: true,
   mapUrl: true,
   cancellationNoticeHours: true,
+  isDemo: true,
 } as const;
 
 const fetchAndProvisionUser = cache(async (userId: string) => {
@@ -65,9 +72,31 @@ const fetchAndProvisionUser = cache(async (userId: string) => {
 });
 
 /**
- * Request-deduplicated authenticated user lookup; returns null when signed out.
+ * Request-deduplicated authenticated user lookup; returns the seeded Demo
+ * Workspace user when a signed demo session cookie is active, else the Clerk user.
  */
 export const getCurrentUser = cache(async () => {
+  const cookieStore = await cookies();
+  const demoCookie = cookieStore.get(DEMO_SESSION_COOKIE_NAME)?.value;
+  if (await verifySignedDemoToken(demoCookie)) {
+    const demoUser = await ensureDemoWorkspaceInitialized();
+    return {
+      id: demoUser.id,
+      clerkId: demoUser.clerkId,
+      email: demoUser.email,
+      name: demoUser.name,
+      slug: demoUser.slug,
+      timezone: demoUser.timezone,
+      currency: demoUser.currency,
+      phone: demoUser.phone,
+      bio: demoUser.bio,
+      businessAddress: demoUser.businessAddress,
+      mapUrl: demoUser.mapUrl,
+      cancellationNoticeHours: demoUser.cancellationNoticeHours,
+      isDemo: demoUser.isDemo,
+    };
+  }
+
   const { userId } = await auth();
   if (!userId) {
     return null;
@@ -77,8 +106,8 @@ export const getCurrentUser = cache(async () => {
 });
 
 /**
- * Ensures an authenticated Clerk session and returns the request-cached
- * PostgreSQL User record. Redirects to /sign-in when unauthenticated.
+ * Ensures an authenticated Clerk session (or signed Demo Workspace session)
+ * and returns the request-cached PostgreSQL User record. Redirects to /sign-in otherwise.
  */
 export const requireCurrentUser = cache(async () => {
   const user = await getCurrentUser();

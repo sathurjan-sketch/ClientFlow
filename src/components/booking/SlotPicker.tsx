@@ -283,7 +283,7 @@ export function SlotPicker({
             min={todayStr || undefined}
             value={selectedDate}
             onChange={(e) => triggerDateChange(e.target.value)}
-            className="min-h-[42px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading tabular-nums shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
+            className="min-h-[42px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading tabular-nums shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
           />
         </div>
 

@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { resetAndSeedDemoWorkspace } from "../src/lib/demo-seed";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -12,7 +13,7 @@ async function main() {
   const provider = await prisma.user.upsert({
     where: { clerkId: "seed_clerk_demo_user" },
     update: {
-      email: "demo@clientflow.app",
+      email: "sarah@clientflow.app",
       name: "Sarah Jenkins",
       slug: "sarah-jenkins",
       timezone: "Asia/Colombo",
@@ -21,10 +22,11 @@ async function main() {
       bio: "Independent brand & strategy consultant in Colombo offering focused sessions in person or online.",
       businessAddress: "No. 42, Dharmapala Mawatha, Colombo 07",
       cancellationNoticeHours: 24,
+      isDemo: false,
     },
     create: {
       clerkId: "seed_clerk_demo_user",
-      email: "demo@clientflow.app",
+      email: "sarah@clientflow.app",
       name: "Sarah Jenkins",
       slug: "sarah-jenkins",
       timezone: "Asia/Colombo",
@@ -33,6 +35,7 @@ async function main() {
       bio: "Independent brand & strategy consultant in Colombo offering focused sessions in person or online.",
       businessAddress: "No. 42, Dharmapala Mawatha, Colombo 07",
       cancellationNoticeHours: 24,
+      isDemo: false,
     },
   });
 
@@ -147,8 +150,10 @@ async function main() {
     })),
   });
 
+  const demoUser = await resetAndSeedDemoWorkspace();
+
   console.log(
-    `Seeded provider ${provider.slug} (${provider.id}) in ${provider.currency} (${provider.timezone}) with ${services.length} services and Mon-Fri availability.`
+    `Seeded provider ${provider.slug} (${provider.id}) and Demo Workspace ${demoUser.slug} (${demoUser.id}).`
   );
 }
 

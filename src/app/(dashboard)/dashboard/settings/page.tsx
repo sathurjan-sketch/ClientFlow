@@ -18,6 +18,7 @@ async function SettingsContent() {
       initialBusinessAddress={user.businessAddress}
       initialMapUrl={user.mapUrl}
       userEmail={user.email}
+      isDemo={user.isDemo}
     />
   );
 }

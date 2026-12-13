@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { GuestBookingManager } from "@/components/public/GuestBookingManager";
 import { PublicLegalFooter } from "@/components/public/PublicLegalFooter";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { prisma } from "@/lib/prisma";
@@ -132,13 +133,16 @@ export default function GuestManageBookingPage({
   return (
     <main className="min-h-screen bg-background px-4 py-10 sm:px-6 lg:py-14">
       <div className="mx-auto max-w-2xl space-y-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link href="/" className="inline-flex items-center">
-            <ClientFlowLogo variant="horizontal" theme="light" size="sm" />
+            <ClientFlowLogo variant="horizontal" theme="auto" size="sm" />
           </Link>
-          <span className="inline-flex items-center rounded-full border border-[#3157D5]/20 bg-[#EBF0FF] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#3157D5]">
-            Manage Booking
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center rounded-full border border-primary-border bg-primary-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary-soft-foreground">
+              Manage Booking
+            </span>
+            <ThemeToggle variant="dropdown" />
+          </div>
         </div>
         <Suspense fallback={<ManageBookingSkeleton />}>
           <ManageBookingContent params={params} />
