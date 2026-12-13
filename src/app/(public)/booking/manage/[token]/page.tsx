@@ -136,7 +136,7 @@ export default function GuestManageBookingPage({
           <Link href="/" className="inline-flex items-center">
             <ClientFlowLogo variant="horizontal" theme="light" size="sm" />
           </Link>
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+          <span className="inline-flex items-center rounded-full border border-[#4F46E5]/20 bg-[#EEF2FF] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#4F46E5]">
             Manage Booking
           </span>
         </div>

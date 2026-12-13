@@ -153,9 +153,12 @@ export default function HomePage() {
 
           <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, description }) => (
-              <Card key={title} className="h-full">
+              <Card
+                key={title}
+                className="h-full transition-colors duration-150 hover:border-[#4F46E5]/30"
+              >
                 <CardContent className="flex h-full flex-col gap-4">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-primary-soft text-primary">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[#4F46E5]/15 bg-primary-soft text-primary">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
@@ -192,9 +195,12 @@ export default function HomePage() {
 
             <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
               {STEPS.map((item) => (
-                <Card key={item.step} className="bg-background/60">
+                <Card
+                  key={item.step}
+                  className="bg-[#F5F6FA] transition-colors duration-150 hover:border-[#4F46E5]/30"
+                >
                   <CardContent>
-                    <span className="inline-flex rounded-full bg-primary-soft px-2.5 py-1 font-mono text-xs font-semibold text-primary">
+                    <span className="inline-flex rounded-full bg-[#172554] px-2.5 py-1 font-mono text-xs font-semibold text-white">
                       STEP {item.step}
                     </span>
                     <h3 className="mt-3 text-base font-semibold text-heading">

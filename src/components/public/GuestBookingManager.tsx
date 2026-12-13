@@ -184,15 +184,19 @@ export function GuestBookingManager({
         </Link>
       ) : null}
 
-      <Card className="overflow-hidden">
-        <div className="h-1.5 w-full bg-primary" />
+      <Card className="overflow-hidden border-border">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#4F46E5] bg-[#172554] px-6 py-3.5 text-white sm:px-8">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#E0E7FF]">
+            Manage Appointment
+          </span>
+          <span className="font-mono text-[11px] tabular-nums text-white/80">
+            Ref: {booking.id}
+          </span>
+        </div>
         <CardContent className="space-y-6 p-6 sm:p-8">
           <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Manage Appointment
-              </p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-heading">
+              <h1 className="text-2xl font-semibold tracking-tight text-heading">
                 {booking.service.title}
               </h1>
               <p className="mt-1 text-sm text-muted">
@@ -237,7 +241,7 @@ export function GuestBookingManager({
               <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
                 Date &amp; Time
               </dt>
-              <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-heading">
+              <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold tabular-nums text-heading">
                 <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span>
                   {formattedDate} &middot; {startLabel} &ndash; {endLabel}
@@ -250,11 +254,11 @@ export function GuestBookingManager({
               <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
                 Service &amp; Fee
               </dt>
-              <dd className="mt-1 text-sm font-semibold text-heading">
+              <dd className="mt-1 text-sm font-semibold tabular-nums text-heading">
                 {formatDuration(booking.service.durationInMinutes)} &middot;{" "}
                 {formattedPrice}
               </dd>
-              <dd className="mt-0.5 text-xs text-muted">
+              <dd className="mt-0.5 text-xs tabular-nums text-muted">
                 {booking.service.paymentPolicy === "DEPOSIT_REQUIRED" &&
                 booking.service.depositAmount > 0
                   ? `Deposit required: ${formatPriceFromCents(

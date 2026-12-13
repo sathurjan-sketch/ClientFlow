@@ -283,7 +283,7 @@ export function SlotPicker({
             min={todayStr || undefined}
             value={selectedDate}
             onChange={(e) => triggerDateChange(e.target.value)}
-            className="min-h-[44px] rounded-[10px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/15 dark:bg-white/[0.04]"
+            className="min-h-[42px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading tabular-nums shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
           />
         </div>
 
@@ -312,18 +312,18 @@ export function SlotPicker({
               disabled={!day.isEnabled}
               onClick={() => triggerDateChange(day.dateStr)}
               aria-pressed={isSelected}
-              className={`flex min-h-[68px] flex-col items-center justify-center rounded-[12px] border px-2 py-2 text-center transition-all duration-150 ${
+              className={`flex min-h-[64px] flex-col items-center justify-center rounded-[10px] border px-2 py-2 text-center transition-all duration-150 ${
                 isSelected
-                  ? "border-primary bg-primary text-primary-foreground shadow-xs cursor-pointer"
+                  ? "border-primary bg-primary text-primary-foreground shadow-[0_1px_2px_rgba(23,37,84,0.16)] cursor-pointer"
                   : day.isEnabled
-                    ? "border-border bg-surface text-heading hover:border-primary/60 hover:bg-primary-soft/40 cursor-pointer"
+                    ? "border-border bg-surface text-heading hover:border-primary/60 hover:bg-primary-soft/50 cursor-pointer"
                     : "cursor-not-allowed border-border/50 bg-surface-elevated/50 text-muted/45"
               }`}
             >
               <span className="text-[11px] font-semibold uppercase tracking-wide">
                 {day.weekdayLabel}
               </span>
-              <span className="mt-0.5 text-base font-semibold">
+              <span className="mt-0.5 text-base font-semibold tabular-nums">
                 {day.dayNumber}
               </span>
               <span className="text-[11px] opacity-85">{day.monthLabel}</span>
@@ -336,7 +336,7 @@ export function SlotPicker({
         <div className="flex items-center justify-between text-xs font-semibold text-muted">
           <span className="inline-flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span>
+            <span className="tabular-nums">
               Available Times for{" "}
               {selectedDate ? formatYYYYMMDDToDDMMYYYY(selectedDate) : "Date"}
             </span>
@@ -374,10 +374,10 @@ export function SlotPicker({
                   type="button"
                   onClick={() => onSelectSlot(slot)}
                   aria-pressed={isSelected}
-                  className={`min-h-[44px] rounded-[10px] border px-3 py-2 text-sm font-semibold transition-all duration-150 cursor-pointer ${
+                  className={`min-h-[42px] rounded-[8px] border px-3 py-2 text-sm font-semibold tabular-nums transition-all duration-150 cursor-pointer ${
                     isSelected
-                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                      : "border-border bg-surface text-heading hover:border-primary/60 hover:bg-primary-soft/40"
+                      ? "border-[#4F46E5] bg-[#4F46E5] text-white shadow-[0_1px_2px_rgba(23,37,84,0.16)]"
+                      : "border-border bg-surface text-heading hover:border-primary/60 hover:bg-primary-soft/50"
                   }`}
                 >
                   {slot.providerTimeLabel}
