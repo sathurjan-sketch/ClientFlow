@@ -136,10 +136,10 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Theme: ${activeOption.label}`}
-        className="inline-flex min-h-[40px] items-center gap-2 rounded-[8px] border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-heading shadow-xs transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/[0.12] cursor-pointer"
+        className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[13px] font-medium text-heading shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-white/15 dark:bg-white/[0.05] dark:text-white dark:hover:bg-white/[0.10] cursor-pointer"
       >
         <ActiveIcon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-        <span className="whitespace-nowrap">{activeOption.label}</span>
+        <span className="hidden whitespace-nowrap sm:inline">{activeOption.label}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform duration-150 ${
             open ? "rotate-180" : ""
@@ -152,7 +152,7 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
         <div
           role="menu"
           aria-label="Select appearance theme"
-          className="absolute right-0 z-50 mt-2 w-40 rounded-[10px] border border-border bg-surface p-1 shadow-lg"
+          className="absolute right-0 z-50 mt-2 w-40 rounded-[12px] border border-border bg-surface p-1 shadow-[var(--shadow-popover)]"
         >
           {OPTIONS.map(({ value, label, Icon }) => {
             const isSelected = activeTheme === value;

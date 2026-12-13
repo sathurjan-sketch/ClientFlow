@@ -47,6 +47,9 @@ type NewBookingModalProps = {
   buttonVariant?: ButtonVariant;
   buttonSize?: ButtonSize;
   buttonLabel?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 };
 
 const INITIAL_STATE: BookingActionState = {
@@ -80,13 +83,30 @@ export function NewBookingModal({
   buttonVariant = "primary",
   buttonSize = "sm",
   buttonLabel = "New Booking",
+  open,
+  onOpenChange,
+  hideTrigger = false,
 }: NewBookingModalProps) {
   const router = useRouter();
-  const [isOpen, setIsOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [computedTodayStr, setComputedTodayStr] = useState(defaultDate ?? "");
 
+  const isControlled = typeof open === "boolean";
+  const isOpen = isControlled ? open : uncontrolledOpen;
+  const resolvedTodayStr = computedTodayStr || defaultDate || "";
+
+  function setOpenState(nextOpen: boolean) {
+    if (!isControlled) {
+      setUncontrolledOpen(nextOpen);
+    }
+    onOpenChange?.(nextOpen);
+  }
+
   if (services.length === 0) {
+    if (hideTrigger) {
+      return null;
+    }
     return (
       <Link
         href="/dashboard/services/new"
@@ -103,18 +123,20 @@ export function NewBookingModal({
 
   return (
     <>
-      <Button
-        variant={buttonVariant}
-        size={buttonSize}
-        onClick={() => {
-          setComputedTodayStr(getTodayInZone(providerTimezone));
-          setFormKey((prev) => prev + 1);
-          setIsOpen(true);
-        }}
-      >
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        <span>{buttonLabel}</span>
-      </Button>
+      {!hideTrigger ? (
+        <Button
+          variant={buttonVariant}
+          size={buttonSize}
+          onClick={() => {
+            setComputedTodayStr(getTodayInZone(providerTimezone));
+            setFormKey((prev) => prev + 1);
+            setOpenState(true);
+          }}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>{buttonLabel}</span>
+        </Button>
+      ) : null}
 
       {isOpen ? (
         <NewBookingModalInner
@@ -123,10 +145,10 @@ export function NewBookingModal({
           providerTimezone={providerTimezone}
           services={services}
           enabledDaysOfWeek={enabledDaysOfWeek}
-          defaultDate={defaultDate || computedTodayStr}
-          todayDateStr={computedTodayStr}
+          defaultDate={defaultDate || resolvedTodayStr}
+          todayDateStr={resolvedTodayStr}
           onClose={() => {
-            setIsOpen(false);
+            setOpenState(false);
             router.refresh();
           }}
         />
@@ -181,14 +203,14 @@ function NewBookingModalInner({
         type="button"
         aria-label="Close modal"
         onClick={onClose}
-        className="fixed inset-0 bg-[#0B1F44]/45 backdrop-blur-xs dark:bg-black/70"
+        className="fixed inset-0 bg-[#0B1F44]/40 backdrop-blur-[2px] dark:bg-black/65"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Create manual booking"
-        className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[16px] border border-border bg-surface p-6 shadow-xl dark:border-white/15"
+        className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[12px] border border-border bg-surface p-6 shadow-[var(--shadow-popover)] dark:border-white/15"
       >
         <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>

@@ -309,9 +309,9 @@ async function DashboardOverviewContent() {
         </Badge>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
           <div
-            className="h-full rounded-full bg-primary transition-all duration-300"
+            className="h-full rounded-full bg-primary transition-all duration-200"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -325,24 +325,24 @@ async function DashboardOverviewContent() {
               <div className="flex items-start gap-3">
                 {step.done ? (
                   <CheckCircle2
-                    className="mt-0.5 h-5 w-5 shrink-0 text-success"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-success"
                     aria-hidden="true"
                   />
                 ) : (
                   <Circle
-                    className="mt-0.5 h-5 w-5 shrink-0 text-muted"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-muted"
                     aria-hidden="true"
                   />
                 )}
                 <div>
                   <p
-                    className={`text-sm font-medium ${
+                    className={`text-[13.5px] font-medium ${
                       step.done ? "text-muted line-through" : "text-heading"
                     }`}
                   >
                     {step.title}
                   </p>
-                  <p className="text-xs text-muted">{step.description}</p>
+                  <p className="text-[12.5px] text-muted">{step.description}</p>
                 </div>
               </div>
 
@@ -401,22 +401,23 @@ async function DashboardOverviewContent() {
           <Card key={label}>
             <CardContent className="p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                <span className="text-[12.5px] font-medium text-muted">
                   {label}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
+                <Icon
+                  className="h-4 w-4 shrink-0 text-muted/80"
+                  aria-hidden="true"
+                />
               </div>
-              <p className="mt-3 text-2xl font-semibold tracking-tight text-heading tabular-nums sm:text-[28px]">
+              <p className="mt-3 text-[30px] font-bold leading-none tracking-[-0.025em] text-heading tabular-nums sm:text-[32px]">
                 {value}
               </p>
               {secondary ? (
-                <p className="mt-0.5 text-xs font-medium text-primary tabular-nums">
+                <p className="mt-1.5 text-xs font-medium text-primary tabular-nums">
                   + {secondary}
                 </p>
               ) : null}
-              <p className="mt-1 text-xs text-muted">{hint}</p>
+              <p className="mt-1.5 text-[12px] text-muted">{hint}</p>
             </CardContent>
           </Card>
         ))}
@@ -426,13 +427,13 @@ async function DashboardOverviewContent() {
         <CardHeader className="flex-row items-center justify-between gap-4">
           <div>
             <CardTitle>Today&apos;s Appointments</CardTitle>
-            <p className="mt-0.5 text-xs text-muted">
+            <p className="mt-0.5 text-[12px] text-muted">
               Scheduled for today in {user.timezone}
             </p>
           </div>
           <Link
             href="/dashboard/bookings"
-            className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-primary-hover"
+            className="inline-flex min-h-[36px] items-center gap-1 text-[13px] font-medium text-primary transition-colors duration-150 hover:text-primary-hover"
           >
             <span>View all</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -445,7 +446,7 @@ async function DashboardOverviewContent() {
               icon={<CalendarCheck className="h-5 w-5" aria-hidden="true" />}
               title="No appointments scheduled today"
               description="Upcoming client appointments for today will appear here cleanly with quick links."
-              className="border-0 py-4"
+              className="border-0 py-4 shadow-none"
               action={
                 upcomingBookingsCount > 0 ? (
                   <Link
@@ -479,17 +480,17 @@ async function DashboardOverviewContent() {
               return (
                 <li
                   key={booking.id}
-                  className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-surface-elevated/50 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                  className="flex flex-col gap-2 px-5 py-3 transition-colors duration-150 hover:bg-surface-hover sm:flex-row sm:items-center sm:justify-between sm:px-6"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="inline-flex shrink-0 rounded-[8px] bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-heading tabular-nums dark:border dark:border-white/10 dark:bg-white/[0.07] dark:text-white">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <span className="w-20 shrink-0 text-[13px] font-semibold text-heading tabular-nums">
                       {startLabel}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-heading">
+                      <p className="truncate text-sm font-medium text-heading">
                         {booking.clientName}
                       </p>
-                      <p className="truncate text-xs text-muted">
+                      <p className="truncate text-[12px] text-muted tabular-nums">
                         {booking.service.title} &middot; {startLabel} &ndash;{" "}
                         {endLabel}
                       </p>
@@ -530,8 +531,8 @@ async function DashboardOverviewContent() {
       ) : null}
 
       {onboardingComplete ? (
-        <details className="rounded-[12px] border border-border bg-surface px-5 py-3.5 shadow-xs">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-heading">
+        <details className="rounded-[12px] border border-border bg-surface px-5 py-3.5 shadow-[var(--shadow-card)] transition-colors duration-150">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[13.5px] font-medium text-heading">
             <span className="inline-flex items-center gap-2">
               <CheckCircle2
                 className="h-4 w-4 text-success"

@@ -57,6 +57,7 @@ type ClientsDirectoryProps = {
   clients: CrmClientRecord[];
   primaryCurrency: string;
   providerTimezone: string;
+  initialSearch?: string;
 };
 
 type ClientFilter = "all" | "returning" | "upcoming";
@@ -111,8 +112,9 @@ export function ClientsDirectory({
   clients,
   primaryCurrency,
   providerTimezone,
+  initialSearch = "",
 }: ClientsDirectoryProps) {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [filter, setFilter] = useState<ClientFilter>("all");
   const [selectedContactKey, setSelectedContactKey] = useState<string | null>(
     null
@@ -458,16 +460,16 @@ function ClientProfileDrawer({
       subtitle={client.isReturning ? "Returning Client" : "Client Profile"}
     >
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 rounded-[10px] border border-border bg-surface-elevated/60 p-3.5 text-xs">
-          <div>
+        <div className="grid grid-cols-2 divide-x divide-border border-y border-border py-3 text-xs">
+          <div className="pr-3">
             <p className="text-muted">Recorded Spend</p>
-            <p className="mt-0.5 text-sm font-semibold text-heading tabular-nums">
+            <p className="mt-1 text-base font-bold text-heading tabular-nums">
               {spendLabel}
             </p>
           </div>
-          <div>
+          <div className="pl-4">
             <p className="text-muted">Bookings / Completed</p>
-            <p className="mt-0.5 text-sm font-semibold text-heading tabular-nums">
+            <p className="mt-1 text-base font-bold text-heading tabular-nums">
               {client.totalBookings} /{" "}
               <span className="text-success">{client.completedVisits}</span>
             </p>

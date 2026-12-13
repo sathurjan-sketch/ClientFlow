@@ -131,7 +131,7 @@ export function BookingRowActions({
               <div
                 role="menu"
                 aria-label="Booking actions"
-                className="absolute right-0 z-30 mt-1.5 w-48 rounded-[10px] border border-border bg-surface p-1 shadow-lg dark:border-white/15"
+                className="absolute right-0 z-30 mt-1.5 w-48 rounded-[12px] border border-border bg-surface p-1 shadow-[var(--shadow-popover)] dark:border-white/15"
               >
                 {booking.clientPhone ? (
                   <a

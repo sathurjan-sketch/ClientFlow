@@ -314,16 +314,14 @@ export function ShareBookingKit({
   if (isCompact) {
     return (
       <>
-        <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-surface px-4 py-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-surface px-5 py-3.5 shadow-[var(--shadow-card)] transition-colors duration-150 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
-              <Link2 className="h-4 w-4" aria-hidden="true" />
-            </span>
+            <Link2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted">
+              <p className="text-[12px] font-medium text-muted">
                 Public booking link
               </p>
-              <p className="truncate font-mono text-sm font-semibold text-heading">
+              <p className="truncate font-mono text-[13px] font-semibold text-heading">
                 clientflow {normalizedPath}
               </p>
             </div>

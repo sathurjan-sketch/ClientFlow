@@ -55,14 +55,6 @@ type ServiceCardProps = {
 
 const emptySubscribe = () => () => {};
 
-function getMonogram(title: string): string {
-  const words = title.trim().split(/\s+/).filter(Boolean);
-  if (words.length >= 2) {
-    return `${words[0][0]}${words[1][0]}`.toUpperCase();
-  }
-  return (words[0]?.slice(0, 2) ?? "SV").toUpperCase();
-}
-
 export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -144,18 +136,13 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
         <CardContent className="flex flex-1 flex-col justify-between gap-5 p-5">
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-xs font-bold text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
-                  {getMonogram(service.title)}
-                </span>
-                <div className="min-w-0">
-                  <h2 className="truncate text-base font-semibold text-heading">
-                    {service.title}
-                  </h2>
-                  <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">
-                    {service.description || "No description provided."}
-                  </p>
-                </div>
+              <div className="min-w-0">
+                <h2 className="truncate text-[15px] font-semibold tracking-[-0.015em] text-heading">
+                  {service.title}
+                </h2>
+                <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-muted">
+                  {service.description || "No description provided."}
+                </p>
               </div>
 
               <Badge
@@ -167,10 +154,10 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
             </div>
 
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-2xl font-semibold tracking-tight text-heading tabular-nums">
+              <p className="text-[30px] font-bold leading-none tracking-[-0.025em] text-heading tabular-nums">
                 {formattedPrice}
               </p>
-              <p className="text-xs font-medium text-muted">
+              <p className="text-[12.5px] font-medium text-muted tabular-nums">
                 {formatDuration(service.durationInMinutes)} &middot;{" "}
                 {getServiceLocationLabel(service.locationType)}
                 {service.paymentPolicy === "DEPOSIT_REQUIRED" &&
@@ -247,7 +234,7 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
                   <div
                     role="menu"
                     aria-label="Service actions"
-                    className="absolute right-0 z-20 mt-1.5 w-44 rounded-[10px] border border-border bg-surface p-1 shadow-lg dark:border-white/15"
+                    className="absolute right-0 z-20 mt-1.5 w-44 rounded-[12px] border border-border bg-surface p-1 shadow-[var(--shadow-popover)] dark:border-white/15"
                   >
                     <button
                       type="button"

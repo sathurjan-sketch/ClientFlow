@@ -209,22 +209,23 @@ async function PaymentsContent() {
             <Card key={card.label}>
               <CardContent className="p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  <span className="text-[12.5px] font-medium text-muted">
                     {card.label}
                   </span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
+                  <Icon
+                    className="h-4 w-4 shrink-0 text-muted/80"
+                    aria-hidden="true"
+                  />
                 </div>
-                <p className="mt-3 text-2xl font-semibold tracking-tight text-heading tabular-nums">
+                <p className="mt-3 text-[30px] font-bold leading-none tracking-[-0.025em] text-heading tabular-nums sm:text-[32px]">
                   {card.value}
                 </p>
                 {card.secondary ? (
-                  <p className="mt-0.5 text-xs font-medium text-primary tabular-nums">
+                  <p className="mt-1.5 text-xs font-medium text-primary tabular-nums">
                     + {card.secondary}
                   </p>
                 ) : null}
-                <p className="mt-1 text-xs text-muted">{card.hint}</p>
+                <p className="mt-1.5 text-[12px] text-muted">{card.hint}</p>
               </CardContent>
             </Card>
           );

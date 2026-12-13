@@ -23,7 +23,11 @@ html.dark .light {
   --heading: #0b1f44;
   --foreground: #0b1f44;
   --muted: #5b6b88;
-  --border: #dce3f0;
+  --border: #e1e7f0;
+  --border-subtle: #edf1f7;
+  --surface-hover: #f4f7fc;
+  --shadow-card: 0 1px 2px rgba(11, 31, 68, 0.04);
+  --shadow-popover: 0 12px 32px -8px rgba(11, 31, 68, 0.14), 0 2px 6px rgba(11, 31, 68, 0.04);
   --success: #16a34a;
   --success-soft: #dcfce7;
   --success-border: #bbf7d0;
@@ -55,7 +59,11 @@ html.dark,
   --heading: #ffffff;
   --foreground: #ffffff;
   --muted: #a1acb8;
-  --border: rgba(255, 255, 255, 0.12);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --surface-hover: rgba(255, 255, 255, 0.05);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-popover: 0 18px 42px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.1);
   --success: #22c55e;
   --success-soft: rgba(34, 197, 94, 0.14);
   --success-border: rgba(34, 197, 94, 0.28);
@@ -71,6 +79,7 @@ html.dark,
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
+  --color-surface-hover: var(--surface-hover);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
@@ -84,6 +93,7 @@ html.dark,
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-success-border: var(--success-border);
@@ -105,6 +115,8 @@ html.dark,
     font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     transition:
       background-color 150ms ease,
       color 150ms ease,
@@ -117,7 +129,11 @@ html.dark,
   }
 
   h1 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
+  }
+
+  h2 {
+    letter-spacing: -0.015em;
   }
 }
 

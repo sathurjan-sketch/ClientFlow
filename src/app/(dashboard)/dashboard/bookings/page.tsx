@@ -760,7 +760,7 @@ async function BookingsContent({
                       <p className="text-base font-semibold text-heading">
                         {booking.clientName}
                       </p>
-                      <p className="text-xs text-muted">
+                      <p className="text-xs text-muted tabular-nums">
                         {booking.service.title} &middot;{" "}
                         {formatDuration(booking.service.durationInMinutes)}{" "}
                         &middot; {formattedPrice}

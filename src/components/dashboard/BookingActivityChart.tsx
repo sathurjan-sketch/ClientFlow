@@ -42,9 +42,10 @@ export function BookingActivityChart({
     <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
-            <BarChart3 className="h-4 w-4" aria-hidden="true" />
-          </span>
+          <BarChart3
+            className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+            aria-hidden="true"
+          />
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle>Booking Activity (Last {range} Days)</CardTitle>
@@ -52,7 +53,7 @@ export function BookingActivityChart({
                 {totalCount} {totalCount === 1 ? "booking" : "bookings"}
               </Badge>
             </div>
-            <p className="mt-0.5 text-xs text-muted">
+            <p className="mt-0.5 text-[12px] text-muted">
               Daily non-cancelled scheduled volume in {timezone}
             </p>
           </div>
@@ -92,7 +93,7 @@ export function BookingActivityChart({
             icon={<BarChart3 className="h-5 w-5" aria-hidden="true" />}
             title="No booking activity yet"
             description="No booking activity yet — share your booking link to get started."
-            className="border-0 py-5"
+            className="border-0 py-5 shadow-none"
             action={
               storefrontHref ? (
                 <Link

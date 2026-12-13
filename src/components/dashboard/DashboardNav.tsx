@@ -7,7 +7,6 @@ import {
   Briefcase,
   CalendarCheck,
   CalendarDays,
-  ChevronRight,
   Clock,
   CreditCard,
   LayoutDashboard,
@@ -19,7 +18,6 @@ import {
 } from "lucide-react";
 import { ClientFlowLogo } from "@/components/brand/ClientFlowLogo";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
 import { Drawer } from "@/components/ui/Drawer";
 
 type NavItem = {
@@ -28,16 +26,35 @@ type NavItem = {
   icon: LucideIcon;
 };
 
-const SIDEBAR_NAV_ITEMS: readonly NavItem[] = [
-  { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Calendar", href: "/dashboard/calendar", icon: CalendarDays },
-  { label: "Bookings", href: "/dashboard/bookings", icon: CalendarCheck },
-  { label: "Clients", href: "/dashboard/clients", icon: Users },
-  { label: "Services", href: "/dashboard/services", icon: Briefcase },
-  { label: "Availability", href: "/dashboard/schedule", icon: Clock },
-  { label: "Payments", href: "/dashboard/payments", icon: CreditCard },
-  { label: "Settings", href: "/dashboard/settings", icon: Settings },
+type NavGroup = {
+  label: string;
+  items: readonly NavItem[];
+};
+
+const SIDEBAR_NAV_GROUPS: readonly NavGroup[] = [
+  {
+    label: "Workspace",
+    items: [
+      { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
+      { label: "Calendar", href: "/dashboard/calendar", icon: CalendarDays },
+      { label: "Bookings", href: "/dashboard/bookings", icon: CalendarCheck },
+      { label: "Clients", href: "/dashboard/clients", icon: Users },
+    ],
+  },
+  {
+    label: "Configure",
+    items: [
+      { label: "Services", href: "/dashboard/services", icon: Briefcase },
+      { label: "Availability", href: "/dashboard/schedule", icon: Clock },
+      { label: "Payments", href: "/dashboard/payments", icon: CreditCard },
+      { label: "Settings", href: "/dashboard/settings", icon: Settings },
+    ],
+  },
 ];
+
+const ALL_NAV_ITEMS: readonly NavItem[] = SIDEBAR_NAV_GROUPS.flatMap(
+  (group) => group.items
+);
 
 const MOBILE_PRIMARY_ITEMS: readonly NavItem[] = [
   { label: "Home", href: "/dashboard", icon: LayoutDashboard },
@@ -61,7 +78,7 @@ function isActiveRoute(pathname: string, href: string): boolean {
 }
 
 function getCurrentPageLabel(pathname: string): string {
-  const matched = SIDEBAR_NAV_ITEMS.find((item) =>
+  const matched = ALL_NAV_ITEMS.find((item) =>
     isActiveRoute(pathname, item.href)
   );
   return matched?.label ?? "Overview";
@@ -82,16 +99,21 @@ export function WorkspaceBreadcrumb() {
   const currentLabel = getCurrentPageLabel(pathname);
 
   return (
-    <div className="flex items-center gap-2 text-sm">
+    <nav
+      aria-label="Breadcrumb"
+      className="flex items-center gap-2 text-[13px]"
+    >
       <Link
         href="/dashboard"
-        className="font-medium text-muted transition-colors hover:text-heading"
+        className="font-medium text-muted transition-colors duration-150 hover:text-heading"
       >
         Workspace
       </Link>
-      <ChevronRight className="h-4 w-4 text-muted/70" aria-hidden="true" />
+      <span className="select-none text-muted/60" aria-hidden="true">
+        /
+      </span>
       <span className="font-semibold text-heading">{currentLabel}</span>
-    </div>
+    </nav>
   );
 }
 
@@ -127,9 +149,7 @@ export function DashboardNav({
   }
 
   const initials = getInitials(providerName);
-  const workspaceTitle = providerName?.trim()
-    ? `${providerName.trim()} Workspace`
-    : "Provider Workspace";
+  const workspaceTitle = providerName?.trim() || "Provider Workspace";
 
   if (variant === "mobile") {
     const isMoreActive = MOBILE_MORE_ITEMS.some((item) =>
@@ -203,8 +223,9 @@ export function DashboardNav({
               <div className="flex items-center justify-between px-1">
                 <ClientFlowLogo variant="horizontal" theme="auto" size="xs" />
               </div>
-              <div className="flex items-center gap-3 rounded-[10px] border border-border bg-surface-elevated/60 p-3 dark:border-white/15 dark:bg-white/[0.04]">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-xs font-bold text-primary-soft-foreground dark:border dark:border-white/15 dark:bg-white/[0.10] dark:text-white">
+
+              <div className="flex items-center gap-3 rounded-[10px] border border-border bg-surface-elevated/50 p-3 dark:border-white/12 dark:bg-white/[0.04]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-xs font-bold text-primary dark:border dark:border-white/15 dark:bg-white/[0.10] dark:text-white">
                   {initials}
                 </span>
                 <div className="min-w-0">
@@ -233,7 +254,7 @@ export function DashboardNav({
                       aria-current={active ? "page" : undefined}
                       className={`flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 py-2 text-sm font-medium transition-colors duration-150 ${
                         active
-                          ? "bg-primary-soft font-semibold text-primary-soft-foreground dark:bg-white/12 dark:text-white dark:ring-1 dark:ring-white/20"
+                          ? "bg-primary-soft font-semibold text-primary dark:bg-white/[0.11] dark:text-white dark:ring-1 dark:ring-white/15"
                           : "text-muted hover:bg-surface-elevated hover:text-heading dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                       }`}
                     >
@@ -251,22 +272,11 @@ export function DashboardNav({
               </nav>
             </div>
 
-            <div className="space-y-4 border-t border-border pt-4">
-              {bookingSlug ? (
-                <CopyLinkButton
-                  path={`/${bookingSlug}`}
-                  label="Copy booking link"
-                  variant="secondary"
-                  size="sm"
-                  className="w-full dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.10]"
-                />
-              ) : null}
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-                  Appearance
-                </p>
-                <ThemeToggle variant="segmented" />
-              </div>
+            <div className="space-y-3 border-t border-border pt-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                Appearance
+              </p>
+              <ThemeToggle variant="segmented" />
             </div>
           </div>
         </Drawer>
@@ -276,71 +286,69 @@ export function DashboardNav({
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-6">
-      <div className="space-y-2">
-        <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
-          Workspace
-        </p>
-
-        <nav aria-label="Dashboard navigation">
-          <ul className="space-y-1">
-            {SIDEBAR_NAV_ITEMS.map(({ label, href, icon: Icon }) => {
-              const active = isActiveRoute(effectivePath, href);
-              const navigatingHere =
-                isPendingSameSource && pendingNav?.href === href;
-              return (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    prefetch={true}
-                    onClick={() => handleNavClick(href)}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex min-h-[40px] items-center gap-3 rounded-[8px] px-3 py-2 text-sm transition-colors duration-150 ${
-                      active
-                        ? "bg-primary-soft font-medium text-primary-soft-foreground dark:bg-white/12 dark:text-white dark:ring-1 dark:ring-white/20"
-                        : "font-medium text-muted hover:bg-surface-elevated hover:text-heading dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{label}</span>
-                    {navigatingHere ? (
-                      <Loader2
-                        className="ml-auto h-3.5 w-3.5 animate-spin text-primary dark:text-white"
+      <nav aria-label="Dashboard navigation" className="space-y-5">
+        {SIDEBAR_NAV_GROUPS.map((group) => (
+          <div key={group.label} className="space-y-1.5">
+            <p className="px-2.5 text-[11px] font-medium tracking-[0.02em] text-muted/85">
+              {group.label}
+            </p>
+            <ul className="space-y-0.5">
+              {group.items.map(({ label, href, icon: Icon }) => {
+                const active = isActiveRoute(effectivePath, href);
+                const navigatingHere =
+                  isPendingSameSource && pendingNav?.href === href;
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      prefetch={true}
+                      onClick={() => handleNavClick(href)}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex min-h-[36px] items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-[13.5px] transition-colors duration-150 ${
+                        active
+                          ? "bg-primary-soft font-semibold text-primary dark:bg-white/[0.11] dark:text-white dark:ring-1 dark:ring-white/15"
+                          : "font-medium text-muted hover:bg-surface-elevated/80 hover:text-heading dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                      }`}
+                    >
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${
+                          active
+                            ? "text-primary dark:text-white"
+                            : "text-muted/90"
+                        }`}
                         aria-hidden="true"
                       />
-                    ) : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </div>
+                      <span className="truncate">{label}</span>
+                      {navigatingHere ? (
+                        <Loader2
+                          className="ml-auto h-3.5 w-3.5 animate-spin text-primary dark:text-white"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
 
-      <div className="space-y-3 border-t border-border pt-4">
-        {bookingSlug ? (
-          <CopyLinkButton
-            path={`/${bookingSlug}`}
-            label="Copy booking link"
-            variant="secondary"
-            size="sm"
-            className="w-full dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.10]"
-          />
-        ) : null}
-
+      <div className="border-t border-border pt-3">
         <Link
           href="/dashboard/settings"
           prefetch={true}
           onClick={() => handleNavClick("/dashboard/settings")}
-          className="flex items-center gap-2.5 rounded-[10px] border border-border bg-surface-elevated/60 px-3 py-2.5 transition-colors hover:border-primary/40 hover:bg-surface-elevated dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:border-white/30 dark:hover:bg-white/[0.08]"
+          className="flex items-center gap-2.5 rounded-[10px] border border-transparent px-2 py-2 transition-colors duration-150 hover:border-border hover:bg-surface-elevated/60 dark:hover:border-white/12 dark:hover:bg-white/[0.05]"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-xs font-bold text-primary-soft-foreground dark:border dark:border-white/15 dark:bg-white/[0.10] dark:text-white">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-[11px] font-bold text-primary dark:border dark:border-white/15 dark:bg-white/[0.10] dark:text-white">
             {initials}
           </span>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-heading">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-semibold leading-tight text-heading">
               {workspaceTitle}
             </p>
-            <p className="truncate font-mono text-[11px] text-muted">
+            <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
               {bookingSlug ? `/${bookingSlug}` : "Configure profile"}
             </p>
           </div>

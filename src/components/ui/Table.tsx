@@ -5,7 +5,7 @@ export function Table({
   ...props
 }: ComponentProps<"table">) {
   return (
-    <div className="overflow-x-auto rounded-[12px] border border-border bg-surface shadow-xs">
+    <div className="overflow-x-auto rounded-[12px] border border-border bg-surface shadow-[var(--shadow-card)]">
       <table
         className={`w-full border-collapse text-left text-sm ${className}`}
         {...props}
@@ -20,7 +20,7 @@ export function TableHeader({
 }: ComponentProps<"thead">) {
   return (
     <thead
-      className={`border-b border-border bg-surface-elevated/60 text-xs font-semibold uppercase tracking-wider text-muted ${className}`}
+      className={`border-b border-border bg-surface-elevated/55 text-[12px] font-medium tracking-[0.01em] text-muted ${className}`}
       {...props}
     />
   );
@@ -44,7 +44,7 @@ export function TableRow({
 }: ComponentProps<"tr">) {
   return (
     <tr
-      className={`transition-colors hover:bg-surface-elevated/50 ${className}`}
+      className={`transition-colors duration-150 hover:bg-surface-hover ${className}`}
       {...props}
     />
   );
@@ -56,7 +56,7 @@ export function TableHead({
 }: ComponentProps<"th">) {
   return (
     <th
-      className={`px-4 py-3 font-semibold whitespace-nowrap ${className}`}
+      className={`px-4 py-2.5 font-medium whitespace-nowrap ${className}`}
       {...props}
     />
   );
