@@ -14,13 +14,33 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { requireCurrentUser } from "@/lib/auth";
 import {
   computePaymentLedgerSummary,
+  type CurrencyTotals,
   formatPrimaryAndSecondaryCurrency,
 } from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
-import { formatDateDDMMYYYY, formatUtcTimeInZone } from "@/lib/slots";
+import {
+  formatDateDDMMYYYY,
+  formatDateYYYYMMDDInZone,
+  formatUtcTimeInZone,
+} from "@/lib/slots";
+import { normalizeCurrency } from "@/lib/sri-lanka";
+
+function shiftDateKey(dateStr: string, deltaDays: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays, 12, 0, 0));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+}
 
 async function PaymentsContent() {
   const user = await requireCurrentUser();
+  const now = new Date();
+  const todayDateStr = formatDateYYYYMMDDInZone(now, user.timezone);
+  const sevenDaysAgoStr = shiftDateKey(todayDateStr, -6);
+  const thirtyDaysAgoStr = shiftDateKey(todayDateStr, -29);
+  const monthPrefix = todayDateStr.slice(0, 7);
 
   const [records, bookings] = await Promise.all([
     prisma.paymentRecord.findMany({
@@ -90,8 +110,20 @@ async function PaymentsContent() {
     activeBookings: bookings,
   });
 
+  const paidCollected: CurrencyTotals = { LKR: 0, USD: 0 };
+  for (const record of records) {
+    if (record.type !== "REFUND") {
+      const cur = normalizeCurrency(record.currency);
+      paidCollected[cur] += record.amount;
+    }
+  }
+
   const recordedFormatted = formatPrimaryAndSecondaryCurrency(
     summary.recordedNet,
+    user.currency
+  );
+  const paidFormatted = formatPrimaryAndSecondaryCurrency(
+    paidCollected,
     user.currency
   );
   const depositsFormatted = formatPrimaryAndSecondaryCurrency(
@@ -116,6 +148,7 @@ async function PaymentsContent() {
     type: record.type,
     reference: record.reference,
     notes: record.notes,
+    recordedDateStr: formatDateYYYYMMDDInZone(record.recordedAt, user.timezone),
     paidAtLabel: `${formatDateDDMMYYYY(
       record.recordedAt,
       user.timezone
@@ -149,32 +182,36 @@ async function PaymentsContent() {
 
   const summaryCards = [
     {
-      label: "Recorded Net Revenue",
+      label: "Total revenue",
       value: recordedFormatted.primary,
       secondary: recordedFormatted.secondary,
-      hint: "Logged payments + deposits minus refunds",
+      hint: "Payments + deposits minus refunds",
       icon: Wallet,
+      iconTone: "text-success",
     },
     {
-      label: "Deposits Collected",
-      value: depositsFormatted.primary,
-      secondary: depositsFormatted.secondary,
-      hint: "Advance deposits received",
+      label: "Paid payments",
+      value: paidFormatted.primary,
+      secondary: paidFormatted.secondary,
+      hint: `Includes ${depositsFormatted.primary} in deposits`,
       icon: Landmark,
+      iconTone: "text-primary",
     },
     {
-      label: "Pending Balance",
+      label: "Pending payments",
       value: pendingFormatted.primary,
       secondary: pendingFormatted.secondary,
       hint: "Uncollected fees on active bookings",
       icon: Clock,
+      iconTone: "text-warning",
     },
     {
-      label: "Refunds Issued",
+      label: "Refunds",
       value: refundsFormatted.primary,
       secondary: refundsFormatted.secondary,
       hint: "Total logged refunds",
       icon: ArrowDownLeft,
+      iconTone: "text-danger",
     },
   ];
 
@@ -213,7 +250,7 @@ async function PaymentsContent() {
                     {card.label}
                   </span>
                   <Icon
-                    className="h-4 w-4 shrink-0 text-muted/80"
+                    className={`h-4 w-4 shrink-0 ${card.iconTone}`}
                     aria-hidden="true"
                   />
                 </div>
@@ -232,7 +269,13 @@ async function PaymentsContent() {
         })}
       </section>
 
-      <PaymentsLedgerView entries={ledgerEntries} />
+      <PaymentsLedgerView
+        entries={ledgerEntries}
+        todayDateStr={todayDateStr}
+        sevenDaysAgoStr={sevenDaysAgoStr}
+        thirtyDaysAgoStr={thirtyDaysAgoStr}
+        monthPrefix={monthPrefix}
+      />
     </div>
   );
 }

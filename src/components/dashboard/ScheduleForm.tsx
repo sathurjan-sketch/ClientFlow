@@ -69,6 +69,9 @@ type ScheduleFormProps = {
   initialAvailabilities: InitialAvailabilityItem[];
   initialOverrides: ScheduleOverrideItem[];
   todayDateStr: string;
+  slotDurationsSummary?: string;
+  cancellationNoticeHours?: number;
+  timezone?: string;
 };
 
 type ScheduleTab = "weekly" | "overrides" | "holidays";
@@ -125,6 +128,9 @@ export function ScheduleForm({
   initialAvailabilities,
   initialOverrides,
   todayDateStr,
+  slotDurationsSummary = "Configured per service",
+  cancellationNoticeHours = 24,
+  timezone = "Asia/Colombo",
 }: ScheduleFormProps) {
   const [activeTab, setActiveTab] = useState<ScheduleTab>("weekly");
   const [weeklyState, weeklyFormAction, isWeeklyPending] = useActionState(
@@ -153,6 +159,7 @@ export function ScheduleForm({
   const mondayRow = rows.find((row) => row.dayOfWeek === 1);
   const canCopyMonday = Boolean(mondayRow?.isEnabled);
   const allDaysDisabled = rows.every((row) => !row.isEnabled);
+  const enabledDaysCount = rows.filter((row) => row.isEnabled).length;
 
   const upcomingHolidays = getUpcomingSriLankaHolidays(todayDateStr, 12);
   const closedOverrideByDate = new Map(
@@ -309,6 +316,36 @@ export function ScheduleForm({
 
   return (
     <div className="space-y-6">
+      <div className="grid grid-cols-2 divide-x divide-border rounded-[12px] border border-border bg-surface shadow-[var(--shadow-card)] sm:grid-cols-4">
+        <div className="p-3.5">
+          <p className="text-[11.5px] font-medium text-muted">Working days</p>
+          <p className="mt-1 text-sm font-semibold text-heading tabular-nums">
+            {enabledDaysCount} of 7 days
+          </p>
+        </div>
+        <div className="p-3.5">
+          <p className="text-[11.5px] font-medium text-muted">Slot durations</p>
+          <p className="mt-1 truncate text-sm font-semibold text-heading tabular-nums">
+            {slotDurationsSummary}
+          </p>
+        </div>
+        <div className="border-t border-border p-3.5 sm:border-t-0">
+          <p className="text-[11.5px] font-medium text-muted">
+            Cancellation notice
+          </p>
+          <p className="mt-1 text-sm font-semibold text-heading tabular-nums">
+            {cancellationNoticeHours}{" "}
+            {cancellationNoticeHours === 1 ? "hour" : "hours"}
+          </p>
+        </div>
+        <div className="border-t border-border p-3.5 sm:border-t-0">
+          <p className="text-[11.5px] font-medium text-muted">Timezone</p>
+          <p className="mt-1 truncate text-sm font-semibold text-heading">
+            {timezone}
+          </p>
+        </div>
+      </div>
+
       <Tabs
         items={tabItems}
         activeKey={activeTab}
@@ -469,7 +506,7 @@ export function ScheduleForm({
 
           <div className="flex items-center justify-end">
             <Button type="submit" variant="primary" isLoading={isWeeklyPending}>
-              {isWeeklyPending ? "Saving..." : "Save Weekly Hours"}
+              {isWeeklyPending ? "Saving..." : "Save changes"}
             </Button>
           </div>
         </form>

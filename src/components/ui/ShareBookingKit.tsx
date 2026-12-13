@@ -314,6 +314,18 @@ export function ShareBookingKit({
               variant="secondary"
               size="sm"
             />
+            <a
+              href={whatsAppShareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              <MessageCircle
+                className="h-4 w-4 text-primary"
+                aria-hidden="true"
+              />
+              <span>Share</span>
+            </a>
             <Button
               type="button"
               variant="primary"
@@ -321,7 +333,7 @@ export function ShareBookingKit({
               onClick={() => setQrOpen(true)}
             >
               <QrCode className="h-4 w-4" aria-hidden="true" />
-              <span>Share / QR</span>
+              <span>QR code</span>
             </Button>
           </div>
         </div>

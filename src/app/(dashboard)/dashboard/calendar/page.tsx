@@ -17,9 +17,9 @@ async function CalendarContent() {
   const windowEnd = new Date(now.getTime() + 120 * 86_400_000);
   const overrideStartStr = formatDateYYYYMMDDInZone(windowStart, user.timezone);
 
-  const [services, availabilities, overrides, bookings] = await Promise.all([
+  const [allServices, availabilities, overrides, bookings] = await Promise.all([
     prisma.service.findMany({
-      where: { userId: user.id, isActive: true },
+      where: { userId: user.id },
       select: {
         id: true,
         title: true,
@@ -27,6 +27,7 @@ async function CalendarContent() {
         price: true,
         currency: true,
         maxHorizonDays: true,
+        isActive: true,
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -57,7 +58,7 @@ async function CalendarContent() {
     prisma.booking.findMany({
       where: {
         userId: user.id,
-        status: { in: ["CONFIRMED", "PENDING", "COMPLETED"] },
+        status: { in: ["CONFIRMED", "PENDING", "COMPLETED", "CANCELLED"] },
         startTime: { gte: windowStart, lte: windowEnd },
       },
       select: {
@@ -102,6 +103,7 @@ async function CalendarContent() {
   const enabledDaysOfWeek = Array.from(
     new Set(availabilities.map((item) => item.dayOfWeek))
   );
+  const activeServices = allServices.filter((svc) => svc.isActive);
 
   return (
     <ProviderCalendar
@@ -109,7 +111,11 @@ async function CalendarContent() {
       providerTimezone={user.timezone}
       todayDateStr={todayDateStr}
       nowMs={now.getTime()}
-      services={services}
+      services={activeServices}
+      filterServices={allServices.map((svc) => ({
+        id: svc.id,
+        title: svc.title,
+      }))}
       availabilities={availabilities}
       enabledDaysOfWeek={enabledDaysOfWeek}
       overrides={overrides}

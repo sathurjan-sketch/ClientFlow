@@ -42,6 +42,7 @@ export type ServiceCardItem = {
   locationDetails: string | null;
   paymentPolicy: string;
   depositAmount: number;
+  maxHorizonDays?: number;
   isActive: boolean;
   _count: {
     bookings: number;
@@ -168,6 +169,20 @@ export function ServiceCard({ service, providerSlug = null }: ServiceCardProps) 
                     )}`
                   : ""}
               </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted tabular-nums">
+              <span>
+                {service.isActive
+                  ? service.maxHorizonDays
+                    ? `Available up to ${service.maxHorizonDays}d ahead`
+                    : "Visible on booking page"
+                  : "Hidden from storefront"}
+              </span>
+              <span>
+                {service._count.bookings}{" "}
+                {service._count.bookings === 1 ? "booking" : "bookings"}
+              </span>
             </div>
           </div>
 

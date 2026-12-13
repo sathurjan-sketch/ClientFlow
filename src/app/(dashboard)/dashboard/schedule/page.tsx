@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { requireCurrentUser } from "@/lib/auth";
+import { formatDuration } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { formatDateYYYYMMDDInZone } from "@/lib/slots";
 
@@ -13,7 +14,7 @@ async function ScheduleContent() {
   const user = await requireCurrentUser();
   const todayDateStr = formatDateYYYYMMDDInZone(new Date(), user.timezone);
 
-  const [availabilities, overrides] = await Promise.all([
+  const [availabilities, overrides, activeServices] = await Promise.all([
     prisma.availability.findMany({
       where: { userId: user.id },
       select: {
@@ -38,7 +39,22 @@ async function ScheduleContent() {
       },
       orderBy: [{ date: "asc" }, { createdAt: "asc" }],
     }),
+    prisma.service.findMany({
+      where: { userId: user.id, isActive: true },
+      select: { durationInMinutes: true },
+      orderBy: { durationInMinutes: "asc" },
+    }),
   ]);
+
+  const distinctDurations = Array.from(
+    new Set(activeServices.map((svc) => svc.durationInMinutes))
+  ).sort((a, b) => a - b);
+
+  const slotDurationsSummary =
+    distinctDurations.length > 0
+      ? distinctDurations.slice(0, 3).map(formatDuration).join(", ") +
+        (distinctDurations.length > 3 ? ` +${distinctDurations.length - 3}` : "")
+      : "No active services";
 
   return (
     <div className="space-y-6">
@@ -71,6 +87,9 @@ async function ScheduleContent() {
         initialAvailabilities={availabilities}
         initialOverrides={overrides}
         todayDateStr={todayDateStr}
+        slotDurationsSummary={slotDurationsSummary}
+        cancellationNoticeHours={user.cancellationNoticeHours}
+        timezone={user.timezone}
       />
     </div>
   );
@@ -80,6 +99,7 @@ function ScheduleSkeleton() {
   return (
     <div className="space-y-6">
       <Skeleton className="h-14" />
+      <Skeleton className="h-16" />
       <Skeleton className="h-10" />
       <Skeleton className="h-96" />
     </div>

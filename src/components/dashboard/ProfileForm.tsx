@@ -2,8 +2,24 @@
 
 import { useActionState, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
+import {
+  AlertTriangle,
+  Bell,
+  Building2,
+  CalendarCog,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  FileText,
+  HelpCircle,
+  Palette,
+  ShieldCheck,
+  SlidersHorizontal,
+  type LucideIcon,
+} from "lucide-react";
 import { updateProfileAction } from "@/actions/profile";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import {
   Card,
@@ -21,7 +37,7 @@ import {
   normalizeCurrency,
   SUPPORTED_CURRENCIES,
 } from "@/lib/sri-lanka";
-import type { ProfileActionState } from "@/lib/validations/profile";
+import type { ProfileActionState, ProfileField } from "@/lib/validations/profile";
 
 type ProfileFormProps = {
   initialName: string | null;
@@ -33,7 +49,16 @@ type ProfileFormProps = {
   initialBio: string | null;
   initialBusinessAddress: string | null;
   initialMapUrl: string | null;
+  userEmail?: string;
 };
+
+type SettingsSection =
+  | "general"
+  | "profile"
+  | "booking"
+  | "notifications"
+  | "appearance"
+  | "security";
 
 type TimezoneGroup = {
   label: string;
@@ -71,6 +96,31 @@ const TIMEZONE_GROUPS: readonly TimezoneGroup[] = [
   },
 ];
 
+const SETTINGS_NAV: ReadonlyArray<{
+  key: SettingsSection;
+  label: string;
+  Icon: LucideIcon;
+}> = [
+  { key: "general", label: "General", Icon: SlidersHorizontal },
+  { key: "profile", label: "Workspace Profile", Icon: Building2 },
+  { key: "booking", label: "Booking Settings", Icon: CalendarCog },
+  { key: "notifications", label: "Notifications", Icon: Bell },
+  { key: "appearance", label: "Appearance", Icon: Palette },
+  { key: "security", label: "Account & Security", Icon: ShieldCheck },
+];
+
+const FIELD_TO_SECTION: Record<ProfileField, SettingsSection> = {
+  name: "general",
+  currency: "general",
+  timezone: "general",
+  slug: "profile",
+  phone: "profile",
+  bio: "profile",
+  businessAddress: "profile",
+  mapUrl: "profile",
+  cancellationNoticeHours: "booking",
+};
+
 const INITIAL_STATE: ProfileActionState = {
   success: false,
 };
@@ -85,7 +135,10 @@ export function ProfileForm({
   initialBio,
   initialBusinessAddress,
   initialMapUrl,
+  userEmail,
 }: ProfileFormProps) {
+  const [activeSection, setActiveSection] =
+    useState<SettingsSection>("general");
   const [state, formAction, isPending] = useActionState(
     updateProfileAction,
     INITIAL_STATE
@@ -129,231 +182,514 @@ export function ProfileForm({
       .filter((group) => group.zones.length > 0);
   }, [selectedTimezone, timezoneSearch]);
 
+  const errorSections = useMemo(() => {
+    const set = new Set<SettingsSection>();
+    if (!state.fieldErrors) return set;
+    for (const [field, msg] of Object.entries(state.fieldErrors)) {
+      if (msg && field in FIELD_TO_SECTION) {
+        set.add(FIELD_TO_SECTION[field as ProfileField]);
+      }
+    }
+    return set;
+  }, [state.fieldErrors]);
+
+  const isFormSection =
+    activeSection === "general" ||
+    activeSection === "profile" ||
+    activeSection === "booking";
+
   return (
-    <form action={formAction} className="space-y-6" noValidate>
-      {state.message ? (
-        <div
-          role={state.success ? "status" : "alert"}
-          className={`flex items-start gap-2.5 rounded-[12px] border px-4 py-3 text-sm font-medium ${
-            state.success
-              ? "border-success-border bg-success-soft text-success"
-              : "border-danger-border bg-danger-soft text-danger"
-          }`}
-        >
-          {state.success ? (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          )}
-          <span>{state.message}</span>
-        </div>
-      ) : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Business Profile</CardTitle>
-          <CardDescription>
-            Displayed on your public storefront, client booking confirmations,
-            and WhatsApp contact buttons.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <Input
-            id="name"
-            name="name"
-            type="text"
-            label="Business / Display Name"
-            defaultValue={initialName ?? ""}
-            required
-            minLength={2}
-            maxLength={80}
-            placeholder="Colombo Wellness Studio"
-            error={state.fieldErrors?.name}
-          />
-
-          <Input
-            id="phone"
-            name="phone"
-            type="tel"
-            label="WhatsApp Mobile Number"
-            optional
-            defaultValue={formatSriLankanPhone(initialPhone)}
-            placeholder="077 123 4567"
-            hint="Sri Lankan mobile format accepted (e.g., 077 123 4567 or +94 77 123 4567)."
-            error={state.fieldErrors?.phone}
-          />
-
-          <Textarea
-            id="bio"
-            name="bio"
-            label="Short Bio / Tagline"
-            optional
-            rows={2}
-            maxLength={300}
-            defaultValue={initialBio ?? ""}
-            placeholder="Licensed physiotherapy & wellness consultations in Colombo."
-            error={state.fieldErrors?.bio}
-          />
-
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Input
-              id="businessAddress"
-              name="businessAddress"
-              type="text"
-              label="Business Address"
-              optional
-              maxLength={200}
-              defaultValue={initialBusinessAddress ?? ""}
-              placeholder="42 Galle Road, Colombo 03"
-              error={state.fieldErrors?.businessAddress}
-            />
-
-            <Input
-              id="mapUrl"
-              name="mapUrl"
-              type="url"
-              label="Google Maps Link"
-              optional
-              maxLength={500}
-              defaultValue={initialMapUrl ?? ""}
-              placeholder="https://maps.google.com/?q=..."
-              error={state.fieldErrors?.mapUrl}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Booking Page Link</CardTitle>
-          <CardDescription>
-            Claim a memorable URL slug and share it via WhatsApp or QR code.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Input
-            id="slug"
-            name="slug"
-            type="text"
-            label="Public Booking Slug"
-            leadingAddon="/"
-            value={slugInput}
-            onChange={(e) => setSlugInput(e.target.value)}
-            required
-            minLength={3}
-            maxLength={40}
-            placeholder="colombo-wellness"
-            error={state.fieldErrors?.slug}
-          />
-
-          <div className="flex flex-col gap-3 rounded-[10px] border border-border bg-surface-elevated/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-muted">
-                Live booking URL preview
-              </p>
-              <p className="mt-0.5 truncate font-mono text-sm font-semibold text-primary">
-                /{previewSlug}
-              </p>
-            </div>
-            {savedSlug ? (
-              <Link
-                href={`/${savedSlug}`}
-                className={buttonVariants({ variant: "secondary", size: "sm" })}
-              >
-                <span>View Storefront</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            ) : null}
-          </div>
-
-          {savedSlug ? (
-            <ShareBookingKit
-              mode="compact"
-              path={`/${savedSlug}`}
-              title={initialName || savedSlug}
-              filenameSlug={savedSlug}
-            />
-          ) : null}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Regional Preferences &amp; Policy</CardTitle>
-          <CardDescription>
-            Choose your default currency, timezone, and guest self-service
-            cancellation notice period.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select
-              id="currency"
-              name="currency"
-              label="Default Currency"
-              value={selectedCurrency}
-              onChange={(e) => setSelectedCurrency(e.target.value)}
-              hint="Existing services keep their saved currency."
-              error={state.fieldErrors?.currency}
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_1fr]">
+      {/* Categorized Navigation */}
+      <nav
+        aria-label="Settings categories"
+        className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0"
+      >
+        {SETTINGS_NAV.map(({ key, label, Icon }) => {
+          const isActive = activeSection === key;
+          const hasError = errorSections.has(key);
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setActiveSection(key)}
+              aria-current={isActive ? "page" : undefined}
+              className={`flex min-h-[38px] shrink-0 items-center justify-between gap-2 rounded-[8px] px-3 py-2 text-left text-[13.5px] whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+                isActive
+                  ? "bg-primary-soft font-semibold text-primary dark:bg-primary-soft dark:text-white dark:ring-1 dark:ring-primary/35"
+                  : "font-medium text-muted hover:bg-surface-elevated hover:text-heading dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+              }`}
             >
-              {SUPPORTED_CURRENCIES.map((code) => (
-                <option key={code} value={code}>
-                  {code === "LKR"
-                    ? "LKR — Sri Lankan Rupee (Rs.)"
-                    : "USD — US Dollar ($)"}
-                </option>
-              ))}
-            </Select>
+              <span className="inline-flex items-center gap-2.5">
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${
+                    isActive ? "text-primary dark:text-white" : "text-muted"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{label}</span>
+              </span>
+              {hasError ? (
+                <span
+                  aria-label="Section has validation errors"
+                  className="h-2 w-2 shrink-0 rounded-full bg-danger"
+                />
+              ) : null}
+            </button>
+          );
+        })}
+      </nav>
 
-            <Input
-              id="cancellationNoticeHours"
-              name="cancellationNoticeHours"
-              type="number"
-              label="Cancellation Notice (hours)"
-              min={0}
-              max={168}
-              step={1}
-              defaultValue={String(initialCancellationNoticeHours)}
-              hint="Minimum notice for guest self-reschedule/cancel."
-              error={state.fieldErrors?.cancellationNoticeHours}
-            />
+      {/* Active Category Panels */}
+      <div className="min-w-0 space-y-6">
+        <form
+          action={formAction}
+          className={isFormSection ? "space-y-6" : "hidden"}
+          noValidate
+        >
+          {state.message ? (
+            <div
+              role={state.success ? "status" : "alert"}
+              className={`flex items-start gap-2.5 rounded-[12px] border px-4 py-3 text-sm font-medium ${
+                state.success
+                  ? "border-success-border bg-success-soft text-success"
+                  : "border-danger-border bg-danger-soft text-danger"
+              }`}
+            >
+              {state.success ? (
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{state.message}</span>
+            </div>
+          ) : null}
+
+          {/* Section 1: General */}
+          <div className={activeSection === "general" ? "space-y-6" : "hidden"}>
+            <Card>
+              <CardHeader>
+                <CardTitle>General Workspace Settings</CardTitle>
+                <CardDescription>
+                  Manage your display name, default ledger currency, and
+                  business timezone.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <Input
+                  id="name"
+                  name="name"
+                  type="text"
+                  label="Business / Display Name"
+                  defaultValue={initialName ?? ""}
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  placeholder="Colombo Wellness Studio"
+                  error={state.fieldErrors?.name}
+                />
+
+                <Select
+                  id="currency"
+                  name="currency"
+                  label="Default Currency"
+                  value={selectedCurrency}
+                  onChange={(e) => setSelectedCurrency(e.target.value)}
+                  hint="Existing services keep their saved currency."
+                  error={state.fieldErrors?.currency}
+                >
+                  {SUPPORTED_CURRENCIES.map((code) => (
+                    <option key={code} value={code}>
+                      {code === "LKR"
+                        ? "LKR — Sri Lankan Rupee (Rs.)"
+                        : "USD — US Dollar ($)"}
+                    </option>
+                  ))}
+                </Select>
+
+                <Input
+                  type="search"
+                  label="Filter Timezones"
+                  value={timezoneSearch}
+                  onChange={(e) => setTimezoneSearch(e.target.value)}
+                  placeholder="Search (e.g. Colombo, New_York, UTC)..."
+                  aria-label="Filter timezones"
+                />
+
+                <Select
+                  id="timezone"
+                  name="timezone"
+                  label="Active Timezone"
+                  value={selectedTimezone}
+                  onChange={(e) => setSelectedTimezone(e.target.value)}
+                  error={state.fieldErrors?.timezone}
+                >
+                  {filteredGroups.map((group) => (
+                    <optgroup key={group.label} label={group.label}>
+                      {group.zones.map((zone) => (
+                        <option key={zone} value={zone}>
+                          {zone}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </Select>
+              </CardContent>
+            </Card>
           </div>
 
-          <Input
-            type="search"
-            label="Filter Timezones"
-            value={timezoneSearch}
-            onChange={(e) => setTimezoneSearch(e.target.value)}
-            placeholder="Search (e.g. Colombo, New_York, UTC)..."
-            aria-label="Filter timezones"
-          />
+          {/* Section 2: Workspace Profile */}
+          <div className={activeSection === "profile" ? "space-y-6" : "hidden"}>
+            <Card>
+              <CardHeader>
+                <CardTitle>Public Storefront &amp; Contact</CardTitle>
+                <CardDescription>
+                  Displayed on your booking page, client receipts, and WhatsApp
+                  links.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <Input
+                  id="slug"
+                  name="slug"
+                  type="text"
+                  label="Public Booking Slug"
+                  leadingAddon="/"
+                  value={slugInput}
+                  onChange={(e) => setSlugInput(e.target.value)}
+                  required
+                  minLength={3}
+                  maxLength={40}
+                  placeholder="colombo-wellness"
+                  error={state.fieldErrors?.slug}
+                />
 
-          <Select
-            id="timezone"
-            name="timezone"
-            label="Active Timezone"
-            value={selectedTimezone}
-            onChange={(e) => setSelectedTimezone(e.target.value)}
-            error={state.fieldErrors?.timezone}
-          >
-            {filteredGroups.map((group) => (
-              <optgroup key={group.label} label={group.label}>
-                {group.zones.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zone}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Select>
-        </CardContent>
-      </Card>
+                <div className="flex flex-col gap-3 rounded-[10px] border border-border bg-surface-elevated/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-muted">
+                      Live booking URL preview
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-sm font-semibold text-primary">
+                      /{previewSlug}
+                    </p>
+                  </div>
+                  {savedSlug ? (
+                    <Link
+                      href={`/${savedSlug}`}
+                      className={buttonVariants({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
+                    >
+                      <span>View Storefront</span>
+                      <ExternalLink
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  ) : null}
+                </div>
 
-      <div className="flex items-center justify-end">
-        <Button type="submit" variant="primary" isLoading={isPending}>
-          {isPending ? "Saving..." : "Save Settings"}
-        </Button>
+                {savedSlug ? (
+                  <ShareBookingKit
+                    mode="compact"
+                    path={`/${savedSlug}`}
+                    title={initialName || savedSlug}
+                    filenameSlug={savedSlug}
+                  />
+                ) : null}
+
+                <Input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  label="WhatsApp Mobile Number"
+                  optional
+                  defaultValue={formatSriLankanPhone(initialPhone)}
+                  placeholder="077 123 4567"
+                  hint="Sri Lankan mobile format accepted (e.g., 077 123 4567 or +94 77 123 4567)."
+                  error={state.fieldErrors?.phone}
+                />
+
+                <Textarea
+                  id="bio"
+                  name="bio"
+                  label="Short Bio / Tagline"
+                  optional
+                  rows={2}
+                  maxLength={300}
+                  defaultValue={initialBio ?? ""}
+                  placeholder="Licensed physiotherapy & wellness consultations in Colombo."
+                  error={state.fieldErrors?.bio}
+                />
+
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <Input
+                    id="businessAddress"
+                    name="businessAddress"
+                    type="text"
+                    label="Business Address"
+                    optional
+                    maxLength={200}
+                    defaultValue={initialBusinessAddress ?? ""}
+                    placeholder="42 Galle Road, Colombo 03"
+                    error={state.fieldErrors?.businessAddress}
+                  />
+
+                  <Input
+                    id="mapUrl"
+                    name="mapUrl"
+                    type="url"
+                    label="Google Maps Link"
+                    optional
+                    maxLength={500}
+                    defaultValue={initialMapUrl ?? ""}
+                    placeholder="https://maps.google.com/?q=..."
+                    error={state.fieldErrors?.mapUrl}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Section 3: Booking Settings */}
+          <div className={activeSection === "booking" ? "space-y-6" : "hidden"}>
+            <Card>
+              <CardHeader>
+                <CardTitle>Booking Rules &amp; Policies</CardTitle>
+                <CardDescription>
+                  Control self-service reschedule/cancellation notice windows
+                  and jump directly to schedule or service-level rules.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <Input
+                  id="cancellationNoticeHours"
+                  name="cancellationNoticeHours"
+                  type="number"
+                  label="Cancellation Notice (hours)"
+                  min={0}
+                  max={168}
+                  step={1}
+                  defaultValue={String(initialCancellationNoticeHours)}
+                  hint="Minimum hours before an appointment when guests can still self-reschedule or cancel."
+                  error={state.fieldErrors?.cancellationNoticeHours}
+                />
+
+                <div className="divide-y divide-border rounded-[10px] border border-border">
+                  <div className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-heading">
+                        Weekly Hours &amp; Sri Lankan Holidays
+                      </p>
+                      <p className="text-xs text-muted">
+                        Configure open intervals, split breaks, and Poya/holiday
+                        closures.
+                      </p>
+                    </div>
+                    <Link
+                      href="/dashboard/schedule"
+                      className={buttonVariants({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
+                    >
+                      Manage Availability
+                    </Link>
+                  </div>
+
+                  <div className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-heading">
+                        Service Buffers, Min Notice &amp; Deposits
+                      </p>
+                      <p className="text-xs text-muted">
+                        Buffer minutes, booking horizon, and deposit policies are
+                        configured per service.
+                      </p>
+                    </div>
+                    <Link
+                      href="/dashboard/services"
+                      className={buttonVariants({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
+                    >
+                      Manage Services
+                    </Link>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="flex items-center justify-end">
+            <Button type="submit" variant="primary" isLoading={isPending}>
+              {isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </form>
+
+        {/* Section 4: Notifications */}
+        {activeSection === "notifications" ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Notifications &amp; Reminders</CardTitle>
+              <CardDescription>
+                Transactional emails and reminder jobs managed automatically for
+                your bookings.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="divide-y divide-border rounded-[10px] border border-border">
+                <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                  <div>
+                    <p className="text-sm font-medium text-heading">
+                      Provider Booking Alerts
+                    </p>
+                    <p className="text-xs text-muted">
+                      Sent to{" "}
+                      <span className="font-mono text-heading">
+                        {userEmail || "your workspace email"}
+                      </span>{" "}
+                      on new or rescheduled bookings.
+                    </p>
+                  </div>
+                  <Badge variant="success">Active</Badge>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                  <div>
+                    <p className="text-sm font-medium text-heading">
+                      Automated 24h &amp; 1h Client Reminders
+                    </p>
+                    <p className="text-xs text-muted">
+                      Scheduled email reminders for clients with an email address
+                      on file.
+                    </p>
+                  </div>
+                  <Badge variant="primary">Automated</Badge>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                  <div>
+                    <p className="text-sm font-medium text-heading">
+                      WhatsApp Follow-Up Preferences
+                    </p>
+                    <p className="text-xs text-muted">
+                      Toggle per-client WhatsApp opt-in inside the Clients CRM
+                      drawer.
+                    </p>
+                  </div>
+                  <Link
+                    href="/dashboard/clients"
+                    className={buttonVariants({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
+                  >
+                    Open Clients
+                  </Link>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {/* Section 5: Appearance */}
+        {activeSection === "appearance" ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Appearance</CardTitle>
+              <CardDescription>
+                Choose how ClientFlow looks on this device: Crisp Light,
+                Obsidian Dark, or System preference.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ThemeToggle variant="segmented" />
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {/* Section 6: Account & Security */}
+        {activeSection === "security" ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Account &amp; Privacy (PDPA)</CardTitle>
+              <CardDescription>
+                Manage account authentication, full workspace backups, and Sri
+                Lanka PDPA compliance resources.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              {userEmail ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-border bg-surface-elevated/50 px-4 py-3 text-sm">
+                  <div>
+                    <p className="text-xs font-medium text-muted">
+                      Workspace Account Email
+                    </p>
+                    <p className="font-mono text-xs font-semibold text-heading">
+                      {userEmail}
+                    </p>
+                  </div>
+                  <Badge variant="success">Protected by Clerk</Badge>
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href="/api/dashboard/account/export"
+                  download
+                  className={buttonVariants({ variant: "primary", size: "sm" })}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Download Full Data Backup (JSON)</span>
+                </a>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 border-t border-border pt-4 text-xs font-medium text-muted">
+                <Link
+                  href="/privacy"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 transition-colors hover:text-heading hover:underline"
+                >
+                  <ShieldCheck
+                    className="h-3.5 w-3.5 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>Privacy Policy (PDPA)</span>
+                </Link>
+                <Link
+                  href="/terms"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 transition-colors hover:text-heading hover:underline"
+                >
+                  <FileText
+                    className="h-3.5 w-3.5 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>Terms of Service</span>
+                </Link>
+                <Link
+                  href="/help"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 transition-colors hover:text-heading hover:underline"
+                >
+                  <HelpCircle
+                    className="h-3.5 w-3.5 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>Help &amp; Setup Guide</span>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
-    </form>
+    </div>
   );
 }

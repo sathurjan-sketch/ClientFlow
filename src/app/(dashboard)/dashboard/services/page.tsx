@@ -21,6 +21,7 @@ async function ServicesList() {
       locationDetails: true,
       paymentPolicy: true,
       depositAmount: true,
+      maxHorizonDays: true,
       isActive: true,
       _count: {
         select: { bookings: true },

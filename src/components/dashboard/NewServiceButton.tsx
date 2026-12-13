@@ -13,7 +13,7 @@ type NewServiceButtonProps = {
 const NEW_SERVICE_HREF = "/dashboard/services/new";
 
 export function NewServiceButton({
-  label = "New Service",
+  label = "Add Service",
   className,
 }: NewServiceButtonProps) {
   const router = useRouter();

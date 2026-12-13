@@ -1,29 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import {
-  CalendarCheck,
-  Clock,
-  Mail,
-  MessageCircle,
-  Phone,
-  Search,
-} from "lucide-react";
-import { BookingRowActions } from "@/components/dashboard/BookingRowActions";
+  BookingsListView,
+  type BookingsListRowItem,
+} from "@/components/dashboard/BookingsListView";
 import { NewBookingModal } from "@/components/dashboard/NewBookingModal";
-import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
-import { CopyLinkButton } from "@/components/ui/CopyLinkButton";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireCurrentUser } from "@/lib/auth";
@@ -80,22 +64,6 @@ function addDaysToDateKey(dateStr: string, delta: number): string {
     "0"
   )}-${String(dt.getUTCDate()).padStart(2, "0")}`;
 }
-
-const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
-  CONFIRMED: "success",
-  PENDING: "warning",
-  COMPLETED: "default",
-  CANCELLED: "danger",
-  NO_SHOW: "outline",
-};
-
-const PAYMENT_STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
-  PAID: "success",
-  DEPOSIT_PAID: "primary",
-  UNPAID: "warning",
-  REFUND_PENDING: "danger",
-  REFUNDED: "default",
-};
 
 const SOURCE_LABELS: Record<string, string> = {
   PUBLIC_LINK: "Public link",
@@ -330,7 +298,7 @@ async function BookingsContent({
       orderBy: {
         startTime: filter === "upcoming" || filter === "pending" ? "asc" : "desc",
       },
-      take: 100,
+      take: 250,
     }),
     prisma.service.findMany({
       where: { userId: user.id },
@@ -442,6 +410,84 @@ async function BookingsContent({
   const emptyState = EMPTY_STATE_COPY[filter];
   const hasFilters = Boolean(query || serviceFilter || rangeFilter !== "all");
 
+  const bookingRows: BookingsListRowItem[] = bookings.map((booking) => {
+    const formattedDate = formatDateDDMMYYYY(booking.startTime, user.timezone);
+    const formattedDateWithDay = formatDateWithDayDDMMYYYY(
+      booking.startTime,
+      user.timezone
+    );
+    const startLabel = formatUtcTimeInZone(booking.startTime, user.timezone);
+    const endLabel = formatUtcTimeInZone(booking.endTime, user.timezone);
+    const formattedPrice = formatPriceFromCents(
+      booking.priceSnapshot,
+      booking.currency
+    );
+    const formattedPhone = formatSriLankanPhone(booking.clientPhone);
+
+    return {
+      id: booking.id,
+      shortId: booking.id.slice(-6).toUpperCase(),
+      clientName: booking.clientName,
+      formattedPhone,
+      clientPhone: booking.clientPhone,
+      clientEmail: booking.clientEmail,
+      serviceTitle: booking.service.title,
+      durationLabel: formatDuration(booking.service.durationInMinutes),
+      formattedDate,
+      formattedDateWithDay,
+      startLabel,
+      endLabel,
+      formattedPrice,
+      sourceLabel: SOURCE_LABELS[booking.source] ?? booking.source,
+      status: booking.status,
+      statusLabel:
+        booking.status === "NO_SHOW"
+          ? "No-show"
+          : booking.status.charAt(0) + booking.status.slice(1).toLowerCase(),
+      paymentStatus: booking.paymentStatus,
+      paymentStatusLabel: getPaymentStatusLabel(booking.paymentStatus),
+      whatsAppHref: booking.clientPhone
+        ? buildWhatsAppUrl(
+            booking.clientPhone,
+            `Hi ${booking.clientName}, regarding your ${booking.service.title} appointment on ${formattedDateWithDay} at ${startLabel}.`
+          )
+        : null,
+      detailPayload: {
+        id: booking.id,
+        serviceId: booking.service.id,
+        serviceTitle: booking.service.title,
+        durationInMinutes: booking.service.durationInMinutes,
+        currency: booking.currency,
+        priceSnapshot: booking.priceSnapshot,
+        startTimeIso: booking.startTime.toISOString(),
+        endTimeIso: booking.endTime.toISOString(),
+        status: booking.status,
+        paymentStatus: booking.paymentStatus,
+        source: booking.source,
+        clientName: booking.clientName,
+        clientPhone: booking.clientPhone,
+        clientEmail: booking.clientEmail,
+        clientNotes: booking.clientNotes,
+        manageToken: booking.manageToken,
+        paymentRecords: booking.payments.map((p) => ({
+          id: p.id,
+          amount: p.amount,
+          currency: p.currency,
+          method: p.method,
+          type: p.type,
+          reference: p.reference,
+          notes: p.notes,
+          paidAtLabel: `${formatDateDDMMYYYY(
+            p.recordedAt,
+            user.timezone
+          )} · ${formatUtcTimeInZone(p.recordedAt, user.timezone)}`,
+        })),
+      },
+    };
+  });
+
+  const viewKey = `${filter}|${query}|${serviceFilter}|${rangeFilter}`;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -480,8 +526,8 @@ async function BookingsContent({
             name="q"
             defaultValue={query}
             aria-label="Search clients or appointments"
-            placeholder="Search clients or appointments..."
-            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/15 dark:bg-white/[0.04]"
+            placeholder="Search clients, phone, or email..."
+            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
           />
         </div>
 
@@ -490,7 +536,7 @@ async function BookingsContent({
             name="serviceId"
             defaultValue={serviceFilter}
             aria-label="Filter by service"
-            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/15 dark:bg-white/[0.04]"
+            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
           >
             <option value="">All services</option>
             {services.map((svc) => (
@@ -504,7 +550,7 @@ async function BookingsContent({
             name="range"
             defaultValue={rangeFilter}
             aria-label="Filter by date range"
-            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/15 dark:bg-white/[0.04]"
+            className="min-h-[44px] sm:min-h-[40px] rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-heading shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
           >
             <option value="all">All dates</option>
             <option value="today">Today</option>
@@ -519,7 +565,7 @@ async function BookingsContent({
           {hasFilters ? (
             <Link
               href={`/dashboard/bookings?filter=${filter}`}
-              className="inline-flex min-h-[40px] items-center px-2 text-xs font-semibold text-primary hover:underline"
+              className="inline-flex min-h-[36px] items-center px-2 text-xs font-semibold text-primary hover:underline"
             >
               Reset
             </Link>
@@ -534,333 +580,18 @@ async function BookingsContent({
         ariaLabel="Booking status filters"
       />
 
-      {bookings.length === 0 ? (
-        <EmptyState
-          icon={<CalendarCheck className="h-5 w-5" aria-hidden="true" />}
-          title={emptyState.title}
-          description={emptyState.description}
-          action={
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <NewBookingModal
-                providerId={user.id}
-                providerTimezone={user.timezone}
-                services={activeServices}
-                enabledDaysOfWeek={enabledDaysOfWeek}
-                buttonLabel="New booking"
-              />
-              {user.slug ? (
-                <CopyLinkButton
-                  path={`/${user.slug}`}
-                  label="Copy booking link"
-                  variant="secondary"
-                  size="sm"
-                />
-              ) : null}
-            </div>
-          }
-        />
-      ) : (
-        <>
-          {/* Desktop Table */}
-          <div className="hidden md:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Client / service</TableHead>
-                  <TableHead>Appointment</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Payment</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {bookings.map((booking) => {
-                  const formattedDate = formatDateDDMMYYYY(
-                    booking.startTime,
-                    user.timezone
-                  );
-                  const startLabel = formatUtcTimeInZone(
-                    booking.startTime,
-                    user.timezone
-                  );
-                  const endLabel = formatUtcTimeInZone(
-                    booking.endTime,
-                    user.timezone
-                  );
-                  const formattedPrice = formatPriceFromCents(
-                    booking.priceSnapshot,
-                    booking.currency
-                  );
-                  const formattedPhone = formatSriLankanPhone(
-                    booking.clientPhone
-                  );
-
-                  const detailPayload = {
-                    id: booking.id,
-                    serviceId: booking.service.id,
-                    serviceTitle: booking.service.title,
-                    durationInMinutes: booking.service.durationInMinutes,
-                    currency: booking.currency,
-                    priceSnapshot: booking.priceSnapshot,
-                    startTimeIso: booking.startTime.toISOString(),
-                    endTimeIso: booking.endTime.toISOString(),
-                    status: booking.status,
-                    paymentStatus: booking.paymentStatus,
-                    source: booking.source,
-                    clientName: booking.clientName,
-                    clientPhone: booking.clientPhone,
-                    clientEmail: booking.clientEmail,
-                    clientNotes: booking.clientNotes,
-                    manageToken: booking.manageToken,
-                    paymentRecords: booking.payments.map((p) => ({
-                      id: p.id,
-                      amount: p.amount,
-                      currency: p.currency,
-                      method: p.method,
-                      type: p.type,
-                      reference: p.reference,
-                      notes: p.notes,
-                      paidAtLabel: `${formatDateDDMMYYYY(
-                        p.recordedAt,
-                        user.timezone
-                      )} · ${formatUtcTimeInZone(
-                        p.recordedAt,
-                        user.timezone
-                      )}`,
-                    })),
-                  };
-
-                  return (
-                    <TableRow key={booking.id}>
-                      <TableCell>
-                        <div className="min-w-0 space-y-0.5">
-                          <p className="font-semibold text-heading">
-                            {booking.clientName}
-                          </p>
-                          <p className="text-xs text-muted">
-                            {booking.service.title} &middot;{" "}
-                            {formatDuration(booking.service.durationInMinutes)}{" "}
-                            &middot;{" "}
-                            <span className="font-medium text-heading tabular-nums">
-                              {formattedPrice}
-                            </span>
-                          </p>
-                          <p className="text-xs text-muted">
-                            {[formattedPhone || null, booking.clientEmail]
-                              .filter(Boolean)
-                              .join(" · ") || "No contact info"}
-                          </p>
-                        </div>
-                      </TableCell>
-
-                      <TableCell>
-                        <div className="space-y-0.5 whitespace-nowrap">
-                          <p className="font-medium text-heading tabular-nums">
-                            {formattedDate}
-                          </p>
-                          <p className="text-xs text-muted tabular-nums">
-                            {startLabel} &ndash; {endLabel}
-                          </p>
-                          <p className="text-[11px] text-muted">
-                            {SOURCE_LABELS[booking.source] ?? booking.source}
-                          </p>
-                        </div>
-                      </TableCell>
-
-                      <TableCell>
-                        <Badge
-                          variant={
-                            STATUS_BADGE_VARIANT[booking.status] ?? "default"
-                          }
-                        >
-                          {booking.status === "NO_SHOW"
-                            ? "No-show"
-                            : booking.status.charAt(0) +
-                              booking.status.slice(1).toLowerCase()}
-                        </Badge>
-                      </TableCell>
-
-                      <TableCell>
-                        <Badge
-                          variant={
-                            PAYMENT_STATUS_BADGE_VARIANT[
-                              booking.paymentStatus
-                            ] ?? "outline"
-                          }
-                        >
-                          {getPaymentStatusLabel(booking.paymentStatus)}
-                        </Badge>
-                      </TableCell>
-
-                      <TableCell className="text-right">
-                        <BookingRowActions
-                          providerId={user.id}
-                          providerTimezone={user.timezone}
-                          nowMs={now.getTime()}
-                          compact
-                          booking={detailPayload}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-
-          {/* Mobile Stacked Cards */}
-          <div className="space-y-3 md:hidden">
-            {bookings.map((booking) => {
-              const formattedDate = formatDateWithDayDDMMYYYY(
-                booking.startTime,
-                user.timezone
-              );
-              const startLabel = formatUtcTimeInZone(
-                booking.startTime,
-                user.timezone
-              );
-              const endLabel = formatUtcTimeInZone(
-                booking.endTime,
-                user.timezone
-              );
-              const formattedPrice = formatPriceFromCents(
-                booking.priceSnapshot,
-                booking.currency
-              );
-              const formattedPhone = formatSriLankanPhone(booking.clientPhone);
-
-              return (
-                <Card key={booking.id}>
-                  <CardContent className="space-y-3 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge
-                          variant={
-                            STATUS_BADGE_VARIANT[booking.status] ?? "default"
-                          }
-                        >
-                          {booking.status.replace("_", "-")}
-                        </Badge>
-                        <Badge
-                          variant={
-                            PAYMENT_STATUS_BADGE_VARIANT[
-                              booking.paymentStatus
-                            ] ?? "outline"
-                          }
-                        >
-                          {getPaymentStatusLabel(booking.paymentStatus)}
-                        </Badge>
-                      </div>
-                      <span className="text-xs font-medium text-muted">
-                        {SOURCE_LABELS[booking.source] ?? booking.source}
-                      </span>
-                    </div>
-
-                    <div>
-                      <p className="text-base font-semibold text-heading">
-                        {booking.clientName}
-                      </p>
-                      <p className="text-xs text-muted tabular-nums">
-                        {booking.service.title} &middot;{" "}
-                        {formatDuration(booking.service.durationInMinutes)}{" "}
-                        &middot; {formattedPrice}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-heading tabular-nums">
-                      <Clock
-                        className="h-3.5 w-3.5 text-primary"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        {formattedDate} &middot; {startLabel} &ndash; {endLabel}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-                      {formattedPhone ? (
-                        <span className="inline-flex items-center gap-1 text-heading">
-                          <Phone
-                            className="h-3.5 w-3.5 text-primary"
-                            aria-hidden="true"
-                          />
-                          <span>{formattedPhone}</span>
-                        </span>
-                      ) : null}
-                      {booking.clientEmail ? (
-                        <span className="inline-flex items-center gap-1">
-                          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{booking.clientEmail}</span>
-                        </span>
-                      ) : null}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                      {booking.clientPhone ? (
-                        <a
-                          href={buildWhatsAppUrl(
-                            booking.clientPhone,
-                            `Hi ${booking.clientName}, regarding your ${booking.service.title} appointment on ${formattedDate} at ${startLabel}.`
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-xs font-semibold text-heading hover:bg-surface-elevated"
-                        >
-                          <MessageCircle
-                            className="h-3.5 w-3.5 text-primary"
-                            aria-hidden="true"
-                          />
-                          <span>WhatsApp</span>
-                        </a>
-                      ) : null}
-
-                      <BookingRowActions
-                        providerId={user.id}
-                        providerTimezone={user.timezone}
-                        nowMs={now.getTime()}
-                        booking={{
-                          id: booking.id,
-                          serviceId: booking.service.id,
-                          serviceTitle: booking.service.title,
-                          durationInMinutes: booking.service.durationInMinutes,
-                          currency: booking.currency,
-                          priceSnapshot: booking.priceSnapshot,
-                          startTimeIso: booking.startTime.toISOString(),
-                          endTimeIso: booking.endTime.toISOString(),
-                          status: booking.status,
-                          paymentStatus: booking.paymentStatus,
-                          source: booking.source,
-                          clientName: booking.clientName,
-                          clientPhone: booking.clientPhone,
-                          clientEmail: booking.clientEmail,
-                          clientNotes: booking.clientNotes,
-                          manageToken: booking.manageToken,
-                          paymentRecords: booking.payments.map((p) => ({
-                            id: p.id,
-                            amount: p.amount,
-                            currency: p.currency,
-                            method: p.method,
-                            type: p.type,
-                            reference: p.reference,
-                            notes: p.notes,
-                            paidAtLabel: `${formatDateDDMMYYYY(
-                              p.recordedAt,
-                              user.timezone
-                            )} · ${formatUtcTimeInZone(
-                              p.recordedAt,
-                              user.timezone
-                            )}`,
-                          })),
-                        }}
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </>
-      )}
+      <BookingsListView
+        key={viewKey}
+        bookings={bookingRows}
+        providerId={user.id}
+        providerTimezone={user.timezone}
+        nowMs={now.getTime()}
+        emptyTitle={emptyState.title}
+        emptyDescription={emptyState.description}
+        activeServices={activeServices}
+        enabledDaysOfWeek={enabledDaysOfWeek}
+        providerSlug={user.slug}
+      />
     </div>
   );
 }

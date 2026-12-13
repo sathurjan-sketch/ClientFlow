@@ -12,6 +12,8 @@ import { useRouter } from "next/navigation";
 import {
   CalendarClock,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Mail,
   MessageCircle,
@@ -108,6 +110,8 @@ function formatRecordedSpendParts(
   return parts.join(" · ");
 }
 
+const PAGE_SIZE = 15;
+
 export function ClientsDirectory({
   clients,
   primaryCurrency,
@@ -116,6 +120,7 @@ export function ClientsDirectory({
 }: ClientsDirectoryProps) {
   const [search, setSearch] = useState(initialSearch);
   const [filter, setFilter] = useState<ClientFilter>("all");
+  const [page, setPage] = useState(1);
   const [selectedContactKey, setSelectedContactKey] = useState<string | null>(
     null
   );
@@ -157,6 +162,12 @@ export function ClientsDirectory({
     [clients]
   );
 
+  const totalPages = Math.max(1, Math.ceil(filteredClients.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const pagedClients = filteredClients.slice(startIndex, startIndex + PAGE_SIZE);
+  const showPagination = filteredClients.length > PAGE_SIZE;
+
   const tabs = [
     { key: "all", label: "All clients", count: clients.length },
     { key: "returning", label: "Returning", count: returningCount },
@@ -174,17 +185,23 @@ export function ClientsDirectory({
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             aria-label="Search client directory"
             placeholder="Search name, +94 mobile, or email..."
-            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/15 dark:bg-white/[0.04]"
+            className="min-h-[44px] sm:min-h-[40px] w-full rounded-[8px] border border-border bg-surface pl-9 pr-3 py-2 text-sm text-heading placeholder:text-muted/80 shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
           />
         </div>
 
         <Tabs
           items={tabs}
           activeKey={filter}
-          onChange={(key) => setFilter(key as ClientFilter)}
+          onChange={(key) => {
+            setFilter(key as ClientFilter);
+            setPage(1);
+          }}
           variant="pill"
           ariaLabel="Filter clients"
         />
@@ -232,14 +249,15 @@ export function ClientsDirectory({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Client / contact</TableHead>
-                  <TableHead>Last visit</TableHead>
-                  <TableHead>Next appointment</TableHead>
-                  <TableHead className="text-right">Visits / spend</TableHead>
+                  <TableHead>Client</TableHead>
+                  <TableHead>Email / Phone</TableHead>
+                  <TableHead>Total bookings</TableHead>
+                  <TableHead>Total spent</TableHead>
+                  <TableHead className="text-right">Last booking</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredClients.map((client) => {
+                {pagedClients.map((client) => {
                   const formattedPhone = formatSriLankanPhone(client.phone);
                   const spendLabel = formatRecordedSpendParts(
                     client,
@@ -263,55 +281,58 @@ export function ClientsDirectory({
                           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-soft-foreground dark:border dark:border-white/10 dark:bg-white/[0.08] dark:text-white">
                             {getClientInitials(client.displayName)}
                           </span>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="truncate font-semibold text-heading">
-                                {client.displayName}
-                              </span>
-                              {client.isReturning ? (
-                                <Badge variant="primary">Returning</Badge>
-                              ) : null}
-                            </div>
-                            <p className="truncate text-xs text-muted">
-                              {[formattedPhone || null, client.email]
-                                .filter(Boolean)
-                                .join(" · ") || "No contact info"}
-                            </p>
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="truncate font-semibold text-heading">
+                              {client.displayName}
+                            </span>
+                            {client.isReturning ? (
+                              <Badge variant="primary">Returning</Badge>
+                            ) : null}
                           </div>
                         </div>
                       </TableCell>
 
-                      <TableCell className="text-xs text-muted tabular-nums whitespace-nowrap">
-                        {lastVisitLabel}
+                      <TableCell className="text-xs">
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="truncate font-medium text-heading">
+                            {client.email || "No email"}
+                          </p>
+                          <p className="truncate text-muted tabular-nums">
+                            {formattedPhone || "No phone"}
+                          </p>
+                        </div>
                       </TableCell>
 
-                      <TableCell className="text-xs">
-                        {client.nextBooking ? (
-                          <div className="space-y-0.5">
-                            <p className="font-medium text-heading">
-                              {client.nextBooking.serviceTitle}
-                            </p>
-                            <p className="text-muted tabular-nums">
+                      <TableCell className="whitespace-nowrap">
+                        <div className="space-y-0.5">
+                          <span className="font-semibold text-heading tabular-nums">
+                            {client.totalBookings}
+                          </span>
+                          <p className="text-[11px] text-muted tabular-nums">
+                            {client.completedVisits} completed
+                          </p>
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="whitespace-nowrap font-semibold text-heading tabular-nums">
+                        {spendLabel}
+                      </TableCell>
+
+                      <TableCell className="text-right text-xs whitespace-nowrap">
+                        <div className="space-y-0.5">
+                          <p className="font-medium text-heading tabular-nums">
+                            {lastVisitLabel}
+                          </p>
+                          {client.nextBooking ? (
+                            <p className="text-[11px] font-medium text-primary tabular-nums">
+                              Next:{" "}
                               {formatDateDDMMYYYY(
-                                new Date(client.nextBooking.startTimeIso),
-                                providerTimezone
-                              )}{" "}
-                              at{" "}
-                              {formatUtcTimeInZone(
                                 new Date(client.nextBooking.startTimeIso),
                                 providerTimezone
                               )}
                             </p>
-                          </div>
-                        ) : (
-                          <span className="text-muted">None upcoming</span>
-                        )}
-                      </TableCell>
-
-                      <TableCell className="text-right">
-                        <Badge variant="primary" className="tabular-nums">
-                          {client.totalBookings} / {spendLabel}
-                        </Badge>
+                          ) : null}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -322,7 +343,7 @@ export function ClientsDirectory({
 
           {/* Mobile Cards */}
           <div className="space-y-3 md:hidden">
-            {filteredClients.map((client) => {
+            {pagedClients.map((client) => {
               const formattedPhone = formatSriLankanPhone(client.phone);
               const spendLabel = formatRecordedSpendParts(
                 client,
@@ -364,9 +385,11 @@ export function ClientsDirectory({
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-xs text-muted">
-                      <span>Last visit: {lastVisitLabel}</span>
+                      <span className="tabular-nums">
+                        Last booking: {lastVisitLabel}
+                      </span>
                       {client.nextBooking ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-primary">
+                        <span className="inline-flex items-center gap-1 font-medium text-primary tabular-nums">
                           <CalendarClock
                             className="h-3.5 w-3.5"
                             aria-hidden="true"
@@ -385,6 +408,52 @@ export function ClientsDirectory({
               );
             })}
           </div>
+
+          {showPagination ? (
+            <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-surface px-4 py-3 text-xs text-muted shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
+              <p className="tabular-nums">
+                Showing{" "}
+                <strong className="font-semibold text-heading">
+                  {startIndex + 1}
+                </strong>
+                &ndash;
+                <strong className="font-semibold text-heading">
+                  {Math.min(startIndex + PAGE_SIZE, filteredClients.length)}
+                </strong>{" "}
+                of{" "}
+                <strong className="font-semibold text-heading">
+                  {filteredClients.length}
+                </strong>{" "}
+                clients
+              </p>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Previous</span>
+                </Button>
+                <span className="px-2 font-medium text-heading tabular-nums">
+                  Page {safePage} of {totalPages}
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  <span>Next</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </>
       )}
 

@@ -54,6 +54,7 @@ type ProviderCalendarProps = {
   todayDateStr: string;
   nowMs: number;
   services: ManualBookingServiceOption[];
+  filterServices?: Array<{ id: string; title: string }>;
   availabilities: CalendarAvailabilityInterval[];
   enabledDaysOfWeek: number[];
   bookings: CalendarBookingItem[];
@@ -61,6 +62,12 @@ type ProviderCalendarProps = {
 };
 
 type CalendarViewMode = "day" | "week" | "month" | "agenda";
+type CalendarStatusFilter =
+  | "ALL"
+  | "CONFIRMED"
+  | "PENDING"
+  | "COMPLETED"
+  | "CANCELLED";
 
 const PIXELS_PER_HOUR = 56;
 
@@ -164,6 +171,7 @@ export function ProviderCalendar({
   todayDateStr,
   nowMs,
   services,
+  filterServices,
   availabilities,
   enabledDaysOfWeek,
   bookings,
@@ -171,9 +179,30 @@ export function ProviderCalendar({
 }: ProviderCalendarProps) {
   const [viewMode, setViewMode] = useState<CalendarViewMode>("week");
   const [selectedDate, setSelectedDate] = useState(todayDateStr);
+  const [serviceFilter, setServiceFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<CalendarStatusFilter>("ALL");
   const [activeBooking, setActiveBooking] =
     useState<CalendarBookingItem | null>(null);
   const [blockModalOpen, setBlockModalOpen] = useState(false);
+
+  const serviceOptions = useMemo(() => {
+    if (filterServices && filterServices.length > 0) {
+      return filterServices;
+    }
+    return services.map((svc) => ({ id: svc.id, title: svc.title }));
+  }, [filterServices, services]);
+
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((booking) => {
+      if (serviceFilter !== "ALL" && booking.serviceId !== serviceFilter) {
+        return false;
+      }
+      if (statusFilter !== "ALL" && booking.status !== statusFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [bookings, serviceFilter, statusFilter]);
 
   const availabilitiesByDay = useMemo(() => {
     const map = new Map<number, CalendarAvailabilityInterval[]>();
@@ -187,13 +216,13 @@ export function ProviderCalendar({
 
   const bookingsByDate = useMemo(() => {
     const map = new Map<string, CalendarBookingItem[]>();
-    for (const booking of bookings) {
+    for (const booking of filteredBookings) {
       const list = map.get(booking.dateStr) ?? [];
       list.push(booking);
       map.set(booking.dateStr, list);
     }
     return map;
-  }, [bookings]);
+  }, [filteredBookings]);
 
   const overridesByDate = useMemo(() => {
     const map = new Map<string, ScheduleOverrideItem[]>();
@@ -363,20 +392,27 @@ export function ProviderCalendar({
       new Date(booking.startTimeIso),
       providerTimezone
     );
+    const chipStyles =
+      booking.status === "CONFIRMED"
+        ? "border-success-border border-l-success bg-success-soft text-heading hover:opacity-90"
+        : booking.status === "PENDING"
+          ? "border-warning-border border-l-warning bg-warning-soft text-heading hover:opacity-90"
+          : booking.status === "CANCELLED"
+            ? "border-danger-border border-l-danger bg-danger-soft text-heading opacity-85 hover:opacity-100"
+            : "border-primary-border border-l-primary bg-primary-soft text-heading hover:opacity-90";
+
     return (
       <button
         key={booking.id}
         type="button"
         onClick={() => setActiveBooking(booking)}
-        className={`w-full rounded-[8px] border px-3 py-2 text-left transition-colors cursor-pointer ${
-          booking.status === "PENDING"
-            ? "border-warning-border bg-warning-soft text-heading hover:opacity-90"
-            : booking.status === "COMPLETED"
-              ? "border-border bg-surface-elevated text-muted hover:text-heading"
-              : "border-primary-border bg-primary-soft text-heading hover:opacity-90"
-        }`}
+        className={`w-full rounded-[8px] border border-l-[3px] px-3 py-2 text-left transition-colors duration-150 cursor-pointer ${chipStyles}`}
       >
-        <p className="truncate text-xs font-semibold tabular-nums">
+        <p
+          className={`truncate text-xs font-semibold tabular-nums ${
+            booking.status === "CANCELLED" ? "line-through" : ""
+          }`}
+        >
           {startLabel} &middot; {booking.clientName}
         </p>
         <p className="truncate text-[11px] text-muted">{booking.serviceTitle}</p>
@@ -581,60 +617,95 @@ export function ProviderCalendar({
                     })}
 
                     {/* Positioned Booking Blocks */}
-                    {dayBookings.map((booking) => {
-                      const sMin = getLocalMinutesInZone(
-                        new Date(booking.startTimeIso),
-                        providerTimezone
-                      );
-                      const eMin = getLocalMinutesInZone(
-                        new Date(booking.endTimeIso),
-                        providerTimezone
-                      );
-                      const durationMin = Math.max(
-                        25,
-                        eMin > sMin ? eMin - sMin : booking.durationInMinutes
-                      );
-                      const topPx =
-                        ((Math.max(gridStartMin, sMin) - gridStartMin) / 60) *
-                        PIXELS_PER_HOUR;
-                      const heightPx = Math.max(
-                        34,
-                        (durationMin / 60) * PIXELS_PER_HOUR - 2
-                      );
-                      const startLabel = formatUtcTimeInZone(
-                        new Date(booking.startTimeIso),
-                        providerTimezone
-                      );
+                    {(() => {
+                      const positioned = dayBookings.map((booking) => {
+                        const sMin = getLocalMinutesInZone(
+                          new Date(booking.startTimeIso),
+                          providerTimezone
+                        );
+                        const eMin = getLocalMinutesInZone(
+                          new Date(booking.endTimeIso),
+                          providerTimezone
+                        );
+                        const durationMin = Math.max(
+                          25,
+                          eMin > sMin ? eMin - sMin : booking.durationInMinutes
+                        );
+                        return {
+                          booking,
+                          sMin,
+                          eMin: sMin + durationMin,
+                          durationMin,
+                        };
+                      });
 
-                      const colorClasses =
-                        booking.status === "PENDING"
-                          ? "border-warning-border border-l-warning bg-warning-soft text-heading"
-                          : booking.status === "COMPLETED"
-                            ? "border-border border-l-muted bg-surface-elevated text-heading"
-                            : "border-primary-border border-l-primary bg-primary-soft text-heading";
+                      return positioned.map((entry) => {
+                        const { booking, sMin, eMin, durationMin } = entry;
+                        const overlapping = positioned.filter(
+                          (other) => other.sMin < eMin && other.eMin > sMin
+                        );
+                        const laneCount = Math.max(1, overlapping.length);
+                        const laneIndex = Math.max(
+                          0,
+                          overlapping.findIndex(
+                            (other) => other.booking.id === booking.id
+                          )
+                        );
+                        const topPx =
+                          ((Math.max(gridStartMin, sMin) - gridStartMin) / 60) *
+                          PIXELS_PER_HOUR;
+                        const heightPx = Math.max(
+                          34,
+                          (durationMin / 60) * PIXELS_PER_HOUR - 2
+                        );
+                        const startLabel = formatUtcTimeInZone(
+                          new Date(booking.startTimeIso),
+                          providerTimezone
+                        );
 
-                      return (
-                        <button
-                          key={booking.id}
-                          type="button"
-                          onClick={() => setActiveBooking(booking)}
-                          style={{
-                            top: `${topPx + 1}px`,
-                            height: `${heightPx}px`,
-                          }}
-                          className={`absolute inset-x-1 z-10 flex flex-col justify-start overflow-hidden rounded-[6px] border border-l-[3px] px-2 py-1 text-left shadow-xs transition-opacity hover:opacity-90 cursor-pointer ${colorClasses}`}
-                        >
-                          <p className="truncate text-[11px] font-semibold leading-tight tabular-nums">
-                            {startLabel} &middot; {booking.clientName}
-                          </p>
-                          {heightPx >= 46 ? (
-                            <p className="truncate text-[10px] text-muted leading-tight">
-                              {booking.serviceTitle}
+                        const colorClasses =
+                          booking.status === "CONFIRMED"
+                            ? "border-success-border border-l-success bg-success-soft text-heading"
+                            : booking.status === "PENDING"
+                              ? "border-warning-border border-l-warning bg-warning-soft text-heading"
+                              : booking.status === "CANCELLED"
+                                ? "border-danger-border border-l-danger bg-danger-soft text-heading opacity-85"
+                                : "border-primary-border border-l-primary bg-primary-soft text-heading";
+
+                        const widthPercent = 100 / laneCount;
+                        const leftPercent = laneIndex * widthPercent;
+
+                        return (
+                          <button
+                            key={booking.id}
+                            type="button"
+                            onClick={() => setActiveBooking(booking)}
+                            style={{
+                              top: `${topPx + 1}px`,
+                              height: `${heightPx}px`,
+                              left: `calc(${leftPercent}% + 3px)`,
+                              width: `calc(${widthPercent}% - 6px)`,
+                            }}
+                            className={`absolute z-10 flex flex-col justify-start overflow-hidden rounded-[6px] border border-l-[3px] px-2 py-1 text-left shadow-[var(--shadow-card)] transition-opacity duration-150 hover:opacity-90 cursor-pointer ${colorClasses}`}
+                          >
+                            <p
+                              className={`truncate text-[11px] font-semibold leading-tight tabular-nums ${
+                                booking.status === "CANCELLED"
+                                  ? "line-through"
+                                  : ""
+                              }`}
+                            >
+                              {startLabel} &middot; {booking.clientName}
                             </p>
-                          ) : null}
-                        </button>
-                      );
-                    })}
+                            {heightPx >= 46 ? (
+                              <p className="truncate text-[10px] text-muted leading-tight">
+                                {booking.serviceTitle}
+                              </p>
+                            ) : null}
+                          </button>
+                        );
+                      });
+                    })()}
                   </div>
                 );
               })}
@@ -696,59 +767,117 @@ export function ProviderCalendar({
         </Alert>
       ) : null}
 
-      <div className="flex flex-col gap-3 rounded-[12px] border border-border bg-surface p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label="Previous period"
-            onClick={() => stepDate(-1)}
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setSelectedDate(todayDateStr)}
-          >
-            Today
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label="Next period"
-            onClick={() => stepDate(1)}
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <span className="ml-2 text-sm font-semibold text-heading tabular-nums">
-            {formatYYYYMMDDToDDMMYYYY(selectedDate)}
-          </span>
+      <div className="space-y-3 rounded-[12px] border border-border bg-surface p-3.5 shadow-[var(--shadow-card)]">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Previous period"
+              onClick={() => stepDate(-1)}
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setSelectedDate(todayDateStr)}
+            >
+              Today
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Next period"
+              onClick={() => stepDate(1)}
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <span className="ml-1 text-sm font-semibold text-heading tabular-nums">
+              {formatYYYYMMDDToDDMMYYYY(selectedDate)}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={serviceFilter}
+              onChange={(e) => setServiceFilter(e.target.value)}
+              aria-label="Filter calendar by service"
+              className="min-h-[36px] rounded-[8px] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-heading shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
+            >
+              <option value="ALL">All services</option>
+              {serviceOptions.map((svc) => (
+                <option key={svc.id} value={svc.id}>
+                  {svc.title}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value as CalendarStatusFilter)
+              }
+              aria-label="Filter calendar by status"
+              className="min-h-[36px] rounded-[8px] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-heading shadow-[var(--shadow-card)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/15 dark:bg-white/[0.04]"
+            >
+              <option value="ALL">All statuses</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="PENDING">Pending</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+
+            <div
+              role="group"
+              aria-label="Calendar view mode"
+              className="hidden md:inline-grid md:grid-cols-4 md:gap-1 md:rounded-[8px] md:border md:border-border md:bg-surface-elevated md:p-1"
+            >
+              {(["day", "week", "month", "agenda"] as const).map((mode) => {
+                const active = viewMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setViewMode(mode)}
+                    aria-pressed={active}
+                    className={`min-h-[30px] rounded-[6px] px-2.5 text-xs font-semibold capitalize transition-colors duration-150 cursor-pointer ${
+                      active
+                        ? "bg-primary-soft text-primary-soft-foreground"
+                        : "text-muted hover:text-heading"
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
-        <div
-          role="group"
-          aria-label="Calendar view mode"
-          className="hidden md:inline-grid md:grid-cols-4 md:gap-1 md:rounded-[8px] md:border md:border-border md:bg-surface-elevated md:p-1"
-        >
-          {(["day", "week", "month", "agenda"] as const).map((mode) => {
-            const active = viewMode === mode;
-            return (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setViewMode(mode)}
-                aria-pressed={active}
-                className={`min-h-[34px] rounded-[6px] px-3 text-xs font-semibold capitalize transition-colors cursor-pointer ${
-                  active
-                    ? "bg-primary-soft text-primary-soft-foreground"
-                    : "text-muted hover:text-heading"
-                }`}
-              >
-                {mode}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-[11px] text-muted">
+          <div className="flex flex-wrap items-center gap-3.5">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+              <span>Confirmed</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-warning" aria-hidden="true" />
+              <span>Pending</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+              <span>Completed</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-danger" aria-hidden="true" />
+              <span>Cancelled</span>
+            </span>
+          </div>
+          <span className="tabular-nums">
+            {filteredBookings.length}{" "}
+            {filteredBookings.length === 1 ? "booking" : "bookings"} in range
+          </span>
         </div>
       </div>
 
@@ -882,20 +1011,31 @@ export function ProviderCalendar({
                     </div>
 
                     <div className="space-y-1">
-                      {dayBookings.slice(0, 2).map((booking) => (
-                        <button
-                          key={booking.id}
-                          type="button"
-                          onClick={() => setActiveBooking(booking)}
-                          className="block w-full truncate rounded-[6px] bg-primary-soft px-1.5 py-0.5 text-left text-[11px] font-medium text-primary-soft-foreground hover:opacity-85 cursor-pointer"
-                        >
-                          {formatUtcTimeInZone(
-                            new Date(booking.startTimeIso),
-                            providerTimezone
-                          )}{" "}
-                          {booking.clientName}
-                        </button>
-                      ))}
+                      {dayBookings.slice(0, 2).map((booking) => {
+                        const pillClasses =
+                          booking.status === "CONFIRMED"
+                            ? "bg-success-soft text-success"
+                            : booking.status === "PENDING"
+                              ? "bg-warning-soft text-warning"
+                              : booking.status === "CANCELLED"
+                                ? "bg-danger-soft text-danger line-through"
+                                : "bg-primary-soft text-primary-soft-foreground";
+
+                        return (
+                          <button
+                            key={booking.id}
+                            type="button"
+                            onClick={() => setActiveBooking(booking)}
+                            className={`block w-full truncate rounded-[6px] px-1.5 py-0.5 text-left text-[11px] font-medium tabular-nums hover:opacity-85 cursor-pointer ${pillClasses}`}
+                          >
+                            {formatUtcTimeInZone(
+                              new Date(booking.startTimeIso),
+                              providerTimezone
+                            )}{" "}
+                            {booking.clientName}
+                          </button>
+                        );
+                      })}
                       {dayBookings.length > 2 ? (
                         <button
                           type="button"
